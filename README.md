@@ -10,7 +10,7 @@
 
 ## 友情链接
 
-- [OmniBox-Spider-Skills](https://github.com/Silent1566/OmniBox-Spider-Skills) - 面向 OmniBox 爬虫开发的技能仓库，提供可复用的技能说明、规则约束与结构化参考文档，帮助开发者更快完成爬虫源的编写、调试、回归检查与持续维护。
+- [官网爬虫开发指南](https://omnibox-gamma.vercel.app/spider-development/introduction.html) - 面向 OmniBox 爬虫开发的技能，提供技能说明、规则约束与结构化参考文档，帮助开发者更快完成爬虫源的编写、调试、回归检查与持续维护。
 
 ## Star History
 
