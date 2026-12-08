@@ -2,7 +2,7 @@
 // @author
 // @description
 // @dependencies axios, crypto-js
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/直播/斗鱼直播.js
 
 /**

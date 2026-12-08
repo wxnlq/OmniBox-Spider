@@ -1,5 +1,5 @@
 // @name 采集站模板-自动解析视频type生成分类
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/瑟瑟/性吧[瑟瑟].js
 /**
  * OmniBox 采集站直接爬虫脚本

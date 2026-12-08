@@ -1,7 +1,7 @@
 // @name 网盘分享
 // @author lampon
 // @description
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/定时任务/网盘分享.js
 // @dependencies crypto
 

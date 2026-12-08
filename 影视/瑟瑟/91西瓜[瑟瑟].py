@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # @name 🌈 51吸瓜
 # @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/瑟瑟/91西瓜[瑟瑟].py
-# @version 1.0.3
+# @version 1.0.4
 # @dependencies base64,urllib.parse,html
 
 import html

@@ -1,7 +1,7 @@
 // @name 博看听书
 // @author
 // @description
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/听书/博看听书[听].js
 
 /**
