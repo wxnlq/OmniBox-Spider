@@ -1,6 +1,6 @@
 // @name 人人影视PRO
 // @author 梦
-// @description 页面解析：首页/分类/播放页已接入；播放页直接解析 Artplayer 的 m3u8 地址与剧集列表
+// @description 页面解析：首页/分类/播放页已接入；播放页直接解析 Artplayer 的 m3u8 地址与剧集列表，
 // @dependencies cheerio
 // @version 1.0.1
 // @indexs 1

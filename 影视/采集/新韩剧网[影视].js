@@ -1,6 +1,6 @@
 // @name 新韩剧网
 // @author Monica
-// @description 刮削：支持，弹幕：支持，嗅探：支持
+// @description 刮削：支持，弹幕：支持，嗅探：支持，优。
 // @dependencies cheerio, crypto-js
 // @version 1.0.1
 // @indexs 1

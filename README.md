@@ -1,6 +1,6 @@
 ## 免责声明
 
-本仓库内的所有源、接口整理与相关内容，均收集自- [https://github.com/Silent1566/OmniBox-Spider-Skills](https://github.com/Silent1566/OmniBox-Spider) -和互联网公开信息进行整合，仅供学习、研究、交流与娱乐测试使用。
+本仓库源文件、接口整理与相关内容，收集自- [https://github.com/Silent1566/OmniBox-Spider-Skills](https://github.com/Silent1566/OmniBox-Spider) -和互联网公开信息进行整合，仅供学习、研究、交流与娱乐测试使用。
 
 本项目不提供任何形式的商业服务。相关内容的版权、商标权及其他合法权益均归原权利人所有。
 
@@ -10,7 +10,7 @@
 
 ## 友情链接
 
-- [OmniBox-Spider-Skills](https://github.com/Silent1566/OmniBox-Spider-Skills) - 面向 OmniBox 爬虫开发的技能仓库，提供可复用的技能说明、规则约束与结构化参考文档，帮助开发者更快完成爬虫源的编写、调试、回归检查与持续维护。
+- [官网爬虫开发指南](https://omnibox-gamma.vercel.app/spider-development/introduction.html) - 面向 OmniBox 爬虫开发的技能，提供技能说明、规则约束与结构化参考文档，帮助开发者更快完成爬虫源的编写、调试、回归检查与持续维护。
 
 ## Star History
 
@@ -18,7 +18,7 @@
 
 <!-- 或者更推荐带暗色适配的写法 -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Silent1566/OmniBox-Spider&type=Date&theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Silent1566/OmniBox-Spider&type=Date" />
-  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Silent1566/OmniBox-Spider&type=Date" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=wxnlq/OmniBox-Spider&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=wxnlq/OmniBox-Spider&type=Date" />
+  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=wxnlq/OmniBox-Spider&type=Date" />
 </picture>

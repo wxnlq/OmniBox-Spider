@@ -1,6 +1,6 @@
 // @name iKanBot
 // @author
-// @description 刮削：支持，弹幕：支持，嗅探：支持
+// @description 刮削：支持，弹幕：支持，嗅探：支持，多线路但是参差不齐，体验差，可兜底使用
 // @dependencies axios, cheerio
 // @version 1.0.1
 // @indexs 1

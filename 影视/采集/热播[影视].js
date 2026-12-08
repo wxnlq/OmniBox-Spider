@@ -1,6 +1,6 @@
 // @name 热播
 // @author
-// @description 刮削：支持，弹幕：支持，嗅探：支持
+// @description 刮削：支持，弹幕：支持，嗅探：支持，多线路，部分线路慢
 // @dependencies axios, crypto-js
 // @version 1.0.1
 // @indexs 1

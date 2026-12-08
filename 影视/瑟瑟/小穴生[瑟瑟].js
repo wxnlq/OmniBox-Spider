@@ -1,14 +1,34 @@
 // @name 小穴生
 // @version 1.0.1
+<<<<<<< HEAD
 // @indexs 0
+=======
+>>>>>>> 36e966daf77217b88ab7895f7f6d9e43d72ceae7
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/瑟瑟/小穴生[瑟瑟].js
 // @dependencies spider_runner,axios,cheerio
 const OmniBox = require("omnibox_sdk");
 const runner = require("spider_runner");
 const axios = require("axios");
 const cheerio = require("cheerio");
+const https = require("https");
 
 const BASE_URL = "https://kkb2.sixnicexxs.cc";
+
+const HTTPS_AGENT = new https.Agent({
+  keepAlive: true,
+  rejectUnauthorized: false,
+  minVersion: "TLSv1",
+  maxVersion: "TLSv1.2",
+  ciphers: "DEFAULT@SECLEVEL=0",
+});
+
+const HTTPS_AGENT_MODERN = new https.Agent({
+  keepAlive: true,
+  rejectUnauthorized: false,
+  minVersion: "TLSv1.2",
+  maxVersion: "TLSv1.3",
+  ciphers: "DEFAULT@SECLEVEL=1",
+});
 
 module.exports = { home, category, detail, search, play };
 runner.run(module.exports);
@@ -22,8 +42,10 @@ function fixUrl(url) {
 }
 
 async function fetchHtml(url) {
-  const res = await axios.get(url, {
+  const requestConfig = {
     timeout: 20000,
+    proxy: false,
+    httpsAgent: HTTPS_AGENT_MODERN,
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
       Referer: BASE_URL + "/",
@@ -31,8 +53,24 @@ async function fetchHtml(url) {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     },
-  });
-  return res.data || "";
+  };
+
+  try {
+    const res = await axios.get(url, requestConfig);
+    return res.data || "";
+  } catch (error) {
+    const code = error && error.code;
+    if (code === "EPROTO" || code === "ECONNRESET" || code === "ETIMEDOUT") {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      const res = await axios.get(url, {
+        ...requestConfig,
+        timeout: 30000,
+        httpsAgent: HTTPS_AGENT,
+      });
+      return res.data || "";
+    }
+    throw error;
+  }
 }
 
 async function extractVideoUrlFromText(html, seen = new Set(), depth = 0) {

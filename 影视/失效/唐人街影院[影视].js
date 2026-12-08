@@ -1,6 +1,6 @@
 // @name 唐人街影院
 // @author 梦
-// @description 刮削：支持，弹幕：暂不支持，嗅探：支持，CF：支持 FlareSolverr / cf_clearance 自动缓存
+// @description 刮削：支持，弹幕：暂不支持，嗅探：支持，CF：支持 FlareSolverr / cf_clearance 自动缓存，没有解析出线路，
 // @dependencies axios, cheerio
 // @version 1.0.1
 // @indexs 1
