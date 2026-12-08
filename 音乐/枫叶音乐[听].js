@@ -3,6 +3,7 @@
 // @description
 // @dependencies axios
 // @version 1.0.1
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/音乐/枫叶音乐[听].js
 
 /**

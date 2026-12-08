@@ -3,7 +3,7 @@
 // @description 直连 Jellyfin/Emby 接口，填好服务器地址、账号密码即可使用。支持多服务器、多库、剧集/电影播放
 // @dependencies axios
 // @version 1.0.1
-// @indexs 影视
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/流媒体/Jellyfin[流媒体].js
 
 /**

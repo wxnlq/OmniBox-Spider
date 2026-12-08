@@ -2,6 +2,7 @@
 // @author @lucky_TJQ
 // @description
 // @version 1.0.1
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/听书/酷我听书[听].js
 
 /**

@@ -2,6 +2,7 @@
 // @author 梦
 // @description 360影视 OmniBox 源；解析接口通过全局环境变量 PARSE_APIS 配置，按顺序循环尝试
 // @version 1.0.1
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/解析/movie360.js
 
 const OmniBox = require("omnibox_sdk");

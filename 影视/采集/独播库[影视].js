@@ -3,6 +3,7 @@
 // @description
 // @dependencies axios
 // @version 1.0.1
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/独播库[影视].js
 
 

@@ -4,7 +4,7 @@
 // @dependencies axios
 // @version 1.0.1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/Emby/%E6%A8%A1%E6%9D%BF%E4%BA%8C.js
-// @indexs 0
+// @indexs 1
 /**
  * ============================================================================
  * Emby[浼榏 - TVBox T4 鎺ュ彛鏍煎紡鑴氭湰

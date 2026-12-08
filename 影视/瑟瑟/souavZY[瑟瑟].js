@@ -1,5 +1,6 @@
 ﻿// @name souavZY
 // @version 1.0.1
+// @indexs 0
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/%E5%BD%B1%E8%A7%86/%E7%91%9F%E7%91%9F/souavZY%5B%E7%91%9F%E7%91%9F%5D.js
 /**
  * OmniBox 采集站直接爬虫脚本

@@ -2,6 +2,7 @@
 // @author lampon
 // @description
 // @version 1.0.1
+// @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/定时任务/WebDAV.js
 // @dependencies crypto
 
