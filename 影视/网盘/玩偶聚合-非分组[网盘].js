@@ -2,9 +2,8 @@
 // @author @Tao_XG
 // @description 聚合玩偶、木偶、蜡笔、闪电、至臻、二小、虎斑、快映、欧哥、多多、蜗牛4K等网盘站点；支持刮削、弹幕、多线路、二级分类筛选、翻页、网盘排序
 // @dependencies axios,cheerio
-// @version 1.0.3
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/玩偶聚合-非分组[网盘].js
+// @version 1.0.1
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/玩偶聚合-非分组.js
 
 const OmniBox = require("omnibox_sdk");
 const cheerio = require("cheerio");
@@ -317,7 +316,6 @@ if (WONIU4K_COOKIE) {
 // ==================== 缓存 ====================
 const driveParseCache = new Map();
 const siteFilterCache = new Map();
-const playHistoryDedupeCache = new Map();
 const CACHE_TTL = { drive: 60 * 60 * 1000, filter: 6 * 60 * 1000 };
 
 function buildCacheKey(prefix, value) {
@@ -1485,8 +1483,6 @@ function applyScrapeMetadataToDetail(target, scrapeData) {
     }
     if (Array.isArray(scrapeData.credits.crew) && scrapeData.credits.crew.length) {
       const directors = scrapeData.credits.crew.filter((c) => c.job === "Director" || c.department === "Directing");
-     
-
       if (directors.length) target.vodDirector = directors.slice(0, 3).map((d) => d.name).filter(Boolean).join(",");
     }
   }
@@ -1633,7 +1629,7 @@ async function handleMergedDetail(vodId, drives, context) {
   if (dedupedPanCount === 0) return null;
 
   // ==================== 限并发解析网盘文件（每种网盘最多保留前 N 条有效链接）====================
-  // PAN_MAX_LINKS_PER_DRIVE（默认 3）：某种网盘一旦解析出 N 条有效链接（有返回结果即视为有效）,
+  // PAN_MAX_LINKS_PER_DRIVE（默认 3）：某种网盘一旦解析出 N 条有效链接（有视频），
   // 该网盘剩余链接直接跳过不再盘检/刮削，减少耗时；线路也按“每种网盘前 N 条有效”展示。
   const detailConcurrency = matchedSites.some((s) => s.id === "woniu4k") ? 1 : 4;
   let woniuRequestIndex = 0;
@@ -2144,10 +2140,6 @@ async function play(params, context) {
     const metadataPromise = (async () => {
       const result = {
         danmakuList: [],
-        scrapeTitle: "",
-        scrapePic: "",
-        episodeNumber: null,
-        episodeName: params.episodeName || "",
       };
 
       if (!scrapeKey) return result;
@@ -2167,17 +2159,6 @@ async function play(params, context) {
         }
 
         const scrapeData = metadata.scrapeData;
-        result.scrapeTitle = scrapeData.title || "";
-        if (scrapeData.posterPath) {
-          result.scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
-        }
-
-        if (matchedMapping.episodeNumber) {
-          result.episodeNumber = matchedMapping.episodeNumber;
-        }
-        if (matchedMapping.episodeName && !result.episodeName) {
-          result.episodeName = matchedMapping.episodeName;
-        }
 
         // 生成 fileName 用于弹幕匹配（参考木偶.js）
         let fileName = "";
@@ -2219,17 +2200,9 @@ async function play(params, context) {
     }
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = null;
-    let episodeName = params.episodeName || "";
 
     if (metadataResult.status === "fulfilled" && metadataResult.value) {
       danmakuList = metadataResult.value.danmakuList || [];
-      scrapeTitle = metadataResult.value.scrapeTitle || "";
-      scrapePic = metadataResult.value.scrapePic || "";
-      episodeNumber = metadataResult.value.episodeNumber || null;
-      episodeName = metadataResult.value.episodeName || episodeName;
     } else if (metadataResult.status === "rejected") {
       await OmniBox.log("warn", `[play] 获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }

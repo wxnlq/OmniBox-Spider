@@ -6,6 +6,7 @@
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/新韩剧网[影视].js
 
+
 const OmniBox = require("omnibox_sdk");
 const cheerio = require("cheerio");
 const CryptoJS = require("crypto-js");

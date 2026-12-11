@@ -1,10 +1,9 @@
 // @name 虎斑
-// @author
+// @author 
 // @description 刮削：支持，弹幕：支持，嗅探：支持
 // @dependencies: axios, cheerio
-// @version 1.0.4
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/虎斑[网盘].js
+// @version 1.0.9
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/虎斑.js
 
 // 引入 OmniBox SDK
 const OmniBox = require("omnibox_sdk");
@@ -1414,7 +1413,9 @@ async function play(params, context) {
     // 并行: 主链路(播放地址) + 辅链路(刮削元数据/弹幕)
     const playInfoPromise = OmniBox.getDriveVideoPlayInfo(shareURL, fileId, routeType);
     const metadataPromise = (async () => {
-      const result = { danmakuList: [] };
+      const result = {
+        danmakuList: [],
+      };
 
       if (!videoId) return result;
 
@@ -1426,9 +1427,12 @@ async function play(params, context) {
 
         const formattedFileId = `${shareURL}|${fileId}|${videoId}`;
         const matchedMapping = metadata.videoMappings.find((mapping) => mapping && mapping.fileId === formattedFileId);
-        if (!matchedMapping) return result;
+        if (!matchedMapping) {
+          return result;
+        }
 
         const scrapeData = metadata.scrapeData;
+
         let fileName = "";
         const scrapeType = metadata.scrapeType || "";
         if (scrapeType === "movie") {
@@ -1468,17 +1472,9 @@ async function play(params, context) {
     }
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = null;
-    let episodeName = params.episodeName || "";
 
     if (metadataResult.status === "fulfilled" && metadataResult.value) {
       danmakuList = metadataResult.value.danmakuList || [];
-      scrapeTitle = metadataResult.value.scrapeTitle || "";
-      scrapePic = metadataResult.value.scrapePic || "";
-      episodeNumber = metadataResult.value.episodeNumber || null;
-      episodeName = metadataResult.value.episodeName || episodeName;
     } else if (metadataResult.status === "rejected") {
       OmniBox.log("warn", `获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }

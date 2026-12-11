@@ -1,10 +1,9 @@
 // @name 盘搜分组
-// @author
+// @author 
 // @description 刮削：支持，弹幕：支持，嗅探：支持，只支持tvbox接口
-// @dependencies crypto, axios
-// @version 1.0.3
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/盘搜分组[网盘].js
+// @dependencies: crypto, axios
+// @version 1.5.2
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/盘搜分组.js
 
 /**
 * OmniBox 网盘爬虫脚本 - 分组版本
@@ -737,7 +736,7 @@ async function resolve115MagnetPlay(playId, flag, callerSource, context, params 
     const realFile = await find115FileByName(targetFile.name);
     if (!realFile) throw new Error("115网盘内未搜索到真实文件");
     const metadataPromise = (async () => {
-        const metaResult = { danmakuList: [], scrapeTitle: "", scrapePic: "", episodeNumber: data.n || null, episodeName: String(data.e || params.episodeName || "").trim(), mappingMatched: false, mappingFileId: "", danmuFileName: "" };
+        const metaResult = { danmakuList: [], episodeNumber: data.n || null, episodeName: String(data.e || params.episodeName || "").trim(), mappingMatched: false, mappingFileId: "", danmuFileName: "" };
         const videoIdForScrape = String(params.vodId || data.sid || "").trim();
         if (!videoIdForScrape) { logWarn("115秒传弹幕跳过: 缺少视频ID", { fileId: targetFileId, fileName: targetFile.name || data.fileName || "" }); return metaResult; }
         try {
@@ -749,8 +748,7 @@ async function resolve115MagnetPlay(playId, flag, callerSource, context, params 
             const mapping = findScrapeMapping(metadata, [data.fid, syntheticFid, targetFile._fid].filter(Boolean), Number.isFinite(epNo) && epNo > 0 ? epNo : null, targetFile.name || data.fileName || "");
             if (!mapping) { logWarn("115秒传弹幕未命中刮削映射", { videoId: videoIdForScrape, fid: data.fid || syntheticFid, fileId: targetFileId, fileName: targetFile.name || data.fileName || "", mappingPreview: metadata.videoMappings.slice(0, 3).map((item) => String(item?.fileId || "").slice(0, 120)) }); return metaResult; }
             const scrapeData = metadata.scrapeData;
-            metaResult.mappingMatched = true; metaResult.mappingFileId = String(mapping.fileId || ""); metaResult.scrapeTitle = scrapeData.title || "";
-            if (scrapeData.posterPath) metaResult.scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
+            metaResult.mappingMatched = true; metaResult.mappingFileId = String(mapping.fileId || "");
             if (mapping.episodeNumber) metaResult.episodeNumber = mapping.episodeNumber;
             const scrapedEpisodeDisplayName = buildScrapedEpisodeName(scrapeData, mapping, targetFile.name || data.fileName || "", data.e || "");
             if (scrapedEpisodeDisplayName) metaResult.episodeName = scrapedEpisodeDisplayName;
@@ -2177,10 +2175,6 @@ async function play(params, context) {
         }
 
         let danmakuList = [];
-        let scrapeTitle = "";
-        let scrapePic = "";
-        let episodeNumber = null;
-        let episodeName = params.episodeName || "";
         try {
             const metadata = await OmniBox.getScrapeMetadata(shareURL);
             if (metadata && metadata.scrapeData && metadata.videoMappings) {
@@ -2196,18 +2190,6 @@ async function play(params, context) {
 
                 if (matchedMapping && metadata.scrapeData) {
                     const scrapeData = metadata.scrapeData;
-
-                    scrapeTitle = scrapeData.title || "";
-                    if (scrapeData.posterPath) {
-                        scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
-                    }
-
-                    if (matchedMapping.episodeNumber) {
-                        episodeNumber = matchedMapping.episodeNumber;
-                    }
-                    if (matchedMapping.episodeName && !episodeName) {
-                        episodeName = matchedMapping.episodeName;
-                    }
 
                     let fileName = "";
                     const scrapeType = metadata.scrapeType || "";

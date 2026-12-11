@@ -1,8 +1,9 @@
 // @name 莫小影
 // @description 莫小影（现千千影视）页面解析，支持首页、分类、搜索、详情、多线路播放与嗅探兜底
-// @version 1.0.2
+// @version 1.0.4
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/莫小影[影视].js
+
 
 const OmniBox = require("omnibox_sdk");
 const runner = require("spider_runner");

@@ -1,10 +1,9 @@
 // @name 多多
 // @author
-// @description 刮削：支持，弹幕：支持
+// @description 刮削：支持，弹幕：支持，播放记录：支持
 // @dependencies: axios, cheerio
-// @version 1.0.6
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/多多[网盘].js
+// @version 1.0.3
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/多多.js
 
 // 引入 OmniBox SDK
 const OmniBox = require("omnibox_sdk");
@@ -1049,10 +1048,6 @@ async function play(params) {
     OmniBox.log("info", `解析参数: shareURL=${shareURL}, fileId=${fileId}`);
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = null;
-    let episodeName = params.episodeName || "";
 
     try {
       // 优先使用视频ID维度读取刮削元数据，与 detail 阶段保持一致
@@ -1078,18 +1073,6 @@ async function play(params) {
         if (matchedMapping && metadata.scrapeData) {
           const scrapeData = metadata.scrapeData;
           OmniBox.log("info", `找到文件映射,fileId: ${formattedFileId}`);
-
-          scrapeTitle = scrapeData.title || "";
-          if (scrapeData.posterPath) {
-            scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
-          }
-
-          if (matchedMapping.episodeNumber) {
-            episodeNumber = matchedMapping.episodeNumber;
-          }
-          if (matchedMapping.episodeName && !episodeName) {
-            episodeName = matchedMapping.episodeName;
-          }
 
           let fileName = "";
           const scrapeType = metadata.scrapeType || "";

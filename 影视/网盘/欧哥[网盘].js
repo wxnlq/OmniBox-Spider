@@ -1,10 +1,9 @@
 // @name 欧哥
-// @author
+// @author 
 // @description 刮削：支持，弹幕：支持，播放记录：支持
-// @dependencies axios, cheerio
-// @version 1.0.3
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/欧哥[网盘].js
+// @dependencies: axios, cheerio
+// @version 1.0.8
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/欧哥.js
 
 // 引入 OmniBox SDK
 const OmniBox = require("omnibox_sdk");
@@ -1384,7 +1383,7 @@ async function play(params, context) {
 
     let playMeta = {};
     let coreParts = [...idParts];
-    if coreParts.length >= 3) {
+    if (coreParts.length >= 3) {
       const possibleMeta = coreParts[coreParts.length - 1] || "";
       try {
         playMeta = decodePlayMeta(possibleMeta);
@@ -1416,10 +1415,6 @@ async function play(params, context) {
     const metadataPromise = (async () => {
       const result = {
         danmakuList: [],
-        scrapeTitle: "",
-        scrapePic: "",
-        episodeNumber: null,
-        episodeName: params.episodeName || playMeta.e || "",
       };
 
       if (!videoId) return result;
@@ -1437,17 +1432,6 @@ async function play(params, context) {
         }
 
         const scrapeData = metadata.scrapeData;
-        result.scrapeTitle = scrapeData.title || "";
-        if (scrapeData.posterPath) {
-          result.scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
-        }
-
-        if (matchedMapping.episodeNumber) {
-          result.episodeNumber = matchedMapping.episodeNumber;
-        }
-        if (matchedMapping.episodeName && !result.episodeName) {
-          result.episodeName = matchedMapping.episodeName;
-        }
 
         let fileName = "";
         const scrapeType = metadata.scrapeType || "";
@@ -1488,17 +1472,9 @@ async function play(params, context) {
     }
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = null;
-    let episodeName = params.episodeName || "";
 
     if (metadataResult.status === "fulfilled" && metadataResult.value) {
       danmakuList = metadataResult.value.danmakuList || [];
-      scrapeTitle = metadataResult.value.scrapeTitle || "";
-      scrapePic = metadataResult.value.scrapePic || "";
-      episodeNumber = metadataResult.value.episodeNumber || null;
-      episodeName = metadataResult.value.episodeName || episodeName;
     } else if (metadataResult.status === "rejected") {
       OmniBox.log("warn", `获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }
@@ -2307,7 +2283,6 @@ async function getDynamicFilters() {
             "value": "2011"
           },
           {
-
             "name": "2010",
             "value": "2010"
           },
@@ -3056,70 +3031,6 @@ async function getDynamicFilters() {
           {
             "name": "2016",
             "value": "2016"
-          },
-          {
-            "name": "2015",
-            "value": "2015"
-          },
-          {
-            "name": "2014",
-            "value": "2014"
-          },
-          {
-            "name": "2013",
-            "value": "2013"
-          },
-          {
-            "name": "2012",
-            "value": "2012"
-          },
-          {
-            "name": "2011",
-            "value": "2011"
-          },
-          {
-            "name": "2010",
-            "value": "2010"
-          },
-          {
-            "name": "2009",
-            "value": "2009"
-          },
-          {
-            "name": "2008",
-            "value": "2008"
-          },
-          {
-            "name": "2007",
-            "value": "2007"
-          },
-          {
-            "name": "2006",
-            "value": "2006"
-          },
-          {
-            "name": "2005",
-            "value": "2005"
-          },
-          {
-            "name": "2004",
-            "value": "2004"
-          },
-          {
-            "name": "2003",
-            "value": "2003"
-          },
-          {
-            "name": "2002",
-            "value": "2002"
-          },
-          {
-            "name": "2001",
-            "value": "2001"
-          },
-          {
-            "name": "2000",
-            "value": "2000"
           }
         ]
       },

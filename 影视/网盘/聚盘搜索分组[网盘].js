@@ -1,10 +1,9 @@
 // @name 聚盘搜索分组 (pan.dyuzi.com)
 // @author 梦
-// @description 聚盘搜索分组版：搜索先按网盘分组，再进入二级结果；详情与播放沿用聚盘搜索的多层级展开、刮削、弹幕、观看记录能力
-// @dependencies axios
+// @description 聚盘搜索分组版：搜索先按网盘分组，再进入二级结果；详情与播放沿用聚盘搜索的多层级展开、刮削、弹幕能力
+// @dependencies: axios
 // @version 1.0.3
-// @indexs 1
-// @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/聚盘搜索分组[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/聚盘搜索分组.js
 
 
 const axios = require("axios");
@@ -1299,7 +1298,7 @@ async function detail(params, context) {
 
           const ep = {
             name: epName,
-            playId: b64Encode({ mode: "drive_file", shareURL, fid, flag: sourceName, epName, title: primaryTitle, driveType, sourceVodId: vodId, resourceId, mappedFileId }),
+            playId: b64Encode({ mode: "drive_file", shareURL, fid, flag: sourceName, epName, title: primaryTitle, driveType, resourceId, mappedFileId }),
             size: Number(file.size || file.file_size || 0) || undefined
           };
 
@@ -1351,10 +1350,11 @@ async function detail(params, context) {
       }]
     };
   } catch (e) {
-    await OmniBox.log("error", `[dyuzi] detail 异常: ${e.message}`);
+    await OmniBox.log("error", `[detail] 异常: ${e.message}`);
     return { list: [] };
   }
 }
+
 
 async function play(params, context) {
   try {
@@ -1424,6 +1424,7 @@ async function play(params, context) {
       throw new Error("未获取到可用播放地址");
     }
 
+    // 弹幕（可选）
     let danmaku = [];
     try {
       const metadata = await OmniBox.getScrapeMetadata(resourceId);
@@ -1432,16 +1433,24 @@ async function play(params, context) {
       const scrapeData = metadata?.scrapeData || null;
 
       let fileName = "";
+      // 优先级链：
+      // 1) 刮削成功 + 映射成功 → Title.Year.SxxExx（精确匹配弹幕库）
+      // 2) 仅刮削成功无映射   → 刮削标题 + epName
+      // 3) 刮削失败           → normalizeTitleForScrape(title) + epName（净化原始标题）
+      // 最后兜底用 epName（集名本身）
       if (mapping && scrapeData) {
+        // 路径1：精确格式
         const title2 = text(scrapeData.title || title);
         const year = text(scrapeData.seasonAirYear || scrapeData.releaseDate || "").slice(0, 4);
         const sNum = Number(mapping.seasonNumber || 1);
         const eNum = Number(mapping.episodeNumber || 1);
         fileName = `${title2}${year ? `.${year}` : ""}.S${String(sNum).padStart(2, "0")}E${String(eNum).padStart(2, "0")}`;
       } else if (scrapeData) {
+        // 路径2：刮削有结果但无集映射
         const title2 = text(scrapeData.title || title);
         fileName = epName ? `${title2} ${epName}`.trim() : title2;
       } else {
+        // 路径3：刮削失败，净化原始标题
         const cleanTitle = normalizeTitleForScrape(title);
         fileName = epName ? `${cleanTitle} ${epName}`.trim() : cleanTitle;
       }

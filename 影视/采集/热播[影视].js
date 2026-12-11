@@ -2,7 +2,7 @@
 // @author
 // @description 刮削：支持，弹幕：支持，嗅探：支持，多线路，部分线路慢
 // @dependencies axios, crypto-js
-// @version 1.0.1
+// @version 1.0.3
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/热播[影视].js
 
@@ -22,6 +22,13 @@
  * - 保留了原脚本签名算法（`sign + timestamp`）与 multipart/form-data 请求体构造。
  * - 保留了原脚本的解析回退逻辑：解析接口失败时返回 `parse=1`。
  */
+
+// @name 热播
+// @author 
+// @description 刮削：支持，弹幕：支持，嗅探：支持
+// @dependencies: axios, crypto-js
+// @version 1.0.4
+// @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/采集/热播.js
 
 const axios = require("axios");
 const http = require("http");
@@ -844,4 +851,3 @@ module.exports = {
 // 使用公共 runner 处理标准输入/输出
 const runner = require("spider_runner");
 runner.run(module.exports);
-

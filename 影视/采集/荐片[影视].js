@@ -2,7 +2,7 @@
 // @author
 // @description 刮削：支持，弹幕：支持，嗅探：支持；线路多但是部分线路会播放失效
 // @dependencies axios, cheerio
-// @version 1.0.3
+// @version 1.0.4
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/荐片[影视].js
 /**
@@ -27,6 +27,7 @@
  * 日期:2025.02.27
  * ============================================================================
  */
+
 
 const OmniBox = require("omnibox_sdk");
 
@@ -212,16 +213,6 @@ function buildScrapedEpisodeName(scrapeData, mapping, originalName) {
     }
   }
   return originalName;
-}
-
-function buildHistoryEpisode(playId, episodeNumber, episodeName) {
-  if (episodeNumber !== undefined && episodeNumber !== null && episodeNumber !== "") {
-    return `${playId || ""}@@${episodeNumber}`;
-  }
-  if (episodeName) {
-    return `${playId || ""}@@${episodeName}`;
-  }
-  return playId || "";
 }
 
 /**
@@ -950,8 +941,6 @@ const handlePlay = async (playId, vodId = "", context = {}) => {
       const result = {
         danmakuList: [],
         scrapeTitle: "",
-        scrapePic: "",
-        episodeNumber: playMeta?.n ?? null,
         episodeName: episodeName || ""
       };
 
@@ -968,9 +957,6 @@ const handlePlay = async (playId, vodId = "", context = {}) => {
         }
 
         result.scrapeTitle = metadata.scrapeData.title || "";
-        if (metadata.scrapeData.posterPath) {
-          result.scrapePic = `https://image.tmdb.org/t/p/w500${metadata.scrapeData.posterPath}`;
-        }
 
         const mappings = Array.isArray(metadata.videoMappings) ? metadata.videoMappings : [];
         logInfo(`播放增强链路读取元数据成功: videoId=${videoIdForScrape}, mappings=${mappings.length}, scrapeType=${metadata.scrapeType || "unknown"}`);
@@ -978,9 +964,6 @@ const handlePlay = async (playId, vodId = "", context = {}) => {
         if (mapping) {
           if (mapping.episodeName) {
             result.episodeName = buildScrapedEpisodeName(metadata.scrapeData, mapping, result.episodeName || episodeName || "");
-          }
-          if (mapping.episodeNumber !== undefined && mapping.episodeNumber !== null) {
-            result.episodeNumber = mapping.episodeNumber;
           }
         } else if (mappings.length > 0) {
           logInfo(`播放增强链路未命中 mapping: fid=${playMeta?.fid || ""}`);
@@ -1013,18 +996,8 @@ const handlePlay = async (playId, vodId = "", context = {}) => {
     const playResult = playInfoResult.value || { urls: [], parse: 0, header: {} };
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = playMeta?.n ?? null;
     if (metadataResult.status === "fulfilled" && metadataResult.value) {
       danmakuList = metadataResult.value.danmakuList || [];
-      scrapeTitle = metadataResult.value.scrapeTitle || "";
-      scrapePic = metadataResult.value.scrapePic || "";
-      if (metadataResult.value.episodeNumber !== undefined && metadataResult.value.episodeNumber !== null) {
-        episodeNumber = metadataResult.value.episodeNumber;
-      }
-      episodeName = metadataResult.value.episodeName || episodeName;
-      vodName = scrapeTitle || vodName;
     } else if (metadataResult.status === "rejected") {
       logInfo(`播放增强链路失败(不影响播放): ${metadataResult.reason?.message || metadataResult.reason}`);
     }
