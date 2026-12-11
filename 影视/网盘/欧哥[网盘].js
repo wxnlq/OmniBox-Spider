@@ -2,7 +2,7 @@
 // @author
 // @description 刮削：支持，弹幕：支持，播放记录：支持
 // @dependencies axios, cheerio
-// @version 1.0.1
+// @version 1.0.2
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/欧哥[网盘].js
 
@@ -1384,7 +1384,7 @@ async function play(params, context) {
 
     let playMeta = {};
     let coreParts = [...idParts];
-    if (coreParts.length >= 3) {
+    if coreParts.length >= 3) {
       const possibleMeta = coreParts[coreParts.length - 1] || "";
       try {
         playMeta = decodePlayMeta(possibleMeta);
@@ -2307,6 +2307,7 @@ async function getDynamicFilters() {
             "value": "2011"
           },
           {
+
             "name": "2010",
             "value": "2010"
           },

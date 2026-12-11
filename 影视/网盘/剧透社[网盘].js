@@ -3,7 +3,7 @@
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/剧透社[网盘].js
 // @description 剧透社(1.star2.cn)网盘资源分享站，虎斑架构适配：刮削：支持，弹幕：支持，嗅探：支持
 // @dependencies: axios, cheerio
-// @version 1.0.1
+// @version 1.0.2
 // @indexs 1
 
 // 引入 OmniBox SDK

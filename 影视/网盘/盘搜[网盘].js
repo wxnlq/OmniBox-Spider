@@ -1,7 +1,7 @@
 // @name 盘搜
 // @author
 // @description 刮削：支持，弹幕：支持，嗅探：支持，网盘：115、夸克、UC、百度、天翼、移动、阿里、迅雷、123，来源：web、tvbox、uz、emby、catvod
-// @version 1.0.1
+// @version 1.0.2
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/盘搜[网盘].js
 /**
@@ -222,7 +222,7 @@ function formatDriveShortName(name = "") {
 }
 
 function sortPlaySourcesByDriveOrder(playSources = []) {
-  if (!Array.isArray(playSources) || playSources.length <= 1 || DRIVE_ORDER.length === 0) {
+  if (!Array.isArray(playSources) || playSources.length <=
     return playSources;
   }
 
