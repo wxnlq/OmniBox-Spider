@@ -1,8 +1,8 @@
 // @name AListTvbox
 // @author @sifanss
-// @description 必填参数：BASE_URL，XIAOYA_TOKEN。刮削：支持，弹幕：支持，播放记录：支持
-// @dependencies axios
-// @version 1.0.1
+// @description 必填参数：BASE_URL，XIAOYA_TOKEN。刮削：支持，弹幕：支持
+// @dependencies: axios
+// @version 1.0.3
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/AListTvbox[网盘].js
 
@@ -715,8 +715,8 @@ async function play(params, context) {
     }
 
     const playMeta = decodePlayMeta(metaPart);
-    const originalTitle = playMeta.t || playMeta.v || playMeta.title || "";
-    const originalEpisodeName = playMeta.e || playMeta.episodeName || "";
+    const fallbackTitle = params.title || playMeta.t || playMeta.v || playMeta.title || "";
+    const fallbackEpisodeName = normalizeEpisodeName(params.episodeName || playMeta.e || playMeta.episodeName || "");
 
     OmniBox.log("info", `获取播放地址: playId=${mainPlayId}, flag=${flag}`);
 
@@ -728,61 +728,45 @@ async function play(params, context) {
     }
 
     if (isValidUrl(mainPlayId)) {
-      mainPlayId = mainPlayId.split('/').pop()
+      mainPlayId = mainPlayId.split('/').pop();
     }
 
+    // 元数据辅助链路仅用于弹幕匹配，不再返回刮削标题、海报、集数或集名。
     const metadataPromise = (async () => {
-      const result = {
-        danmakuList: [],
-        scrapeTitle: "",
-        scrapePic: "",
-        episodeNumber: null,
-        episodeName: originalEpisodeName || params.episodeName || "",
-      };
-      const vodId = params.vodId || "";
+      const result = { danmakuList: [] };
+      const vodId = params.vodId || params.videoId || "";
       if (!vodId) return result;
 
       try {
         const metadata = await OmniBox.getScrapeMetadata(vodId);
-        if (metadata && metadata.scrapeData && metadata.videoMappings) {
-          const formattedFileId = `${vodId}|${mainPlayId}`;
-          let matchedMapping = null;
-          for (const mapping of metadata.videoMappings) {
-            if (mapping.fileId === formattedFileId) {
-              matchedMapping = mapping;
-              break;
-            }
-          }
+        if (!metadata || !metadata.scrapeData || !Array.isArray(metadata.videoMappings)) {
+          return result;
+        }
 
-          if (metadata.scrapeData) {
-            result.scrapeTitle = metadata.scrapeData.title || "";
-            if (metadata.scrapeData.posterPath) {
-              result.scrapePic = `https://image.tmdb.org/t/p/w500${metadata.scrapeData.posterPath}`;
-            }
-          }
+        const formattedFileId = `${vodId}|${mainPlayId}`;
+        const matchedMapping = metadata.videoMappings.find((mapping) =>
+          mapping && mapping.fileId === formattedFileId
+        );
+        if (!matchedMapping) return result;
 
-          if (matchedMapping && metadata.scrapeData) {
-            result.episodeNumber = matchedMapping.episodeNumber ?? null;
-            if (matchedMapping.episodeName && !result.episodeName) {
-              result.episodeName = matchedMapping.episodeName;
-            }
-            const scrapeData = metadata.scrapeData;
-            let fileName = "";
-            const scrapeType = metadata.scrapeType || "";
-            if (scrapeType === "movie") {
-              fileName = scrapeData.title || "";
-            } else {
-              const title = scrapeData.title || "";
-              const seasonAirYear = scrapeData.seasonAirYear || "";
-              const seasonNumber = matchedMapping.seasonNumber || 1;
-              const epNum = matchedMapping.episodeNumber || 1;
-              fileName = `${title}.${seasonAirYear}.S${String(seasonNumber).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`;
-            }
+        const scrapeData = metadata.scrapeData;
+        let fileName = "";
+        const scrapeType = metadata.scrapeType || "";
+        if (scrapeType === "movie") {
+          fileName = scrapeData.title || "";
+        } else {
+          const title = scrapeData.title || "";
+          const seasonAirYear = scrapeData.seasonAirYear || "";
+          const seasonNumber = matchedMapping.seasonNumber || 1;
+          const epNum = matchedMapping.episodeNumber || 1;
+          fileName = `${title}.${seasonAirYear}.S${String(seasonNumber).padStart(2, "0")}E${String(epNum).padStart(2, "0")}`;
+        }
 
-            if (fileName) {
-              OmniBox.log("info", `生成fileName用于弹幕匹配: ${fileName}`);
-              result.danmakuList = await OmniBox.getDanmakuByFileName(fileName);
-            }
+        if (fileName) {
+          OmniBox.log("info", `生成fileName用于弹幕匹配: ${fileName}`);
+          const matchedDanmaku = await OmniBox.getDanmakuByFileName(fileName);
+          if (Array.isArray(matchedDanmaku) && matchedDanmaku.length > 0) {
+            result.danmakuList = matchedDanmaku;
           }
         }
       } catch (error) {
@@ -804,67 +788,32 @@ async function play(params, context) {
     const urls = buildPlayUrls(data.url);
     const header = typeof data.header === "string" ? JSON.parse(data.header) : data.header || {};
 
-    OmniBox.log("info", `urls:${JSON.stringify(urls)}`)
+    OmniBox.log("info", `urls:${JSON.stringify(urls)}`);
 
     let danmakuList = [];
-    let scrapeTitle = "";
-    let scrapePic = "";
-    let episodeNumber = null;
-    let finalEpisodeName = originalEpisodeName || params.episodeName || "";
     if (metadataResult.status === "fulfilled" && metadataResult.value) {
       danmakuList = metadataResult.value.danmakuList || [];
-      scrapeTitle = metadataResult.value.scrapeTitle || "";
-      scrapePic = metadataResult.value.scrapePic || "";
-      episodeNumber = metadataResult.value.episodeNumber ?? null;
-      finalEpisodeName = metadataResult.value.episodeName || finalEpisodeName;
+    } else if (metadataResult.status === "rejected") {
+      OmniBox.log("warn", `获取弹幕元数据失败: ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }
 
     if (!danmakuList || danmakuList.length === 0) {
       const fallbackFromVodId = parseVodIdForFallback(params.vodId || "");
-      const rawFallbackEpisodeName = originalEpisodeName || params.episodeName || fallbackFromVodId.episodeName || "";
-      const fallbackEpisodeName = normalizeEpisodeName(rawFallbackEpisodeName);
-      const fallbackTitle = originalTitle || params.title || scrapeTitle || fallbackFromVodId.title || "";
-      const fallbackFileName = buildFileNameForDanmu(fallbackTitle, fallbackEpisodeName) || fallbackTitle || fallbackEpisodeName;
+      const fallbackFileName = buildFileNameForDanmu(
+        fallbackTitle || fallbackFromVodId.title,
+        fallbackEpisodeName
+      ) || fallbackTitle || fallbackFromVodId.title || fallbackEpisodeName;
       if (fallbackFileName) {
         try {
           OmniBox.log("info", `使用兜底文件名进行弹幕匹配: ${fallbackFileName}`);
-          danmakuList = await OmniBox.getDanmakuByFileName(fallbackFileName);
+          const matchedDanmaku = await OmniBox.getDanmakuByFileName(fallbackFileName);
+          if (Array.isArray(matchedDanmaku) && matchedDanmaku.length > 0) {
+            danmakuList = matchedDanmaku;
+          }
         } catch (error) {
           OmniBox.log("warn", `兜底弹幕匹配失败: ${error.message}`);
         }
       }
-    }
-
-    try {
-      const sourceId = context?.sourceId;
-      const titleForHistory = params.title || scrapeTitle || originalTitle || mainPlayId;
-      const picForHistory = params.pic || scrapePic || "";
-      const vodIdForHistory = String(params.vodId || params.videoId || originalTitle || mainPlayId);
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        OmniBox.addPlayHistory({
-          vodId: vodIdForHistory,
-          title: titleForHistory,
-          pic: picForHistory,
-          episode: playId,
-          sourceId,
-          episodeNumber,
-          episodeName: finalEpisodeName,
-        })
-          .then((added) => {
-            if (added) {
-              OmniBox.log("info", `已添加观看记录: ${titleForHistory}`);
-            } else {
-              OmniBox.log("info", `观看记录已存在,跳过添加: ${titleForHistory}`);
-            }
-          })
-          .catch((error) => {
-            OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-          });
-      } else {
-        OmniBox.log("info", `跳过观看记录: sourceId 缺失, title=${titleForHistory}`);
-      }
-    } catch (error) {
-      OmniBox.log("warn", `观看记录预处理失败: ${error.message}`);
     }
 
     return {

@@ -1,8 +1,8 @@
 // @name 虎斑
 // @author
 // @description 刮削：支持，弹幕：支持，嗅探：支持
-// @dependencies axios, cheerio
-// @version 1.0.1
+// @dependencies: axios, cheerio
+// @version 1.0.2
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/虎斑[网盘].js
 
@@ -1414,13 +1414,7 @@ async function play(params, context) {
     // 并行: 主链路(播放地址) + 辅链路(刮削元数据/弹幕)
     const playInfoPromise = OmniBox.getDriveVideoPlayInfo(shareURL, fileId, routeType);
     const metadataPromise = (async () => {
-      const result = {
-        danmakuList: [],
-        scrapeTitle: "",
-        scrapePic: "",
-        episodeNumber: null,
-        episodeName: params.episodeName || playMeta.e || "",
-      };
+      const result = { danmakuList: [] };
 
       if (!videoId) return result;
 
@@ -1432,23 +1426,9 @@ async function play(params, context) {
 
         const formattedFileId = `${shareURL}|${fileId}|${videoId}`;
         const matchedMapping = metadata.videoMappings.find((mapping) => mapping && mapping.fileId === formattedFileId);
-        if (!matchedMapping) {
-          return result;
-        }
+        if (!matchedMapping) return result;
 
         const scrapeData = metadata.scrapeData;
-        result.scrapeTitle = scrapeData.title || "";
-        if (scrapeData.posterPath) {
-          result.scrapePic = `https://image.tmdb.org/t/p/w500${scrapeData.posterPath}`;
-        }
-
-        if (matchedMapping.episodeNumber) {
-          result.episodeNumber = matchedMapping.episodeNumber;
-        }
-        if (matchedMapping.episodeName && !result.episodeName) {
-          result.episodeName = matchedMapping.episodeName;
-        }
-
         let fileName = "";
         const scrapeType = metadata.scrapeType || "";
         if (scrapeType === "movie") {
@@ -1501,36 +1481,6 @@ async function play(params, context) {
       episodeName = metadataResult.value.episodeName || episodeName;
     } else if (metadataResult.status === "rejected") {
       OmniBox.log("warn", `获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
-    }
-
-    try {
-      const sourceId = context.sourceId;
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        const title = params.title || scrapeTitle || shareURL;
-        const pic = params.pic || scrapePic || "";
-
-        OmniBox.addPlayHistory({
-          vodId: videoId,
-          title: title,
-          pic: pic,
-          episode: playId,
-          sourceId: sourceId,
-          episodeNumber: episodeNumber,
-          episodeName: episodeName,
-        })
-          .then((added) => {
-            if (added) {
-              OmniBox.log("info", `已添加观看记录: ${title}`);
-            } else {
-              OmniBox.log("info", `观看记录已存在,跳过添加: ${title}`);
-            }
-          })
-          .catch((error) => {
-            OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-          });
-      }
-    } catch (error) {
-      OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
     }
 
     const urlList = playInfo.url || [];

@@ -1375,37 +1375,6 @@ async function play(params, context) {
       OmniBox.log("warn", `获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }
 
-    try {
-      const sourceId = context.sourceId;
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        const vodId = params.vodId || videoId || shareURL;
-        const title = params.title || scrapeTitle || shareURL;
-        const pic = params.pic || scrapePic || "";
-
-        OmniBox.addPlayHistory({
-          vodId: vodId,
-          title: title,
-          pic: pic,
-          episode: playId,
-          sourceId: sourceId,
-          episodeNumber: episodeNumber,
-          episodeName: episodeName,
-        })
-          .then((added) => {
-            if (added) {
-              OmniBox.log("info", `已添加观看记录: ${title}`);
-            } else {
-              OmniBox.log("info", `观看记录已存在,跳过添加: ${title}`);
-            }
-          })
-          .catch((error) => {
-            OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-          });
-      }
-    } catch (error) {
-      OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-    }
-
     const urlList = playInfo.url || [];
     const urlsResult = [];
     for (const item of urlList) {

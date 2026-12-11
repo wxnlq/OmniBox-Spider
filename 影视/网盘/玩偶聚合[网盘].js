@@ -1839,45 +1839,6 @@ async function play(params, context) {
       await OmniBox.log("warn", `[play] 获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }
 
-    // ==================== 添加观看记录（参考木偶.js）====================
-    try {
-      const sourceId = context.sourceId;
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        const dedupeKey = `${sourceId}|${playId}`;
-        const now = Date.now();
-        const lastAdded = playHistoryDedupeCache.get(dedupeKey);
-        if (lastAdded && now - lastAdded < 2000) {
-          await OmniBox.log("info", `[play] 跳过重复观看记录: ${dedupeKey}`);
-        } else {
-          playHistoryDedupeCache.set(dedupeKey, now);
-          const title = params.title || scrapeTitle || shareURL;
-          const pic = params.pic || scrapePic || "";
-
-          OmniBox.addPlayHistory({
-            vodId: scrapeKey,
-            title: title,
-            pic: pic,
-            episode: playId,
-            sourceId: sourceId,
-            episodeNumber: episodeNumber,
-            episodeName: episodeName,
-          })
-            .then((added) => {
-              if (added) {
-                OmniBox.log("info", `[play] 已添加观看记录: ${title}`);
-              } else {
-                OmniBox.log("info", `[play] 观看记录已存在,跳过添加: ${title}`);
-              }
-            })
-            .catch((error) => {
-              OmniBox.log("warn", `[play] 添加观看记录失败: ${error.message}`);
-            });
-        }
-      }
-    } catch (error) {
-      await OmniBox.log("warn", `[play] 添加观看记录失败: ${error.message}`);
-    }
-
     const urls = playInfo.url.map((item) => ({ name: item.name || "播放", url: item.url }));
     const header = playInfo.header || {};
     const finalDanmakuList = danmakuList.length > 0 ? danmakuList : playInfo.danmaku || [];

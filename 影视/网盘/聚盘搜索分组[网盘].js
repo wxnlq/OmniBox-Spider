@@ -1351,11 +1351,10 @@ async function detail(params, context) {
       }]
     };
   } catch (e) {
-    await OmniBox.log("error", `[detail] 异常: ${e.message}`);
+    await OmniBox.log("error", `[dyuzi] detail 异常: ${e.message}`);
     return { list: [] };
   }
 }
-
 
 async function play(params, context) {
   try {
@@ -1425,7 +1424,6 @@ async function play(params, context) {
       throw new Error("未获取到可用播放地址");
     }
 
-    // 弹幕（可选）
     let danmaku = [];
     try {
       const metadata = await OmniBox.getScrapeMetadata(resourceId);
@@ -1434,24 +1432,16 @@ async function play(params, context) {
       const scrapeData = metadata?.scrapeData || null;
 
       let fileName = "";
-      // 优先级链：
-      // 1) 刮削成功 + 映射成功 → Title.Year.SxxExx（精确匹配弹幕库）
-      // 2) 仅刮削成功无映射   → 刮削标题 + epName
-      // 3) 刮削失败           → normalizeTitleForScrape(title) + epName（净化原始标题）
-      // 最后兜底用 epName（集名本身）
       if (mapping && scrapeData) {
-        // 路径1：精确格式
         const title2 = text(scrapeData.title || title);
         const year = text(scrapeData.seasonAirYear || scrapeData.releaseDate || "").slice(0, 4);
         const sNum = Number(mapping.seasonNumber || 1);
         const eNum = Number(mapping.episodeNumber || 1);
         fileName = `${title2}${year ? `.${year}` : ""}.S${String(sNum).padStart(2, "0")}E${String(eNum).padStart(2, "0")}`;
       } else if (scrapeData) {
-        // 路径2：刮削有结果但无集映射
         const title2 = text(scrapeData.title || title);
         fileName = epName ? `${title2} ${epName}`.trim() : title2;
       } else {
-        // 路径3：刮削失败，净化原始标题
         const cleanTitle = normalizeTitleForScrape(title);
         fileName = epName ? `${cleanTitle} ${epName}`.trim() : cleanTitle;
       }
@@ -1463,30 +1453,6 @@ async function play(params, context) {
       await OmniBox.log("info", `[dyuzi] 弹幕匹配完成 count=${Array.isArray(danmaku) ? danmaku.length : 0}`);
     } catch (e) {
       await OmniBox.log("warn", `[dyuzi] 弹幕匹配失败: ${e.message}`);
-    }
-
-    // 观看记录（可选）
-    if (typeof OmniBox.addPlayHistory === "function") {
-      Promise.resolve(OmniBox.addPlayHistory({
-        vodId: text(meta.sourceVodId || resourceId || title),
-        title: title,
-        episode: playId,
-        episodeName: epName || undefined,
-        playUrl: urls[0].url,
-        playHeader: info?.header || { "User-Agent": UA, "Referer": `${BASE}/` }
-      }))
-        .then(async (added) => {
-          if (added) {
-            await OmniBox.log("info", `[dyuzi] 已添加观看记录: ${title}`);
-          } else {
-            await OmniBox.log("info", `[dyuzi] 观看记录未写入(返回 falsy): ${title}`);
-          }
-        })
-        .catch(async (e) => {
-          await OmniBox.log("warn", `[dyuzi] 添加观看记录失败: ${e.message}`);
-        });
-    } else {
-      await OmniBox.log("warn", "[dyuzi] 当前 SDK 不支持 addPlayHistory，跳过添加观看记录");
     }
 
     return {

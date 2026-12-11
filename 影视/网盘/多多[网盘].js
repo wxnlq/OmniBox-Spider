@@ -1,8 +1,8 @@
 // @name 多多
 // @author
-// @description 刮削：支持，弹幕：支持，播放记录：支持
-// @dependencies axios, cheerio
-// @version 1.0.1
+// @description 刮削：支持，弹幕：支持
+// @dependencies: axios, cheerio
+// @version 1.0.4
 // @indexs 1
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/网盘/多多[网盘].js
 
@@ -1128,32 +1128,6 @@ async function play(params) {
 
     if (!playInfo || !playInfo.url || !Array.isArray(playInfo.url) || playInfo.url.length === 0) {
       throw new Error("无法获取播放地址");
-    }
-
-    try {
-      const vodId = params.vodId || shareURL;
-      if (vodId && typeof OmniBox.addPlayHistory === "function") {
-        const title = params.title || scrapeTitle || shareURL;
-        const pic = params.pic || scrapePic || "";
-
-        const added = await OmniBox.addPlayHistory({
-          vodId: vodId,
-          title: title,
-          pic: pic,
-          episode: playId,
-          sourceId: shareURL,
-          episodeNumber: episodeNumber,
-          episodeName: episodeName,
-        });
-
-        if (added) {
-          OmniBox.log("info", `已添加观看记录: ${title}`);
-        } else {
-          OmniBox.log("info", `观看记录已存在,跳过添加: ${title}`);
-        }
-      }
-    } catch (error) {
-      OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
     }
 
     const urlList = playInfo.url || [];

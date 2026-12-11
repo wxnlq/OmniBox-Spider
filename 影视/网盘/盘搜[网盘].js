@@ -1782,46 +1782,10 @@ async function play(params, context) {
     const playInfoPromise = OmniBox.getDriveVideoPlayInfo(shareURL, fileId, routeType);
     OmniBox.log("info", `使用线路: ${routeType}`);
 
-    const historyPayload = (() => {
-      try {
-        const sourceId = context.sourceId;
-        if (!sourceId) return null;
-        return {
-          vodId: params.vodId || shareURL,
-          title: params.title || scrapeTitle || shareURL,
-          pic: params.pic || scrapePic || "",
-          episode: playId,
-          sourceId,
-          episodeNumber,
-          episodeName,
-        };
-      } catch (error) {
-        OmniBox.log("warn", `整理观看记录参数失败: ${error.message}`);
-        return null;
-      }
-    })();
-
     const playInfo = await playInfoPromise;
 
     if (!playInfo || !playInfo.url || !Array.isArray(playInfo.url) || playInfo.url.length === 0) {
       throw new Error("无法获取播放地址");
-    }
-
-    if (historyPayload && typeof OmniBox.addPlayHistory === "function") {
-      Promise.resolve()
-        .then(() => OmniBox.addPlayHistory(historyPayload))
-        .then((added) => {
-          if (added) {
-            OmniBox.log("info", `已添加观看记录: ${historyPayload.title}`);
-          } else {
-            OmniBox.log("info", `观看记录已存在，跳过添加: ${historyPayload.title}`);
-          }
-        })
-        .catch((error) => {
-          OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-        });
-    } else if (historyPayload) {
-      OmniBox.log("warn", "当前 SDK 不支持 addPlayHistory，跳过添加观看记录");
     }
 
     // 使用后端返回的url数组（格式：[{name: "RAW", url: "..."}, ...]）

@@ -1485,6 +1485,7 @@ function applyScrapeMetadataToDetail(target, scrapeData) {
     }
     if (Array.isArray(scrapeData.credits.crew) && scrapeData.credits.crew.length) {
       const directors = scrapeData.credits.crew.filter((c) => c.job === "Director" || c.department === "Directing");
+     
       if (directors.length) target.vodDirector = directors.slice(0, 3).map((d) => d.name).filter(Boolean).join(",");
     }
   }
@@ -1631,7 +1632,7 @@ async function handleMergedDetail(vodId, drives, context) {
   if (dedupedPanCount === 0) return null;
 
   // ==================== 限并发解析网盘文件（每种网盘最多保留前 N 条有效链接）====================
-  // PAN_MAX_LINKS_PER_DRIVE（默认 3）：某种网盘一旦解析出 N 条有效链接（有视频），
+  // PAN_MAX_LINKS_PER_DRIVE（默认 3）：某种网盘一旦解析出 N 条有效链接（有返回结果即视为有效）,
   // 该网盘剩余链接直接跳过不再盘检/刮削，减少耗时；线路也按“每种网盘前 N 条有效”展示。
   const detailConcurrency = matchedSites.some((s) => s.id === "woniu4k") ? 1 : 4;
   let woniuRequestIndex = 0;
@@ -2230,45 +2231,6 @@ async function play(params, context) {
       episodeName = metadataResult.value.episodeName || episodeName;
     } else if (metadataResult.status === "rejected") {
       await OmniBox.log("warn", `[play] 获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
-    }
-
-    // ==================== 添加观看记录（参考木偶.js）====================
-    try {
-      const sourceId = context.sourceId;
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        const dedupeKey = `${sourceId}|${playId}`;
-        const now = Date.now();
-        const lastAdded = playHistoryDedupeCache.get(dedupeKey);
-        if (lastAdded && now - lastAdded < 2000) {
-          await OmniBox.log("info", `[play] 跳过重复观看记录: ${dedupeKey}`);
-        } else {
-          playHistoryDedupeCache.set(dedupeKey, now);
-          const title = params.title || scrapeTitle || shareURL;
-          const pic = params.pic || scrapePic || "";
-
-          OmniBox.addPlayHistory({
-            vodId: scrapeKey,
-            title: title,
-            pic: pic,
-            episode: playId,
-            sourceId: sourceId,
-            episodeNumber: episodeNumber,
-            episodeName: episodeName,
-          })
-            .then((added) => {
-              if (added) {
-                OmniBox.log("info", `[play] 已添加观看记录: ${title}`);
-              } else {
-                OmniBox.log("info", `[play] 观看记录已存在,跳过添加: ${title}`);
-              }
-            })
-            .catch((error) => {
-              OmniBox.log("warn", `[play] 添加观看记录失败: ${error.message}`);
-            });
-        }
-      }
-    } catch (error) {
-      await OmniBox.log("warn", `[play] 添加观看记录失败: ${error.message}`);
     }
 
     const urls = playInfo.url.map((item) => ({ name: item.name || "播放", url: item.url }));

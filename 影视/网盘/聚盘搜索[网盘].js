@@ -1145,30 +1145,6 @@ async function play(params, context) {
       await OmniBox.log("warn", `[dyuzi] 弹幕匹配失败: ${e.message}`);
     }
 
-    // 观看记录（可选）
-    if (typeof OmniBox.addPlayHistory === "function") {
-      Promise.resolve(OmniBox.addPlayHistory({
-        vodId: text(meta.sourceVodId || resourceId || title),
-        title: title,
-        episode: playId,
-        episodeName: epName || undefined,
-        playUrl: urls[0].url,
-        playHeader: info?.header || { "User-Agent": UA, "Referer": `${BASE}/` }
-      }))
-        .then(async (added) => {
-          if (added) {
-            await OmniBox.log("info", `[dyuzi] 已添加观看记录: ${title}`);
-          } else {
-            await OmniBox.log("info", `[dyuzi] 观看记录未写入(返回 falsy): ${title}`);
-          }
-        })
-        .catch(async (e) => {
-          await OmniBox.log("warn", `[dyuzi] 添加观看记录失败: ${e.message}`);
-        });
-    } else {
-      await OmniBox.log("warn", "[dyuzi] 当前 SDK 不支持 addPlayHistory，跳过添加观看记录");
-    }
-
     return {
       urls,
       header: info?.header || { "User-Agent": UA, "Referer": `${BASE}/` },

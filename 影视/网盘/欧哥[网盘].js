@@ -1503,36 +1503,6 @@ async function play(params, context) {
       OmniBox.log("warn", `获取元数据失败(不影响播放): ${metadataResult.reason && metadataResult.reason.message ? metadataResult.reason.message : metadataResult.reason}`);
     }
 
-    try {
-      const sourceId = context.sourceId;
-      if (sourceId && typeof OmniBox.addPlayHistory === "function") {
-        const title = params.title || scrapeTitle || shareURL;
-        const pic = params.pic || scrapePic || "";
-
-        OmniBox.addPlayHistory({
-          vodId: videoId,
-          title: title,
-          pic: pic,
-          episode: playId,
-          sourceId: sourceId,
-          episodeNumber: episodeNumber,
-          episodeName: episodeName,
-        })
-          .then((added) => {
-            if (added) {
-              OmniBox.log("info", `已添加观看记录: ${title}`);
-            } else {
-              OmniBox.log("info", `观看记录已存在,跳过添加: ${title}`);
-            }
-          })
-          .catch((error) => {
-            OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-          });
-      }
-    } catch (error) {
-      OmniBox.log("warn", `添加观看记录失败: ${error.message}`);
-    }
-
     const urlList = playInfo.url || [];
     const urlsResult = [];
     for (const item of urlList) {
@@ -3085,6 +3055,70 @@ async function getDynamicFilters() {
           {
             "name": "2016",
             "value": "2016"
+          },
+          {
+            "name": "2015",
+            "value": "2015"
+          },
+          {
+            "name": "2014",
+            "value": "2014"
+          },
+          {
+            "name": "2013",
+            "value": "2013"
+          },
+          {
+            "name": "2012",
+            "value": "2012"
+          },
+          {
+            "name": "2011",
+            "value": "2011"
+          },
+          {
+            "name": "2010",
+            "value": "2010"
+          },
+          {
+            "name": "2009",
+            "value": "2009"
+          },
+          {
+            "name": "2008",
+            "value": "2008"
+          },
+          {
+            "name": "2007",
+            "value": "2007"
+          },
+          {
+            "name": "2006",
+            "value": "2006"
+          },
+          {
+            "name": "2005",
+            "value": "2005"
+          },
+          {
+            "name": "2004",
+            "value": "2004"
+          },
+          {
+            "name": "2003",
+            "value": "2003"
+          },
+          {
+            "name": "2002",
+            "value": "2002"
+          },
+          {
+            "name": "2001",
+            "value": "2001"
+          },
+          {
+            "name": "2000",
+            "value": "2000"
           }
         ]
       },

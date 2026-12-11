@@ -1,13 +1,9 @@
 // @name 荐片APP
 // @author
-<<<<<<< HEAD
-// @description 刮削：支持，弹幕：支持，播放记录：支持，嗅探：支持
-// @version 1.0.1
+// @description 刮削：支持，弹幕：支持，嗅探：支持；线路多但是部分线路会播放失效
+// @dependencies axios, cheerio
+// @version 1.0.3
 // @indexs 1
-=======
-// @description 刮削：支持，弹幕：支持，播放记录：支持，嗅探：支持；线路多但是部分线路会播放失效
-// @version 1.0.0
->>>>>>> 36e966daf77217b88ab7895f7f6d9e43d72ceae7
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/采集/荐片[影视].js
 /**
  * ============================================================================
@@ -1031,31 +1027,6 @@ const handlePlay = async (playId, vodId = "", context = {}) => {
       vodName = scrapeTitle || vodName;
     } else if (metadataResult.status === "rejected") {
       logInfo(`播放增强链路失败(不影响播放): ${metadataResult.reason?.message || metadataResult.reason}`);
-    }
-
-    if (videoIdForScrape && context?.sourceId && typeof OmniBox.addPlayHistory === "function") {
-      const historyPayload = {
-        vodId: videoIdForScrape,
-        title: scrapeTitle || vodName || playMeta.v || "荐片视频",
-        pic: scrapePic || "",
-        episode: buildHistoryEpisode(rawPlayId, episodeNumber, episodeName),
-        sourceId: context.sourceId,
-        episodeNumber: episodeNumber,
-        episodeName: episodeName || ""
-      };
-      OmniBox.addPlayHistory(historyPayload)
-        .then((added) => {
-          if (added) {
-            logInfo(`已添加播放记录: ${historyPayload.title}`);
-          } else {
-            logInfo(`播放记录已存在，跳过添加: ${historyPayload.title}`);
-          }
-        })
-        .catch((error) => {
-          logInfo(`添加播放记录失败: ${error.message}`);
-        });
-    } else {
-      logInfo(`跳过播放记录: sourceId=${context?.sourceId || ""}, hasApi=${typeof OmniBox.addPlayHistory === "function"}`);
     }
 
     if (danmakuList.length > 0) {
