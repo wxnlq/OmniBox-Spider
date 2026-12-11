@@ -2,7 +2,6 @@
 # @name 🌈 51吸瓜
 # @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/瑟瑟/小红书[瑟瑟].py
 # @version 1.0.1
-# @indexs 0
 
 import json
 import random

@@ -1,6 +1,5 @@
 // @name 采集站模板
 // @version 1.0.1
-// @indexs 0
 // @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/refs/heads/main/影视/瑟瑟/AV黄[瑟瑟].js
 
  const OmniBox = require("omnibox_sdk");

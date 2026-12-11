@@ -4,7 +4,6 @@
 // @description 剧透社(1.star2.cn)网盘资源分享站，虎斑架构适配：刮削：支持，弹幕：支持，嗅探：支持
 // @dependencies: axios, cheerio
 // @version 1.0.3
-// @indexs 1
 
 // 引入 OmniBox SDK
 const OmniBox = require("omnibox_sdk");
