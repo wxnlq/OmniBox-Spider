@@ -2098,8 +2098,12 @@ function clean(text) {
 }
 
 function attr(tag, name) {
-  const m = String(tag || "").match(new RegExp(name + "\\s*=\\s*[\"']([^\"']*)[\"']"));
-  return m ? m[1] : "";
+  // 属性顺序无关；支持双引号/单引号/无引号；(^|[\s<]) 边界避免
+  // attr(tag,"src") 误匹配 data-src、attr(tag,"title") 误匹配 data-title
+  const re = new RegExp("(?:^|[\\s<])" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
+  const m = String(tag || "").match(re);
+  if (!m) return "";
+  return m[1] != null ? m[1] : m[2] != null ? m[2] : m[3] || "";
 }
 
 function absUrl(url, base) {
@@ -2139,7 +2143,7 @@ async function requestWithFailover(pathname) {
           activeBase = base;
           console.log("[huban] 虎斑已锁定可用地址 " + base);
         }
-        return { body: resp.body, baseUrl: base.replace(/\/$/, "") };
+        return { body: resp.body, baseUrl: base.replace(/\/$/, ""), url: url, status: resp.status };
       }
       errors.push(base + " HTTP " + resp.status);
       console.warn("[huban] 地址不可用 " + url + " status=" + resp.status + "，试下一个");
@@ -2154,11 +2158,31 @@ async function requestWithFailover(pathname) {
 // 按 class 标记切块：返回每个标记开始到下一个标记之间的 HTML 片段。
 // 只匹配 class 属性里独立的该类名（module-item 不匹配 module-item-pic），
 // 否则卡片会被自己的子元素截断，remarks/year 等字段拿不到。
-function splitBlocks(html, className) {
-  const re = new RegExp("class=[\"'](?:[^\"']*\\s)?" + className + "(?:\\s[^\"']*)?[\"']", "g");
-  const starts = [];
+// class 值支持双引号/单引号/无引号、类名任意顺序。
+function classAttrValues(html) {
+  const out = [];
+  const re = /class\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g;
   let m;
-  while ((m = re.exec(html)) !== null) starts.push(m.index);
+  while ((m = re.exec(html)) !== null) {
+    const value = m[1] != null ? m[1] : m[2] != null ? m[2] : m[3] || "";
+    out.push({ index: m.index, tokens: value.split(/\s+/).filter(Boolean) });
+  }
+  return out;
+}
+
+function countClass(html, className) {
+  let n = 0;
+  for (const item of classAttrValues(String(html || ""))) {
+    if (item.tokens.indexOf(className) !== -1) n++;
+  }
+  return n;
+}
+
+function splitBlocks(html, className) {
+  const starts = [];
+  for (const item of classAttrValues(String(html || ""))) {
+    if (item.tokens.indexOf(className) !== -1) starts.push(item.index);
+  }
   const blocks = [];
   for (let i = 0; i < starts.length; i++) {
     const end = i + 1 < starts.length ? starts[i + 1] : Math.min(html.length, starts[i] + 4000);
@@ -2167,18 +2191,41 @@ function splitBlocks(html, className) {
   return blocks;
 }
 
+function imgPic(imgTag, baseUrl) {
+  if (!imgTag) return "";
+  let pic =
+    attr(imgTag, "data-src") ||
+    attr(imgTag, "data-original") ||
+    attr(imgTag, "data-lazy-src") ||
+    attr(imgTag, "data-echo") ||
+    attr(imgTag, "src");
+  if (!pic) {
+    const srcset = attr(imgTag, "srcset") || attr(imgTag, "data-srcset");
+    if (srcset) pic = srcset.split(",")[0].trim().split(/\s+/)[0] || "";
+  }
+  return absUrl(pic, baseUrl);
+}
+
 function parseCard(block, baseUrl, typeId) {
-  const picMatch = block.match(/module-item-pic[\s\S]*?<a\b[^>]*href=["']([^"']+)["']/);
-  const titleMatch = block.match(/module-item-title[^>]*href=["']([^"']+)["']/);
-  const href = (picMatch && picMatch[1]) || (titleMatch && titleMatch[1]) || "";
+  const picMatch = block.match(/module-item-pic[\s\S]*?<a\b[^>]*>/);
+  const titleMatch = block.match(/<a\b[^>]*module-item-title[^>]*>/) ||
+    block.match(/module-item-title[^>]*>/);
+  let href = (picMatch && attr(picMatch[0], "href")) || (titleMatch && attr(titleMatch[0], "href")) || "";
+  if (!href) {
+    const anyDetail = block.match(/<a\b[^>]*>/g) || [];
+    for (const tag of anyDetail) {
+      const h = attr(tag, "href");
+      if (h && isDetailHref(h)) { href = h; break; }
+    }
+  }
   const imgMatch = block.match(/<img\b[^>]*>/);
   const imgTag = imgMatch ? imgMatch[0] : "";
   const vodName =
     attr(imgTag, "alt") ||
-    clean((block.match(/module-item-title[^>]*title=["']([^"']+)["']/) || [])[1] || "") ||
+    (titleMatch && attr(titleMatch[0], "title")) ||
+    clean((block.match(/module-item-title[^>]*title\s*=\s*["']([^"']+)["']/) || [])[1] || "") ||
     clean((block.match(/module-item-title[^>]*>([\s\S]*?)<\//) || [])[1] || "");
-  let vodPic = attr(imgTag, "data-src") || attr(imgTag, "data-original") || attr(imgTag, "src");
-  vodPic = absUrl(vodPic, baseUrl);
+  const vodPic = imgPic(imgTag, baseUrl);
   const remarks = clean((block.match(/module-item-text[^>]*>([\s\S]*?)<\//) || [])[1] || "");
   const year = clean((block.match(/module-item-caption[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/) || [])[1] || "");
   if (!href || !vodName) return null;
@@ -2193,18 +2240,134 @@ function parseCard(block, baseUrl, typeId) {
   };
 }
 
-function parseCards(html, baseUrl, typeId) {
+// MacCMS 详情链接格式：/index.php/vod/detail/id/123.html、/vod/detail/123.html、
+// /detail/id/123.html、/voddetail/123.html、/detail/123.html、detail-123.html 等
+const DETAIL_HREF_RE = /(?:vod\/detail|detail\/id|voddetail|\/detail\/\d|detail-\d)/i;
+
+function isDetailHref(href) {
+  const h = String(href || "").replace(/\\\//g, "/");
+  if (!h || h.charAt(0) === "#") return false;
+  if (/vod\/(show|search|type|play)\b/i.test(h)) return false;
+  return DETAIL_HREF_RE.test(h);
+}
+
+function countDetailLinks(html) {
+  const tags = String(html || "").match(/<a\b[^>]*>/gi) || [];
+  let n = 0;
+  for (const tag of tags) if (isDetailHref(attr(tag, "href"))) n++;
+  return n;
+}
+
+// 兜底解析：不依赖 module-item 等模板 class，全文扫描详情链接，
+// 从链接标签与邻近 HTML 提取片名/封面/remarks。真实页面模板与
+// fixture 不一致时靠这层出列表。
+function parseCardsFallback(html, baseUrl, typeId) {
+  const text = String(html || "");
+  const anchors = [];
+  const re = /<a\b[^>]*>/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const href = attr(m[0], "href");
+    if (href && isDetailHref(href)) {
+      anchors.push({ tag: m[0], href: href, index: m.index, end: m.index + m[0].length });
+    }
+  }
+  const list = [];
+  const seen = {};
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    const vodId = a.href.replace(/\\\//g, "/");
+    if (seen[vodId]) continue;
+    // 邻近窗口：上一详情链接之后到下一详情链接之前，并限长，
+    // 避免把相邻卡片的封面/片名串进来
+    const winStart = Math.max(i > 0 ? anchors[i - 1].end : 0, a.index - 1500);
+    const winEnd = Math.min(i + 1 < anchors.length ? anchors[i + 1].index : text.length, a.end + 1500);
+    const before = text.slice(winStart, a.index);
+    const after = text.slice(a.end, winEnd);
+    // 链接内层 HTML（到 </a> 为止）
+    const closeIdx = after.toLowerCase().indexOf("</a>");
+    const inner = closeIdx === -1 ? "" : after.slice(0, closeIdx);
+
+    // 封面：优先链接内 img，其次窗口内离链接最近的 img
+    let imgTag = (inner.match(/<img\b[^>]*>/i) || [])[0] || "";
+    if (!imgTag) {
+      const beforeImgs = before.match(/<img\b[^>]*>/gi) || [];
+      const afterImgs = after.match(/<img\b[^>]*>/gi) || [];
+      const lastBefore = beforeImgs.length ? beforeImgs[beforeImgs.length - 1] : "";
+      const firstAfter = afterImgs.length ? afterImgs[0] : "";
+      const distBefore = lastBefore ? before.length - before.lastIndexOf(lastBefore) : Infinity;
+      const distAfter = firstAfter ? after.indexOf(firstAfter) : Infinity;
+      imgTag = distBefore <= distAfter ? lastBefore : firstAfter;
+    }
+    // 片名：链接 title → img alt → 链接文本 → 邻近 title 类元素文本
+    let vodName =
+      attr(a.tag, "title") ||
+      attr(imgTag, "alt") ||
+      clean(inner) ||
+      clean((after.match(/(?:module-item-title|video-name|vod-name|title)[^>]*>([\s\S]*?)<\//) || [])[1] || "") ||
+      clean((before.match(/(?:module-item-title|video-name|vod-name)[^>]*>([\s\S]*?)<\//) || [])[1] || "");
+    vodName = clean(vodName);
+    if (!vodName) continue;
+    const remarks =
+      clean(((before + after).match(/module-item-text[^>]*>([\s\S]*?)<\//) || [])[1] || "") ||
+      clean(((before + after).match(/(?:video-serial|vod-remarks|remarks)[^>]*>([\s\S]*?)<\//) || [])[1] || "");
+    seen[vodId] = true;
+    list.push({
+      vod_id: vodId,
+      vod_name: vodName,
+      vod_pic: imgPic(imgTag, baseUrl) || "",
+      type_id: typeId || "",
+      type_name: "",
+      vod_remarks: remarks === vodName ? "" : remarks,
+      vod_year: "",
+    });
+  }
+  return list;
+}
+
+// 主解析（module-item 切块）+ 兜底（详情链接扫描）；返回列表与诊断计数
+function parseCardsWithStats(html, baseUrl, typeId) {
   const list = [];
   const seen = {};
   for (const block of splitBlocks(html, "module-item")) {
-    // module-item-pic/title/text 等子元素也会命中切块，靠 vod_id 去重
     const card = parseCard(block, baseUrl, typeId);
     if (card && !seen[card.vod_id]) {
       seen[card.vod_id] = true;
       list.push(card);
     }
   }
-  return list;
+  let usedFallback = false;
+  if (list.length === 0) {
+    const fallback = parseCardsFallback(html, baseUrl, typeId);
+    if (fallback.length > 0) {
+      usedFallback = true;
+      for (const card of fallback) list.push(card);
+    }
+  }
+  return {
+    list: list,
+    moduleItemHits: countClass(html, "module-item"),
+    detailLinkHits: countDetailLinks(html),
+    usedFallback: usedFallback,
+  };
+}
+
+function parseCards(html, baseUrl, typeId) {
+  return parseCardsWithStats(html, baseUrl, typeId).list;
+}
+
+function logParse(label, result, stats, extra) {
+  console.log(
+    "[huban] " + label +
+    " url=" + (result.url || result.baseUrl || "") +
+    " 锁定地址=" + (result.baseUrl || "") +
+    " body长度=" + String(result.body || "").length +
+    " module-item命中=" + stats.moduleItemHits +
+    " 详情链接命中=" + stats.detailLinkHits +
+    " 列表=" + stats.list.length + "条" +
+    (stats.usedFallback ? "（兜底解析）" : "") +
+    (extra ? " " + extra : "")
+  );
 }
 
 function lastPage(html, pattern) {
@@ -2223,29 +2386,75 @@ async function home() {
     const result = await requestWithFailover("/");
     const html = result.body;
     const classes = [];
+    const seenClass = {};
     const tabRe = /<[^>]*module-tab-item[^>]*>/g;
     let m;
     while ((m = tabRe.exec(html)) !== null) {
       const typeId = attr(m[0], "data-id");
       const typeName = attr(m[0], "data-name");
-      if (typeId && typeId !== "0" && typeName) {
+      if (typeId && typeId !== "0" && typeName && !seenClass[typeId]) {
+        seenClass[typeId] = true;
         classes.push({ type_id: typeId, type_name: clean(typeName) });
       }
     }
-    const list = parseCards(html, result.baseUrl, "");
-    console.log("[huban] home 分类 " + classes.length + " 个，列表 " + list.length + " 条");
-    return { class: classes, list: list, filters: {} };
+    const stats = parseCardsWithStats(html, result.baseUrl, "");
+    logParse("home", result, stats, "分类=" + classes.length + "个");
+    // filters 按分类占位（原版返回按分类的 filters 对象）：
+    // 播放器据此知道每个分类可筛选，避免因缺 filters 不调 category
+    const filters = {};
+    for (const cls of classes) filters[cls.type_id] = [];
+    return { class: classes, list: stats.list, filters: filters };
   } catch (e) {
     console.warn("[huban] home 失败: " + e.message);
     return { class: [], list: [], filters: {} };
   }
 }
 
+// category/search 入参兼容：CatVod {tid,pg,extend} 与原版
+// {categoryId,page,filters} 两种都认；extend/filters 可能是
+// 对象、JSON 字符串；筛选字段也可能平铺在 params 顶层。
+function normalizeFilters(params) {
+  let filters = {};
+  const raw = params.extend != null ? params.extend
+    : params.filters != null ? params.filters
+    : params.filter != null ? params.filter
+    : params.ext;
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") filters = parsed;
+    } catch (e) {
+      console.warn("[huban] extend/filters 不是合法 JSON，忽略: " + raw.slice(0, 80));
+    }
+  } else if (raw && typeof raw === "object") {
+    filters = Object.assign({}, raw);
+  }
+  for (const key of ["area", "class", "lang", "year", "letter", "by", "sort", "tid", "id"]) {
+    if (filters[key] == null && params[key] != null && key !== "tid" && key !== "id") {
+      filters[key] = params[key];
+    }
+  }
+  return filters;
+}
+
 async function category(params) {
-  const categoryId = String(params.tid || params.categoryId || params.type_id || "");
-  const page = parseInt(params.pg || params.page || "1", 10) || 1;
-  const filters = params.extend || params.filters || {};
-  if (!categoryId) return { list: [], page: 1, pagecount: 0, limit: 0, total: 0 };
+  params = params || {};
+  const categoryId = String(
+    params.tid != null ? params.tid
+    : params.categoryId != null ? params.categoryId
+    : params.type_id != null ? params.type_id
+    : params.typeId != null ? params.typeId
+    : params.id != null ? params.id
+    : ""
+  );
+  const page = parseInt(params.pg || params.page || params.pageNo || "1", 10) || 1;
+  const filters = normalizeFilters(params);
+  console.log("[huban] category 入参 tid=" + categoryId + " pg=" + page +
+    " extend=" + JSON.stringify(filters).slice(0, 200));
+  if (!categoryId) {
+    console.warn("[huban] category 分类ID为空，入参键=" + Object.keys(params).join(","));
+    return { list: [], page: 1, pagecount: 0, limit: 0, total: 0, filters: [] };
+  }
   let url = "/index.php/vod/show";
   if (filters.area) url += "/area/" + encodeURIComponent(filters.area);
   const sortValue = filters.sort || filters.by;
@@ -2254,23 +2463,29 @@ async function category(params) {
   if (filters.lang) url += "/lang/" + encodeURIComponent(filters.lang);
   if (filters.letter) url += "/letter/" + encodeURIComponent(filters.letter);
   if (filters.year) url += "/year/" + encodeURIComponent(filters.year);
-  const tidValue = filters.tid || filters.id;
-  if (tidValue) url += "/id/" + encodeURIComponent(tidValue) + ".html";
-  else url += "/id/" + encodeURIComponent(categoryId) + "/page/" + page + ".html";
+  // 筛选里的 tid/id 是子分类；无论哪种都带 page 段（原版带 tid 时
+  // 丢 page，播放器传 extend 含 id 时会永远第一页，这里补齐）
+  const showId = filters.tid || filters.id || categoryId;
+  url += "/id/" + encodeURIComponent(showId) + "/page/" + page + ".html";
   try {
     const result = await requestWithFailover(url);
-    const list = parseCards(result.body, result.baseUrl, categoryId);
+    const stats = parseCardsWithStats(result.body, result.baseUrl, categoryId);
+    logParse("category", result, stats, "tid=" + categoryId + " pg=" + page);
     const pagecount = lastPage(result.body, "/page/(\\d+)\\.html") || page;
-    return { list: list, page: page, pagecount: pagecount, limit: list.length, total: list.length };
+    return {
+      list: stats.list, page: page, pagecount: pagecount,
+      limit: stats.list.length, total: stats.list.length, filters: [],
+    };
   } catch (e) {
-    console.warn("[huban] category 失败: " + e.message);
-    return { list: [], page: page, pagecount: 0, limit: 0, total: 0 };
+    console.warn("[huban] category 失败 url路径=" + url + ": " + e.message);
+    return { list: [], page: page, pagecount: 0, limit: 0, total: 0, filters: [] };
   }
 }
 
 async function search(params) {
-  const keyword = String(params.wd || params.keyword || "").trim();
-  const page = parseInt(params.pg || params.page || "1", 10) || 1;
+  params = params || {};
+  const keyword = String(params.wd || params.keyword || params.key || "").trim();
+  const page = parseInt(params.pg || params.page || params.pageNo || "1", 10) || 1;
   if (!keyword) return { list: [], page: 1, pagecount: 0, total: 0 };
   const searchPath = "/index.php/vod/search/page/" + page + "/wd/" + encodeURIComponent(keyword) + ".html";
   try {
@@ -2279,7 +2494,7 @@ async function search(params) {
     const list = [];
     const seen = {};
     for (const block of splitBlocks(html, "module-search-item")) {
-      const serial = block.match(/<a\b[^>]*class=["'][^"']*video-serial[^"']*["'][^>]*>/) ||
+      const serial = block.match(/<a\b[^>]*class\s*=\s*["'][^"']*video-serial[^"']*["'][^>]*>/) ||
         block.match(/<a\b[^>]*video-serial[^>]*>/);
       let vodId = "";
       let vodName = "";
@@ -2290,15 +2505,14 @@ async function search(params) {
         const after = block.slice(block.indexOf(serial[0]) + serial[0].length);
         remarks = clean((after.match(/^([\s\S]*?)<\/a>/) || [])[1] || "");
       }
-      if (!vodId) {
+      if (!vodId || !vodName) {
         const card = parseCard(block, result.baseUrl, "");
         if (card && !seen[card.vod_id]) { seen[card.vod_id] = true; list.push(card); }
         continue;
       }
       const imgMatch = block.match(/<img\b[^>]*>/);
-      const imgTag = imgMatch ? imgMatch[0] : "";
-      const vodPic = absUrl(attr(imgTag, "data-src") || attr(imgTag, "src"), result.baseUrl);
-      if (vodId && vodName && !seen[vodId]) {
+      const vodPic = imgPic(imgMatch ? imgMatch[0] : "", result.baseUrl);
+      if (!seen[vodId]) {
         seen[vodId] = true;
         list.push({
           vod_id: vodId,
@@ -2310,10 +2524,24 @@ async function search(params) {
         });
       }
     }
+    let usedFallback = false;
+    if (list.length === 0) {
+      const fallback = parseCardsFallback(html, result.baseUrl, "");
+      if (fallback.length > 0) {
+        usedFallback = true;
+        for (const card of fallback) list.push(card);
+      }
+    }
+    logParse("search", result, {
+      list: list,
+      moduleItemHits: countClass(html, "module-search-item"),
+      detailLinkHits: countDetailLinks(html),
+      usedFallback: usedFallback,
+    }, "wd=" + keyword + " pg=" + page + "（module-item命中实为module-search-item）");
     const pagecount = lastPage(html, "/page/(\\d+)/wd/") || page;
     return { list: list, page: page, pagecount: pagecount, total: list.length };
   } catch (e) {
-    console.warn("[huban] search 失败: " + e.message);
+    console.warn("[huban] search 失败 url路径=" + searchPath + ": " + e.message);
     return { list: [], page: page, pagecount: 0, total: 0 };
   }
 }
