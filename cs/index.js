@@ -249,7 +249,7 @@ function httpRequest(options) {
           else if (enc.indexOf("deflate") !== -1) buf = zlib.inflateSync(buf);
           else if (enc.indexOf("br") !== -1 && zlib.brotliDecompressSync) buf = zlib.brotliDecompressSync(buf);
         } catch (e) { /* 解压失败按原文 */ }
-        done({ status: status, headers: res.headers, body: buf.toString("utf8") });
+        done({ status: status, headers: res.headers, body: buf.toString("utf8"), bodyBuffer: buf });
       });
       res.on("error", fail);
     }
@@ -1572,8 +1572,31 @@ function qrBuildMatrix(text) {
   return { version: version, size: size, modules: best };
 }
 
-// 二维码 SVG（4 模块静区，白底黑码，按行合并连续黑模块减小体积）
-function qrSvg(text) {
+// 封面画布布局：播放器详情页封面会按自身比例裁切放大、底部还有
+// 渐变遮罩，二维码贴边放会被切掉扫不了（真机截图验证）。所以默认
+// 输出竖版 2:3 白画布，二维码（含静区）只占中间约 46% 宽、垂直
+// 中心上移到画布 36% 处，主体落在上半部安全区，四周纯白。
+const QR_COVER_W = 800;
+const QR_COVER_H = 1200;
+const QR_COVER_SCALE = 0.46; // 二维码宽 / 画布宽
+const QR_COVER_CENTER_Y = 0.36; // 二维码垂直中心 / 画布高
+
+function qrCoverBox(scale) {
+  const s = Math.min(0.9, Math.max(0.2, Number(scale) || QR_COVER_SCALE));
+  const boxW = Math.round(QR_COVER_W * s);
+  return {
+    x: Math.round((QR_COVER_W - boxW) / 2),
+    y: Math.round(QR_COVER_H * QR_COVER_CENTER_Y - boxW / 2),
+    w: boxW,
+    h: boxW,
+  };
+}
+
+// 二维码 SVG（4 模块静区，白底黑码，按行合并连续黑模块减小体积）。
+// 默认带大白边的封面画布；options.plain=true 时输出贴边的方形小图
+// （调试/网页用），options.scale 可调二维码占画布宽度比例。
+function qrSvg(text, options) {
+  const opts = options || {};
   const qr = qrBuildMatrix(text);
   const quiet = 4;
   const dim = qr.size + quiet * 2;
@@ -1588,14 +1611,47 @@ function qrSvg(text) {
       x += run;
     }
   }
-  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + dim + " " + dim +
-    "\" width=\"440\" height=\"440\" shape-rendering=\"crispEdges\">" +
-    "<rect width=\"" + dim + "\" height=\"" + dim + "\" fill=\"#ffffff\"/>" +
-    "<path d=\"" + pathData + "\" fill=\"#000000\"/></svg>";
+  if (opts.plain) {
+    return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + dim + " " + dim +
+      "\" width=\"440\" height=\"440\" shape-rendering=\"crispEdges\">" +
+      "<rect width=\"" + dim + "\" height=\"" + dim + "\" fill=\"#ffffff\"/>" +
+      "<path d=\"" + pathData + "\" fill=\"#000000\"/></svg>";
+  }
+  const box = qrCoverBox(opts.scale);
+  const unit = box.w / dim;
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + QR_COVER_W + " " + QR_COVER_H +
+    "\" width=\"" + QR_COVER_W + "\" height=\"" + QR_COVER_H + "\" shape-rendering=\"crispEdges\">" +
+    "<rect width=\"" + QR_COVER_W + "\" height=\"" + QR_COVER_H + "\" fill=\"#ffffff\"/>" +
+    "<g transform=\"translate(" + box.x + " " + box.y + ") scale(" + unit + ")\">" +
+    "<path d=\"" + pathData + "\" fill=\"#000000\"/></g></svg>";
 }
 
-// GET /pan/qr.svg?data=<urlencoded>：本机生成二维码图片。
-// data 是扫码登录内容（等同令牌），响应禁缓存；只应本机回环访问。
+// 把官方二维码图片（百度只有图片 URL、拿不到内容字符串）嵌入同样
+// 带大白边的封面画布，避免原图当 vod_pic 被播放器裁切。
+function qrImageSvg(dataUri, options) {
+  const opts = options || {};
+  const box = qrCoverBox(opts.scale);
+  const href = String(dataUri).replace(/"/g, "&quot;");
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"" +
+    " viewBox=\"0 0 " + QR_COVER_W + " " + QR_COVER_H +
+    "\" width=\"" + QR_COVER_W + "\" height=\"" + QR_COVER_H + "\">" +
+    "<rect width=\"" + QR_COVER_W + "\" height=\"" + QR_COVER_H + "\" fill=\"#ffffff\"/>" +
+    "<image x=\"" + box.x + "\" y=\"" + box.y + "\" width=\"" + box.w + "\" height=\"" + box.h +
+    "\" preserveAspectRatio=\"xMidYMid meet\" href=\"" + href + "\" xlink:href=\"" + href + "\"/></svg>";
+}
+
+function sendSvg(res, body) {
+  res.writeHead(200, {
+    "Content-Type": "image/svg+xml; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body, "utf8"),
+    "Cache-Control": "no-store",
+  });
+  res.end(body);
+}
+
+// GET /pan/qr.svg?data=<urlencoded>[&scale=0.46][&plain=1]：本机生成
+// 二维码图片。data 是扫码登录内容（等同令牌），响应禁缓存；
+// 默认带白边适配播放器封面裁切，只应本机回环访问。
 function handleQr(req, res, url, helpers) {
   const data = url.searchParams.get("data") || "";
   if (!data || data.length > 512) {
@@ -1603,15 +1659,46 @@ function handleQr(req, res, url, helpers) {
     return true;
   }
   try {
-    const body = qrSvg(data);
-    res.writeHead(200, {
-      "Content-Type": "image/svg+xml; charset=utf-8",
-      "Content-Length": Buffer.byteLength(body, "utf8"),
-      "Cache-Control": "no-store",
-    });
-    res.end(body);
+    sendSvg(res, qrSvg(data, {
+      plain: url.searchParams.get("plain") === "1",
+      scale: url.searchParams.get("scale"),
+    }));
   } catch (err) {
     helpers.sendJson(res, 400, { error: String((err && err.message) || err) });
+  }
+  return true;
+}
+
+// GET /pan/qrimg.svg?src=<urlencoded 官方二维码图>：服务端拉取官方图
+// 嵌入带白边画布。只允许百度官方域名（防 SSRF/开放重定向）；拉取
+// 失败时 302 回官方原图，至少还能显示（会被裁切，但好过裂图）。
+async function handleQrImage(req, res, url, helpers) {
+  const src = url.searchParams.get("src") || "";
+  let target = null;
+  try { target = new URL(src); } catch (e) { /* 下面统一报错 */ }
+  const host = target ? target.hostname.toLowerCase() : "";
+  if (!target || target.protocol !== "https:" ||
+      !(host === "baidu.com" || host.slice(-10) === ".baidu.com")) {
+    helpers.sendJson(res, 400, { error: "src 只允许百度官方二维码图地址" });
+    return true;
+  }
+  try {
+    const resp = await httpRequest({
+      url: src,
+      headers: { Referer: "https://pan.baidu.com/" },
+      timeout: 15000,
+    });
+    const buf = resp.bodyBuffer || Buffer.from(resp.body || "", "utf8");
+    const contentType = String(resp.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+    if (resp.status !== 200 || contentType.indexOf("image/") !== 0 ||
+        buf.length === 0 || buf.length > 512 * 1024) {
+      throw new Error("官方二维码图拉取异常 HTTP " + resp.status + " " + contentType);
+    }
+    const dataUri = "data:" + contentType + ";base64," + buf.toString("base64");
+    sendSvg(res, qrImageSvg(dataUri, { scale: url.searchParams.get("scale") }));
+  } catch (err) {
+    res.writeHead(302, { Location: src, "Cache-Control": "no-store" });
+    res.end();
   }
   return true;
 }
@@ -1630,7 +1717,9 @@ module.exports = {
   pollLogin: pollLogin,
   handleWebsite: handleWebsite,
   qrSvg: qrSvg,
+  qrImageSvg: qrImageSvg,
   handleQr: handleQr,
+  handleQrImage: handleQrImage,
   httpRequest: httpRequest,
   SUPPORTED: SUPPORTED,
   DRIVE_NAMES: DRIVE_NAMES,
@@ -2919,7 +3008,8 @@ registerSite((() => {
  * 系统挂起、服务停掉，配置页打不开。做成站点后全程在播放器内：
  *   home   三个网盘及登录状态
  *   detail 未登录时 vod_pic 就是扫码二维码（本机 /pan/qr.svg
- *          现场生成，百度用官方二维码图），扫完点集确认
+ *          现场生成，百度官方图经 /pan/qrimg.svg 包装；均带大
+ *          白边并上移，适配播放器封面裁切与底部渐变遮罩）
  *   play   「扫码后点我确认」触发一次 poll 并把结果用 msg 返回；
  *          「刷新二维码」提示重新进入详情；已登录时可重新扫码/清除
  * 与 /website 共用同一套网盘层（src/pan）与凭据存储，任一处
@@ -2994,14 +3084,26 @@ async function category(params) {
 // vod_pic 本机二维码地址：端口取 server 实际监听值
 // （globalThis.__catvodPort），拿不到再从请求 baseUrl 解析，
 // 最后才退到环境变量/9988。二维码内容只经 127.0.0.1 回环。
-function qrPicUrl(qrContent, context) {
+function localPort(context) {
   let port = typeof globalThis !== "undefined" ? globalThis.__catvodPort : null;
   if (!port && context && context.baseUrl) {
     const m = String(context.baseUrl).match(/:(\d+)\/?$/);
     if (m) port = Number(m[1]);
   }
   if (!port) port = Number(process.env.PORT || 9988);
-  return "http://127.0.0.1:" + port + "/pan/qr.svg?data=" + encodeURIComponent(qrContent);
+  return port;
+}
+
+function qrPicUrl(qrContent, context) {
+  return "http://127.0.0.1:" + localPort(context) +
+    "/pan/qr.svg?data=" + encodeURIComponent(qrContent);
+}
+
+// 百度只有官方二维码图片 URL：经本机 /pan/qrimg.svg 包装成带大
+// 白边的封面画布再当 vod_pic，原图直贴会被播放器裁切扫不了。
+function qrImagePicUrl(qrImage, context) {
+  return "http://127.0.0.1:" + localPort(context) +
+    "/pan/qrimg.svg?src=" + encodeURIComponent(qrImage);
 }
 
 async function detail(params, context) {
@@ -3062,7 +3164,7 @@ async function detail(params, context) {
     qrImage: task.qrImage || "",
     createdAt: Date.now(),
   };
-  const pic = task.qrImage ? task.qrImage : qrPicUrl(task.qrContent, context);
+  const pic = task.qrImage ? qrImagePicUrl(task.qrImage, context) : qrPicUrl(task.qrContent, context);
   const stateLine = check.configured
     ? "当前状态：" + statusText(check) + "（" + (check.message || "") + "），重新扫码可覆盖旧凭据。"
     : "当前状态：未登录。";
@@ -3315,6 +3417,15 @@ async function handle(req, res) {
     const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
     if (panLayer && typeof panLayer.handleQr === "function") {
       const handled = panLayer.handleQr(req, res, url, { sendJson: sendJson });
+      if (handled) return;
+    }
+    return sendJson(res, 404, { error: "qr not available" });
+  }
+  // 官方二维码图（百度）包装成带白边的封面画布，避免原图被裁切
+  if (req.method === "GET" && url.pathname === "/pan/qrimg.svg") {
+    const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+    if (panLayer && typeof panLayer.handleQrImage === "function") {
+      const handled = await panLayer.handleQrImage(req, res, url, { sendJson: sendJson });
       if (handled) return;
     }
     return sendJson(res, 404, { error: "qr not available" });
