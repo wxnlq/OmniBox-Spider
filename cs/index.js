@@ -787,27 +787,90 @@ async function baiduWxlistOnce(parsed, dir, cookie, randsk) {
   return resp;
 }
 
-// wxlist 在部分环境（未登录/风控）verify 后仍 9019，兜底走网页端流程：
-// 分享页 locals-data 拿 share_uk/shareid，再 /share/list 列文件。
-async function baiduShareListFallback(parsed, dir, cookie) {
+// 分享页解析：多模式提取 shareid/uk/file_list。已登录页与游客页结构可能不同，
+// locals-data 缺失时退到 window.locals / yunData / 全文正则。
+function parseBaiduSharePage(body) {
+  const html = String(body || "");
+  let locals = null;
+  const scriptRe = /<script[^>]*(?:id=["']locals-data["']|locals-data)[^>]*>([\s\S]*?)<\/script>/i;
+  const sm = html.match(scriptRe);
+  if (sm) {
+    try { locals = JSON.parse(sm[1].trim()); } catch (e) { locals = null; }
+  }
+  if (!locals) {
+    const lm = html.match(/(?:window\.locals|var\s+locals|yunData\.setData|window\.yunData)\s*=?\s*\(?\s*(\{[\s\S]*?\})\s*\)?\s*;/);
+    if (lm) {
+      try { locals = JSON.parse(lm[1]); } catch (e) { locals = null; }
+    }
+  }
+  let shareid = "";
+  let uk = "";
+  let fileList = null;
+  if (locals) {
+    shareid = String(locals.shareid || locals.shareId || locals.share_id || "");
+    uk = String(locals.share_uk || locals.shareUk || locals.uk || "");
+    if (Array.isArray(locals.file_list)) fileList = locals.file_list;
+    else if (Array.isArray(locals.fileList)) fileList = locals.fileList;
+  }
+  if (!shareid) {
+    const m = html.match(/["']?share_?id["']?\s*[:=]\s*["']?(\d{5,})/i) ||
+      html.match(/shareid=(\d{5,})/i);
+    if (m) shareid = m[1];
+  }
+  if (!uk) {
+    const m = html.match(/["']?share_?uk["']?\s*[:=]\s*["']?(\d{5,})/i) ||
+      html.match(/[?&]uk=(\d{5,})/i);
+    if (m) uk = m[1];
+  }
+  if (!fileList) {
+    const fm = html.match(/["']file_list["']\s*:\s*(\[[\s\S]*?\])\s*[,}]/);
+    if (fm) {
+      try { fileList = JSON.parse(fm[1]); } catch (e) { fileList = null; }
+    }
+  }
+  return { shareid: shareid, uk: uk, fileList: fileList, hasLocals: !!locals };
+}
+
+async function baiduFetchSharePage(parsed, cookie) {
   const page = await httpRequest({
     url: "https://pan.baidu.com/s/1" + parsed.surl,
     headers: { Referer: "https://pan.baidu.com/", Cookie: cookie },
   });
-  const m = String(page.body || "").match(/locals-data" type="application\/json">\s*(\{[\s\S]*?\})\s*<\/script>/);
-  let locals = null;
-  try { locals = m ? JSON.parse(m[1]) : null; } catch (e) { locals = null; }
-  if (!locals || !locals.shareid || !locals.share_uk) {
+  const body = String(page.body || "");
+  const info = parseBaiduSharePage(body);
+  if (!info.shareid || !info.uk) {
+    const title = (body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "";
+    console.warn("[pan] 百度分享页解析失败 页面长度=" + body.length +
+      " 含locals=" + (body.indexOf("locals") !== -1) +
+      " 标题=" + title.replace(/\s+/g, " ").slice(0, 60));
+  }
+  return info;
+}
+
+// wxlist 在部分环境 verify 后仍 9019，兜底走网页端流程。
+// 分享页优先游客模式抓取（只带 BDCLND，不带登录 cookie）：已登录页结构
+// 与游客页不同会解析失败，游客路径已实测可通。游客失败再带登录 cookie 试。
+async function baiduShareListFallback(parsed, dir, loginCookie) {
+  const ctx0 = baiduShareCache[parsed.surl] || {};
+  const guestCookie = ctx0.bdclnd || "";
+  let info = await baiduFetchSharePage(parsed, guestCookie);
+  let pageCookie = guestCookie;
+  if ((!info.shareid || !info.uk) && loginCookie) {
+    const merged = mergeCookie(loginCookie, guestCookie);
+    const retry = await baiduFetchSharePage(parsed, merged);
+    if (retry.shareid && retry.uk) { info = retry; pageCookie = merged; }
+  }
+  if (!info.shareid || !info.uk) {
     throw new Error("百度分享页解析失败（未拿到 shareid/uk）");
   }
   const ctx = baiduShareCache[parsed.surl] || {};
-  ctx.uk = String(locals.share_uk);
-  ctx.shareid = String(locals.shareid);
+  ctx.uk = String(info.uk);
+  ctx.shareid = String(info.shareid);
   baiduShareCache[parsed.surl] = ctx;
   const isRoot = !dir || dir === "0" || dir === "/";
-  if (isRoot && Array.isArray(locals.file_list) && locals.file_list.length) {
-    console.log("[pan] 百度 share/list 兜底（分享页 file_list）条数=" + locals.file_list.length);
-    return { parsed: parsed, data: { list: locals.file_list, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
+  if (isRoot && Array.isArray(info.fileList) && info.fileList.length) {
+    console.log("[pan] 百度 share/list 兜底（分享页 file_list）条数=" + info.fileList.length);
+    return { parsed: parsed, data: { list: info.fileList, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
   }
   const url = "https://pan.baidu.com/share/list?uk=" + encodeURIComponent(ctx.uk) +
     "&shareid=" + encodeURIComponent(ctx.shareid) +
@@ -815,7 +878,7 @@ async function baiduShareListFallback(parsed, dir, cookie) {
     (isRoot ? "&root=1" : "&dir=" + encodeURIComponent(dir) + "&order=time&desc=1&showempty=0");
   const resp = await requestJson({
     url: url,
-    headers: { Referer: "https://pan.baidu.com/s/1" + parsed.surl, Cookie: cookie },
+    headers: { Referer: "https://pan.baidu.com/s/1" + parsed.surl, Cookie: pageCookie },
   });
   const json = resp.json || {};
   console.log("[pan] 百度 share/list errno=" + json.errno);
@@ -838,20 +901,11 @@ async function baiduWxlist(shareURL, dir) {
   let cookie = mergeCookie(loginCookie, ctx.bdclnd || "");
   // 已确认 wxlist 在当前环境 verify 后仍 9019 时直接走 share/list 兜底，免得每次递归列目录都重试
   if (ctx.wxlistBlocked) {
-    return baiduShareListFallback(parsed, dir, cookie);
+    return baiduShareListFallback(parsed, dir, loginCookie);
   }
-  let resp = await baiduWxlistOnce(parsed, dir, cookie, ctx.randsk);
-  let json = resp.json || {};
-  if (json.errno === 9019 && parsed.pwd) {
-    // BDCLND 可能过期/未生效，强制重新 verify 后重试一次
-    try {
-      ctx = await baiduVerify(parsed, loginCookie);
-      verifyError = null;
-      cookie = mergeCookie(loginCookie, ctx.bdclnd || "");
-      resp = await baiduWxlistOnce(parsed, dir, cookie, ctx.randsk);
-      json = resp.json || {};
-    } catch (e) { verifyError = e; }
-  }
+  const resp = await baiduWxlistOnce(parsed, dir, cookie, ctx.randsk);
+  const json = resp.json || {};
+  // verify 已做过一次仍 9019 就直接走 share/list 兜底，不再重复 verify+wxlist 拖慢详情
   if (json.errno === 0 && json.data) {
     const data = json.data;
     ctx = baiduShareCache[parsed.surl] || ctx;
@@ -872,7 +926,7 @@ async function baiduWxlist(shareURL, dir) {
   }
   // wxlist 仍失败（常见 9019）：走网页端 share/list 兜底列文件
   try {
-    return await baiduShareListFallback(parsed, dir, cookie);
+    return await baiduShareListFallback(parsed, dir, loginCookie);
   } catch (fallbackError) {
     console.warn("[pan] 百度 share/list 兜底失败: " + fallbackError.message);
   }
