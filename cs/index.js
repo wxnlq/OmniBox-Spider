@@ -732,44 +732,201 @@ function parseBaiduShare(shareURL) {
   return { surl: surl, pwd: pwd };
 }
 
-// 分享上下文：surl -> {uk, shareid, sign, timestamp, bdclnd}
+// 分享上下文：surl -> {uk, shareid, sign, timestamp, bdclnd, randsk}
 const baiduShareCache = {};
 
-async function baiduWxlist(shareURL, dir) {
-  const parsed = parseBaiduShare(shareURL);
-  if (!parsed.surl) throw new Error("百度分享链接解析失败: " + shareURL);
-  const cookie = getCredential("baidu").cookie;
+// 带提取码的分享必须先 /share/verify 换 BDCLND/randsk，否则 wxlist 返回
+// errno=9019 need verify（已登录也一样）。verify 成功后 BDCLND 要带进
+// 后续 wxlist / share/list / sharedownload 的 Cookie。
+async function baiduVerify(parsed, loginCookie) {
+  const resp = await requestJson({
+    method: "POST",
+    url: "https://pan.baidu.com/share/verify?surl=" + encodeURIComponent(parsed.surl) +
+      "&channel=chunlei&web=1&app_id=250528&clienttype=0&bdstoken=&logid=",
+    headers: {
+      Referer: "https://pan.baidu.com/s/1" + parsed.surl,
+      Cookie: loginCookie || "",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: formBody({ pwd: parsed.pwd || "", vcode: "", vcode_str: "" }),
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 share/verify errno=" + json.errno);
+  if (json.errno !== 0) {
+    const hints = {
+      "-12": "提取码错误",
+      "-9": "提取码错误或分享需要提取码",
+      "-62": "需要输入验证码，百度风控拦截，请稍后再试或在浏览器打开分享页验证一次",
+      "-6": "需要登录百度账号，请到网盘配置扫码登录百度",
+    };
+    throw new Error("百度分享提取码验证失败（errno=" + json.errno + " " +
+      (hints[String(json.errno)] || json.err_msg || json.errmsg || "") + "）");
+  }
+  const ctx = baiduShareCache[parsed.surl] || {};
+  const setCookie = resp.headers["set-cookie"];
+  if (setCookie) ctx.bdclnd = cookieFromSetCookie(setCookie);
+  if (json.randsk) ctx.randsk = json.randsk;
+  baiduShareCache[parsed.surl] = ctx;
+  return ctx;
+}
+
+async function baiduWxlistOnce(parsed, dir, cookie, randsk) {
   const isRoot = !dir || dir === "0" || dir === "/";
   let url =
     "https://pan.baidu.com/share/wxlist?channel=weixin&version=2.2.2&clienttype=25&web=1" +
     "&app_id=250528&shorturl=" + encodeURIComponent(parsed.surl) +
     "&pwd=" + encodeURIComponent(parsed.pwd || "") +
     (isRoot ? "&root=1" : "&root=0&dir=" + encodeURIComponent(dir));
+  // randsk 本身已是 URL 编码形态，原样拼接，避免二次编码
+  if (randsk) url += "&sekey=" + randsk;
   const resp = await requestJson({
     url: url,
     headers: { Referer: "https://pan.baidu.com/", Cookie: cookie },
   });
-  const json = resp.json || {};
-  if (json.errno !== 0 || !json.data) {
-    const hints = {
-      "-9": "提取码错误或分享需要提取码",
-      "-12": "分享已失效或被取消",
-      "105": "分享已失效",
-      "-6": "需要登录百度账号，请到 /website 扫码登录百度",
-    };
-    throw new Error("百度分享打开失败（errno=" + json.errno + " " +
-      (hints[String(json.errno)] || json.errmsg || "") + "）");
+  console.log("[pan] 百度 share/wxlist errno=" + (resp.json && resp.json.errno));
+  return resp;
+}
+
+// wxlist 在部分环境（未登录/风控）verify 后仍 9019，兜底走网页端流程：
+// 分享页 locals-data 拿 share_uk/shareid，再 /share/list 列文件。
+async function baiduShareListFallback(parsed, dir, cookie) {
+  const page = await httpRequest({
+    url: "https://pan.baidu.com/s/1" + parsed.surl,
+    headers: { Referer: "https://pan.baidu.com/", Cookie: cookie },
+  });
+  const m = String(page.body || "").match(/locals-data" type="application\/json">\s*(\{[\s\S]*?\})\s*<\/script>/);
+  let locals = null;
+  try { locals = m ? JSON.parse(m[1]) : null; } catch (e) { locals = null; }
+  if (!locals || !locals.shareid || !locals.share_uk) {
+    throw new Error("百度分享页解析失败（未拿到 shareid/uk）");
   }
-  const data = json.data;
   const ctx = baiduShareCache[parsed.surl] || {};
-  ctx.uk = data.uk || ctx.uk || "";
-  ctx.shareid = data.shareid || ctx.shareid || "";
-  ctx.sign = data.sign || ctx.sign || "";
-  ctx.timestamp = data.timestamp || ctx.timestamp || "";
-  const setCookie = resp.headers["set-cookie"];
-  if (setCookie) ctx.bdclnd = cookieFromSetCookie(setCookie);
+  ctx.uk = String(locals.share_uk);
+  ctx.shareid = String(locals.shareid);
   baiduShareCache[parsed.surl] = ctx;
-  return { parsed: parsed, data: data, ctx: ctx };
+  const isRoot = !dir || dir === "0" || dir === "/";
+  if (isRoot && Array.isArray(locals.file_list) && locals.file_list.length) {
+    console.log("[pan] 百度 share/list 兜底（分享页 file_list）条数=" + locals.file_list.length);
+    return { parsed: parsed, data: { list: locals.file_list, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
+  }
+  const url = "https://pan.baidu.com/share/list?uk=" + encodeURIComponent(ctx.uk) +
+    "&shareid=" + encodeURIComponent(ctx.shareid) +
+    "&web=1&page=1&num=100&channel=chunlei&app_id=250528&clienttype=0" +
+    (isRoot ? "&root=1" : "&dir=" + encodeURIComponent(dir) + "&order=time&desc=1&showempty=0");
+  const resp = await requestJson({
+    url: url,
+    headers: { Referer: "https://pan.baidu.com/s/1" + parsed.surl, Cookie: cookie },
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 share/list errno=" + json.errno);
+  if (json.errno !== 0 || !Array.isArray(json.list)) {
+    throw new Error("百度分享列表获取失败（share/list errno=" + json.errno + "）");
+  }
+  return { parsed: parsed, data: { list: json.list, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
+}
+
+async function baiduWxlist(shareURL, dir) {
+  const parsed = parseBaiduShare(shareURL);
+  if (!parsed.surl) throw new Error("百度分享链接解析失败: " + shareURL);
+  const loginCookie = getCredential("baidu").cookie;
+  let ctx = baiduShareCache[parsed.surl] || {};
+  let verifyError = null;
+  if (parsed.pwd && !ctx.bdclnd) {
+    try { ctx = await baiduVerify(parsed, loginCookie); }
+    catch (e) { verifyError = e; }
+  }
+  let cookie = mergeCookie(loginCookie, ctx.bdclnd || "");
+  // 已确认 wxlist 在当前环境 verify 后仍 9019 时直接走 share/list 兜底，免得每次递归列目录都重试
+  if (ctx.wxlistBlocked) {
+    return baiduShareListFallback(parsed, dir, cookie);
+  }
+  let resp = await baiduWxlistOnce(parsed, dir, cookie, ctx.randsk);
+  let json = resp.json || {};
+  if (json.errno === 9019 && parsed.pwd) {
+    // BDCLND 可能过期/未生效，强制重新 verify 后重试一次
+    try {
+      ctx = await baiduVerify(parsed, loginCookie);
+      verifyError = null;
+      cookie = mergeCookie(loginCookie, ctx.bdclnd || "");
+      resp = await baiduWxlistOnce(parsed, dir, cookie, ctx.randsk);
+      json = resp.json || {};
+    } catch (e) { verifyError = e; }
+  }
+  if (json.errno === 0 && json.data) {
+    const data = json.data;
+    ctx = baiduShareCache[parsed.surl] || ctx;
+    ctx.uk = data.uk || ctx.uk || "";
+    ctx.shareid = data.shareid || ctx.shareid || "";
+    ctx.sign = data.sign || ctx.sign || "";
+    ctx.timestamp = data.timestamp || ctx.timestamp || "";
+    const setCookie = resp.headers["set-cookie"];
+    if (setCookie) ctx.bdclnd = mergeCookie(ctx.bdclnd || "", cookieFromSetCookie(setCookie));
+    baiduShareCache[parsed.surl] = ctx;
+    return { parsed: parsed, data: data, ctx: ctx };
+  }
+  // 提取码验证明确失败（提取码错误/验证码）时如实报错，不用旧 BDCLND 兜底掩盖
+  if (verifyError) throw verifyError;
+  if (json.errno === 9019) {
+    ctx.wxlistBlocked = true;
+    baiduShareCache[parsed.surl] = ctx;
+  }
+  // wxlist 仍失败（常见 9019）：走网页端 share/list 兜底列文件
+  try {
+    return await baiduShareListFallback(parsed, dir, cookie);
+  } catch (fallbackError) {
+    console.warn("[pan] 百度 share/list 兜底失败: " + fallbackError.message);
+  }
+  const hints = {
+    "9019": parsed.pwd ? "提取码验证后仍被要求验证（百度风控），请稍后再试" : "分享需要提取码，但链接未带 pwd",
+    "-9": "提取码错误或分享需要提取码",
+    "-12": "分享已失效或被取消",
+    "105": "分享已失效",
+    "-6": "需要登录百度账号，请到网盘配置扫码登录百度",
+  };
+  throw new Error("百度分享打开失败（errno=" + json.errno + " " +
+    (hints[String(json.errno)] || json.errmsg || "") + "）");
+}
+
+// sharedownload 需要 sign/timestamp：wxlist 没给时（走了 share/list 兜底）
+// 用登录态调 gettemplatevariable 拿 sign1/sign2/timestamp 后本地算 sign。
+function baiduComputeSign(sign1, sign2) {
+  const r = [];
+  const a = [];
+  for (let i = 0; i < 256; i++) {
+    r[i] = sign1.charCodeAt(i % sign1.length);
+    a[i] = i;
+  }
+  for (let q = 0, x = 0; q < 256; q++) {
+    x = (x + a[q] + r[q]) % 256;
+    const t = a[q]; a[q] = a[x]; a[x] = t;
+  }
+  let o = "";
+  for (let i = 0, j = 0, k = 0; i < sign2.length; i++) {
+    k = (k + 1) % 256;
+    j = (j + a[k]) % 256;
+    const t = a[k]; a[k] = a[j]; a[j] = t;
+    o += String.fromCharCode(sign2.charCodeAt(i) ^ a[(a[k] + a[j]) % 256]);
+  }
+  return Buffer.from(o, "binary").toString("base64");
+}
+
+async function baiduEnsureSign(ctx, cookie) {
+  if (ctx.sign && ctx.timestamp) return ctx;
+  const resp = await requestJson({
+    url: "https://pan.baidu.com/api/gettemplatevariable?fields=" +
+      encodeURIComponent('["sign1","sign2","timestamp","bdstoken"]') +
+      "&channel=chunlei&web=1&app_id=250528&clienttype=0",
+    headers: { Referer: "https://pan.baidu.com/", Cookie: cookie },
+  });
+  const json = resp.json || {};
+  const result = json.result || {};
+  console.log("[pan] 百度 gettemplatevariable errno=" + json.errno);
+  if (json.errno === 0 && result.sign1 && result.sign2 && result.timestamp) {
+    ctx.sign = baiduComputeSign(String(result.sign1), String(result.sign2));
+    ctx.timestamp = String(result.timestamp);
+    if (result.bdstoken) ctx.bdstoken = String(result.bdstoken);
+  }
+  return ctx;
 }
 
 function baiduFileItem(item) {
@@ -797,17 +954,20 @@ async function baiduPlay(shareURL, fid) {
   if (!hasCredential("baidu")) {
     throw new Error("百度未登录，无法取播放直链，请打开 /website 扫码登录百度后重试");
   }
-  // 先列一次根目录刷新 sign/timestamp/uk/shareid 上下文
+  // 先列一次根目录刷新 uk/shareid 上下文（带提取码时含 verify 拿 BDCLND）
   const result = await baiduWxlist(shareURL, "0");
   const ctx = result.ctx;
+  const cookie = mergeCookie(getCredential("baidu").cookie, ctx.bdclnd || "");
+  // wxlist 没给 sign（走了 share/list 兜底）时用登录态补 sign/timestamp
+  await baiduEnsureSign(ctx, cookie);
   if (!ctx.sign || !ctx.uk || !ctx.shareid) {
     throw new Error("百度分享上下文获取失败（缺 sign/uk/shareid），请重新打开详情页再播放");
   }
-  const cookie = mergeCookie(getCredential("baidu").cookie, ctx.bdclnd || "");
   const url =
     "https://pan.baidu.com/api/sharedownload?sign=" + encodeURIComponent(ctx.sign) +
     "&timestamp=" + encodeURIComponent(ctx.timestamp) +
-    "&channel=chunlei&web=1&app_id=250528&bdstoken=&logid=&clienttype=0";
+    "&channel=chunlei&web=1&app_id=250528&bdstoken=" + encodeURIComponent(ctx.bdstoken || "") +
+    "&logid=&clienttype=0";
   const resp = await requestJson({
     method: "POST",
     url: url,
@@ -816,15 +976,19 @@ async function baiduPlay(shareURL, fid) {
       Cookie: cookie,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: formBody({
+    body: formBody(Object.assign({
       encrypt: 0,
       product: "share",
       uk: ctx.uk,
       primaryid: ctx.shareid,
       fid_list: JSON.stringify([Number(fid) || fid]),
-    }),
+    }, ctx.randsk ? {
+      // 带提取码分享取直链要带 verify 的 randsk（解码后）作 sekey
+      extra: JSON.stringify({ sekey: decodeURIComponent(ctx.randsk) }),
+    } : {})),
   });
   const json = resp.json || {};
+  console.log("[pan] 百度 sharedownload errno=" + json.errno);
   const item = Array.isArray(json.list) ? json.list[0] : null;
   if (json.errno === 0 && item && item.dlink) {
     return {
@@ -838,9 +1002,10 @@ async function baiduPlay(shareURL, fid) {
   }
   const hints = {
     "-20": "需要验证码，百度风控拦截",
-    "-6": "百度登录已过期，请到 /website 重新扫码",
+    "-6": "百度登录已过期，请到网盘配置重新扫码",
     "112": "分享已过期",
     "-9": "提取码错误",
+    "9019": "提取码验证未生效（百度风控），请重新打开详情页再播放",
   };
   throw new Error("百度直链获取失败（errno=" + json.errno + " " +
     (hints[String(json.errno)] || json.errmsg || "") + "）");
