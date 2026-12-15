@@ -1234,7 +1234,8 @@ async function handleWebsite(req, res, url, helpers) {
 // ---------------------------------------------------------------------------
 // 本地二维码生成（纯 JS，无依赖，Node >= 14）
 // 播放器内「网盘配置」站点把扫码登录二维码放在 vod_pic 里，图片由
-// 本机路由 GET /pan/qr.svg?data=<urlencoded> 现场生成。登录二维码
+// 本机路由 GET /pan/qr.png?data=<urlencoded> 现场生成（封面默认
+// PNG，qr.svg 保留调试）。登录二维码
 // 内容等同登录令牌，绝不能发给第三方二维码 API，所以必须本地编码；
 // 内容只经本机回环（127.0.0.1）传输，不出设备。
 // 实现范围：byte 模式、纠错等级 M、版本 1-10 自动适配
@@ -1703,6 +1704,294 @@ async function handleQrImage(req, res, url, helpers) {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// PNG 二维码封面（纯 JS 编码，无依赖）
+// 真机验证：贴边方形 SVG 能显示，但竖版大画布 SVG / SVG 内嵌
+// <image> 在 MiraPlay 直接不显示。所以封面默认改 PNG 输出：
+// Node 内置 zlib deflate + 自写 CRC32 拼 PNG（灰度 8 位），
+// 画布布局与 SVG 版一致（800x1200、二维码占中间约 46% 宽、
+// 主体上移避开底部遮罩）。qr.svg 路由保留作调试/website 用。
+// ---------------------------------------------------------------------------
+
+const PNG_CRC_TABLE = (function () {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c;
+  }
+  return table;
+})();
+
+function pngCrc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = PNG_CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(pngCrc32(body), 0);
+  return Buffer.concat([len, body, crc]);
+}
+
+// pixels: Uint8Array 灰度（0=黑，255=白），长度 width*height
+function encodePngGray(width, height, pixels) {
+  const raw = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (width + 1)] = 0; // filter: None
+    Buffer.from(pixels.buffer, pixels.byteOffset + y * width, width)
+      .copy(raw, y * (width + 1) + 1);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 0; // color type: grayscale
+  ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", zlib.deflateSync(raw, { level: 9 })),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+function fillRect(pixels, width, height, x0, y0, x1, y1, value) {
+  const xa = Math.max(0, x0), xb = Math.min(width, x1);
+  const ya = Math.max(0, y0), yb = Math.min(height, y1);
+  for (let y = ya; y < yb; y++) pixels.fill(value, y * width + xa, y * width + xb);
+}
+
+// 二维码 PNG：默认带大白边的封面画布；options.plain=true 输出
+// 贴边方形图（每模块 10px），options.scale 调占比。
+function qrPng(text, options) {
+  const opts = options || {};
+  const qr = qrBuildMatrix(text);
+  const quiet = 4;
+  const dim = qr.size + quiet * 2;
+  let width, height, box;
+  if (opts.plain) {
+    width = height = dim * 10;
+    box = { x: 0, y: 0, w: width, h: height };
+  } else {
+    width = QR_COVER_W;
+    height = QR_COVER_H;
+    box = qrCoverBox(opts.scale);
+  }
+  const pixels = new Uint8Array(width * height).fill(255);
+  const unit = box.w / dim;
+  for (let my = 0; my < qr.size; my++) {
+    for (let mx = 0; mx < qr.size; mx++) {
+      if (!qr.modules[my][mx]) continue;
+      const x0 = Math.round(box.x + (mx + quiet) * unit);
+      const x1 = Math.round(box.x + (mx + quiet + 1) * unit);
+      const y0 = Math.round(box.y + (my + quiet) * unit);
+      const y1 = Math.round(box.y + (my + quiet + 1) * unit);
+      fillRect(pixels, width, height, x0, y0, Math.max(x1, x0 + 1), Math.max(y1, y0 + 1), 0);
+    }
+  }
+  return encodePngGray(width, height, pixels);
+}
+
+// --- PNG 解码（只为合成百度官方二维码图） ---
+// 百度 getqrcode 只给 sign + 官方图片 URL，拿不到二维码内容
+// 字符串，无法本地重新编码；只能服务端拉官方图、解码成像素、
+// 缩放合成进带白边画布再输出 PNG。支持非隔行 PNG 的常见
+// 颜色类型 0/2/3/4/6 与位深 1/2/4/8/16，输出灰度像素
+// （alpha 按白底混合）。隔行或异常格式抛错，调用方兜底。
+function decodePngGray(buf) {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!buf || buf.length < 8) throw new Error("不是 PNG 图片");
+  for (let i = 0; i < 8; i++) if (buf[i] !== sig[i]) throw new Error("不是 PNG 图片");
+  let width = 0, height = 0, bitDepth = 0, colorType = -1, interlace = 0;
+  let palette = null, trns = null;
+  const idat = [];
+  let offset = 8;
+  while (offset + 8 <= buf.length) {
+    const len = buf.readUInt32BE(offset);
+    const type = buf.toString("ascii", offset + 4, offset + 8);
+    const data = buf.slice(offset + 8, offset + 8 + len);
+    if (data.length < len) throw new Error("PNG 数据截断");
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+      interlace = data[12];
+    } else if (type === "PLTE") palette = data;
+    else if (type === "tRNS") trns = data;
+    else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+    offset += 12 + len;
+  }
+  if (!width || !height || width > 2048 || height > 2048) throw new Error("PNG 尺寸异常");
+  if (interlace !== 0) throw new Error("不支持隔行 PNG");
+  const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colorType];
+  if (!channels || [1, 2, 4, 8, 16].indexOf(bitDepth) === -1) {
+    throw new Error("不支持的 PNG 格式 colorType=" + colorType + " bitDepth=" + bitDepth);
+  }
+  if (bitDepth < 8 && colorType !== 0 && colorType !== 3) {
+    throw new Error("不支持的 PNG 位深组合");
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const bitsPerPixel = channels * bitDepth;
+  const rowBytes = Math.ceil(width * bitsPerPixel / 8);
+  const filterBpp = Math.max(1, Math.ceil(bitsPerPixel / 8));
+  if (raw.length < (rowBytes + 1) * height) throw new Error("PNG 像素数据不足");
+  // 还原每行滤波
+  const rows = [];
+  let prev = new Uint8Array(rowBytes);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (rowBytes + 1)];
+    const line = new Uint8Array(raw.buffer, raw.byteOffset + y * (rowBytes + 1) + 1, rowBytes).slice();
+    for (let i = 0; i < rowBytes; i++) {
+      const left = i >= filterBpp ? line[i - filterBpp] : 0;
+      const up = prev[i];
+      const upLeft = i >= filterBpp ? prev[i - filterBpp] : 0;
+      let v = line[i];
+      if (filter === 1) v = (v + left) & 0xff;
+      else if (filter === 2) v = (v + up) & 0xff;
+      else if (filter === 3) v = (v + Math.floor((left + up) / 2)) & 0xff;
+      else if (filter === 4) {
+        const p = left + up - upLeft;
+        const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
+        const pred = pa <= pb && pa <= pc ? left : (pb <= pc ? up : upLeft);
+        v = (v + pred) & 0xff;
+      } else if (filter !== 0) throw new Error("未知 PNG 滤波类型 " + filter);
+      line[i] = v;
+    }
+    rows.push(line);
+    prev = line;
+  }
+  function sample(line, pixelIndex, channel) {
+    const bitPos = (pixelIndex * channels + channel) * bitDepth;
+    if (bitDepth === 8) return line[bitPos / 8];
+    if (bitDepth === 16) return line[bitPos / 8]; // 取高字节
+    const byte = line[Math.floor(bitPos / 8)];
+    const shift = 8 - bitDepth - (bitPos % 8);
+    const mask = (1 << bitDepth) - 1;
+    return Math.round(((byte >> shift) & mask) * 255 / mask);
+  }
+  const pixels = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const line = rows[y];
+    for (let x = 0; x < width; x++) {
+      let gray, alpha = 255;
+      if (colorType === 0) {
+        gray = sample(line, x, 0);
+        if (trns && trns.length >= 2) {
+          const transVal = bitDepth === 16 ? trns.readUInt16BE(0) >> 8 : trns.readUInt16BE(0);
+          if (gray === transVal) alpha = 0;
+        }
+      } else if (colorType === 3) {
+        const idx = bitDepth === 8 ? line[x] : Math.round(sample(line, x, 0) * ((1 << bitDepth) - 1) / 255);
+        if (!palette || idx * 3 + 2 >= palette.length) throw new Error("PNG 调色板缺失");
+        gray = Math.round(0.299 * palette[idx * 3] + 0.587 * palette[idx * 3 + 1] + 0.114 * palette[idx * 3 + 2]);
+        if (trns && idx < trns.length) alpha = trns[idx];
+      } else if (colorType === 2 || colorType === 6) {
+        gray = Math.round(0.299 * sample(line, x, 0) + 0.587 * sample(line, x, 1) + 0.114 * sample(line, x, 2));
+        if (colorType === 6) alpha = sample(line, x, 3);
+      } else { // 4: 灰度+alpha
+        gray = sample(line, x, 0);
+        alpha = sample(line, x, 1);
+      }
+      pixels[y * width + x] = Math.round((gray * alpha + 255 * (255 - alpha)) / 255);
+    }
+  }
+  return { width: width, height: height, pixels: pixels };
+}
+
+// 官方二维码图（百度）合成带白边封面 PNG：先二值化保模块锐利，
+// 再最近邻缩放到封面盒子（保持宽高比居中），四周纯白。
+function qrImagePng(buf, options) {
+  const opts = options || {};
+  const img = decodePngGray(buf);
+  const box = qrCoverBox(opts.scale);
+  const scale = Math.min(box.w / img.width, box.h / img.height);
+  const drawW = Math.max(1, Math.round(img.width * scale));
+  const drawH = Math.max(1, Math.round(img.height * scale));
+  const xOff = box.x + Math.round((box.w - drawW) / 2);
+  const yOff = box.y + Math.round((box.h - drawH) / 2);
+  const pixels = new Uint8Array(QR_COVER_W * QR_COVER_H).fill(255);
+  for (let y = 0; y < drawH; y++) {
+    const srcY = Math.min(img.height - 1, Math.floor(y / scale));
+    for (let x = 0; x < drawW; x++) {
+      const srcX = Math.min(img.width - 1, Math.floor(x / scale));
+      const v = img.pixels[srcY * img.width + srcX];
+      pixels[(yOff + y) * QR_COVER_W + (xOff + x)] = v < 160 ? 0 : 255;
+    }
+  }
+  return encodePngGray(QR_COVER_W, QR_COVER_H, pixels);
+}
+
+function sendPng(res, body) {
+  res.writeHead(200, {
+    "Content-Type": "image/png",
+    "Content-Length": body.length,
+    "Cache-Control": "no-store",
+  });
+  res.end(body);
+}
+
+// GET /pan/qr.png?data=<urlencoded>[&scale=0.46][&plain=1]：本机生成
+// 二维码 PNG（封面默认）。data 等同登录令牌，响应禁缓存。
+function handleQrPng(req, res, url, helpers) {
+  const data = url.searchParams.get("data") || "";
+  if (!data || data.length > 512) {
+    helpers.sendJson(res, 400, { error: "data 参数缺失或过长" });
+    return true;
+  }
+  try {
+    sendPng(res, qrPng(data, {
+      plain: url.searchParams.get("plain") === "1",
+      scale: url.searchParams.get("scale"),
+    }));
+  } catch (err) {
+    helpers.sendJson(res, 400, { error: String((err && err.message) || err) });
+  }
+  return true;
+}
+
+// GET /pan/qrimg.png?src=<urlencoded 百度官方二维码图>：服务端拉取
+// 官方图、解码合成带白边 PNG。只允许百度官方域名；拉取/解码失败
+// 时 302 回官方原图兜底（会被裁切，但好过裂图）。
+async function handleQrImagePng(req, res, url, helpers) {
+  const src = url.searchParams.get("src") || "";
+  let target = null;
+  try { target = new URL(src); } catch (e) { /* 下面统一报错 */ }
+  const host = target ? target.hostname.toLowerCase() : "";
+  if (!target || target.protocol !== "https:" ||
+      !(host === "baidu.com" || host.slice(-10) === ".baidu.com")) {
+    helpers.sendJson(res, 400, { error: "src 只允许百度官方二维码图地址" });
+    return true;
+  }
+  try {
+    const resp = await httpRequest({
+      url: src,
+      headers: { Referer: "https://pan.baidu.com/" },
+      timeout: 15000,
+    });
+    const buf = resp.bodyBuffer || Buffer.from(resp.body || "", "utf8");
+    const contentType = String(resp.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+    if (resp.status !== 200 || contentType.indexOf("image/") !== 0 ||
+        buf.length === 0 || buf.length > 512 * 1024) {
+      throw new Error("官方二维码图拉取异常 HTTP " + resp.status + " " + contentType);
+    }
+    sendPng(res, qrImagePng(buf, { scale: url.searchParams.get("scale") }));
+  } catch (err) {
+    res.writeHead(302, { Location: src, "Cache-Control": "no-store" });
+    res.end();
+  }
+  return true;
+}
+
+
 module.exports = {
   detectDriveType: detectDriveType,
   getDriveInfoByShareURL: getDriveInfoByShareURL,
@@ -1718,8 +2007,13 @@ module.exports = {
   handleWebsite: handleWebsite,
   qrSvg: qrSvg,
   qrImageSvg: qrImageSvg,
+  qrPng: qrPng,
+  qrImagePng: qrImagePng,
+  decodePngGray: decodePngGray,
   handleQr: handleQr,
   handleQrImage: handleQrImage,
+  handleQrPng: handleQrPng,
+  handleQrImagePng: handleQrImagePng,
   httpRequest: httpRequest,
   SUPPORTED: SUPPORTED,
   DRIVE_NAMES: DRIVE_NAMES,
@@ -3007,8 +3301,8 @@ registerSite((() => {
  * 为什么需要它：iOS 上切到 Safari 打开 /website 时播放器会被
  * 系统挂起、服务停掉，配置页打不开。做成站点后全程在播放器内：
  *   home   三个网盘及登录状态
- *   detail 未登录时 vod_pic 就是扫码二维码（本机 /pan/qr.svg
- *          现场生成，百度官方图经 /pan/qrimg.svg 包装；均带大
+ *   detail 未登录时 vod_pic 就是扫码二维码（本机 /pan/qr.png
+ *          现场生成，百度官方图经 /pan/qrimg.png 合成；均带大
  *          白边并上移，适配播放器封面裁切与底部渐变遮罩）
  *   play   「扫码后点我确认」触发一次 poll 并把结果用 msg 返回；
  *          「刷新二维码」提示重新进入详情；已登录时可重新扫码/清除
@@ -3096,14 +3390,14 @@ function localPort(context) {
 
 function qrPicUrl(qrContent, context) {
   return "http://127.0.0.1:" + localPort(context) +
-    "/pan/qr.svg?data=" + encodeURIComponent(qrContent);
+    "/pan/qr.png?data=" + encodeURIComponent(qrContent);
 }
 
-// 百度只有官方二维码图片 URL：经本机 /pan/qrimg.svg 包装成带大
+// 百度只有官方二维码图片 URL：经本机 /pan/qrimg.png 合成带大
 // 白边的封面画布再当 vod_pic，原图直贴会被播放器裁切扫不了。
 function qrImagePicUrl(qrImage, context) {
   return "http://127.0.0.1:" + localPort(context) +
-    "/pan/qrimg.svg?src=" + encodeURIComponent(qrImage);
+    "/pan/qrimg.png?src=" + encodeURIComponent(qrImage);
 }
 
 async function detail(params, context) {
@@ -3417,6 +3711,24 @@ async function handle(req, res) {
     const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
     if (panLayer && typeof panLayer.handleQr === "function") {
       const handled = panLayer.handleQr(req, res, url, { sendJson: sendJson });
+      if (handled) return;
+    }
+    return sendJson(res, 404, { error: "qr not available" });
+  }
+  // 二维码 PNG（封面默认；大画布 SVG 在 MiraPlay 不显示，真机验证）
+  if (req.method === "GET" && url.pathname === "/pan/qr.png") {
+    const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+    if (panLayer && typeof panLayer.handleQrPng === "function") {
+      const handled = panLayer.handleQrPng(req, res, url, { sendJson: sendJson });
+      if (handled) return;
+    }
+    return sendJson(res, 404, { error: "qr not available" });
+  }
+  // 官方二维码图（百度）合成带白边的封面 PNG，避免原图被裁切
+  if (req.method === "GET" && url.pathname === "/pan/qrimg.png") {
+    const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+    if (panLayer && typeof panLayer.handleQrImagePng === "function") {
+      const handled = await panLayer.handleQrImagePng(req, res, url, { sendJson: sendJson });
       if (handled) return;
     }
     return sendJson(res, 404, { error: "qr not available" });
