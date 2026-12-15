@@ -712,7 +712,10 @@ async function quarkCheck(type, cookie) {
 }
 
 // ---------------------------------------------------------------------------
-// 百度网盘（wxlist 列分享 + sharedownload 取直链）
+// 百度网盘（wxlist 列分享 + sharedownload 取直链，失败转存兜底）
+// 直链多路径：分享页 locals sign → gettemplatevariable 算 sign →
+// sharedownload；缺 sign 或 sharedownload 失败时转存到自己网盘
+// /catvod转存 再 filemetas 取 dlink（不删除/覆盖用户任何文件）。
 // ---------------------------------------------------------------------------
 
 function parseBaiduShare(shareURL) {
@@ -732,8 +735,115 @@ function parseBaiduShare(shareURL) {
   return { surl: surl, pwd: pwd };
 }
 
-// 分享上下文：surl -> {uk, shareid, sign, timestamp, bdclnd, randsk}
+// 分享上下文：surl -> {uk, shareid, sign, timestamp, bdstoken,
+// bdclnd, randsk, fileInfo:{fid:{name,size}}}
 const baiduShareCache = {};
+
+function cookieNames(cookie) {
+  return String(cookie || "").split(";")
+    .map((part) => part.split("=")[0].trim()).filter(Boolean).join(",");
+}
+
+function extractBaiduBdstoken(body) {
+  const html = String(body || "");
+  const m = html.match(/["']?bdstoken["']?\s*[:=]\s*["']([A-Za-z0-9_-]{8,})["']/i) ||
+    html.match(/[?&]bdstoken=([A-Za-z0-9_-]{8,})/i);
+  return m ? m[1] : "";
+}
+
+// 扫码登录拿到的 cookie 来自 passport 域，可能缺 pan 域的
+// PANPSC/BAIDUID/STOKEN 等：loginStatus 认，但 gettemplatevariable /
+// sharedownload 不认（errno=-6）。访问 pan 首页与 disk/main 补齐，
+// 手动跟随重定向逐跳合并 Set-Cookie（httpRequest 自动跟随会丢中间跳的）。
+// 顺带从页面 HTML 提取 bdstoken。失败不抛，返回已合并的部分。
+async function baiduFlushCookie(cookie) {
+  let merged = String(cookie || "");
+  let bdstoken = "";
+  for (const start of ["https://pan.baidu.com/", "https://pan.baidu.com/disk/main"]) {
+    let url = start;
+    for (let hop = 0; hop <= 5; hop++) {
+      let resp;
+      try {
+        resp = await httpRequest({
+          url: url,
+          headers: { Referer: "https://pan.baidu.com/", Cookie: merged },
+          followRedirects: false,
+          timeout: 15000,
+        });
+      } catch (e) {
+        console.warn("[pan] 百度 cookie flush 失败 " + url + " : " + e.message);
+        break;
+      }
+      const extra = cookieFromSetCookie(resp.headers["set-cookie"]);
+      if (extra) merged = mergeCookie(merged, extra);
+      if (!bdstoken) bdstoken = extractBaiduBdstoken(resp.body);
+      console.log("[pan] 百度 cookie flush " + new URL(url).pathname +
+        " status=" + resp.status + (extra ? " 合并cookie名=" + cookieNames(extra) : ""));
+      const location = resp.headers.location;
+      if ([301, 302, 303, 307, 308].indexOf(resp.status) !== -1 && location) {
+        try { url = new URL(location, url).href; continue; } catch (e) { break; }
+      }
+      break;
+    }
+  }
+  return { cookie: merged, bdstoken: bdstoken };
+}
+
+// play 期间的登录态：loginCookie 与分享专属 BDCLND 分开，flush 只刷新
+// 前者，回写凭据时不把 BDCLND 存进去。
+function baiduSession(ctx) {
+  const cred = getCredential("baidu");
+  return {
+    loginCookie: cred.cookie,
+    source: cred.source,
+    bdclnd: (ctx && ctx.bdclnd) || "",
+  };
+}
+
+function baiduSessionCookie(session) {
+  return mergeCookie(session.loginCookie, session.bdclnd || "");
+}
+
+async function baiduRefreshSession(session, ctx) {
+  const flushed = await baiduFlushCookie(session.loginCookie);
+  const changed = !!flushed.cookie && flushed.cookie !== session.loginCookie;
+  if (flushed.cookie) session.loginCookie = flushed.cookie;
+  if (flushed.bdstoken && ctx && !ctx.bdstoken) ctx.bdstoken = flushed.bdstoken;
+  // 只回写扫码保存的凭据（source=file）；env/config 手动 cookie 不动
+  // 文件，本次 play 内合并使用即可。merge 只补/更新服务端下发的项，
+  // 不覆盖手动 cookie 的其它关键项。
+  if (changed && session.source === "file") {
+    setCredential("baidu", session.loginCookie);
+    console.log("[pan] 百度 cookie 刷新已回写凭据（名=" + cookieNames(session.loginCookie) + "）");
+  }
+  return session;
+}
+
+// 记住分享里见过的文件名/大小：play 时转存兜底靠它匹配已有文件，
+// 子目录文件不在根目录列表里，靠详情列目录时缓存的这份。
+function baiduRememberFiles(ctx, list) {
+  if (!ctx || !Array.isArray(list)) return;
+  ctx.fileInfo = ctx.fileInfo || {};
+  for (const item of list) {
+    if (item && item.fs_id && String(item.isdir) !== "1") {
+      ctx.fileInfo[String(item.fs_id)] = {
+        name: item.server_filename || "",
+        size: Number(item.size || 0),
+      };
+    }
+  }
+}
+
+// fs_id 超过 JS 安全整数时保留字符串，避免 Number 丢精度指错文件
+function baiduFidValue(fid) {
+  const s = String(fid);
+  const n = Number(s);
+  return /^\d+$/.test(s) && Number.isSafeInteger(n) ? n : s;
+}
+
+function baiduDlinkHost(dlink) {
+  try { return new URL(dlink).host; } catch (e) { return "(无法解析)"; }
+}
 
 // 带提取码的分享必须先 /share/verify 换 BDCLND/randsk，否则 wxlist 返回
 // errno=9019 need verify（已登录也一样）。verify 成功后 BDCLND 要带进
@@ -806,12 +916,29 @@ function parseBaiduSharePage(body) {
   let shareid = "";
   let uk = "";
   let fileList = null;
+  let sign = "";
+  let timestamp = "";
+  let bdstoken = "";
   if (locals) {
     shareid = String(locals.shareid || locals.shareId || locals.share_id || "");
     uk = String(locals.share_uk || locals.shareUk || locals.uk || "");
+    // 分享页 locals 自带算好的 sign/timestamp，sharedownload 可直接用，
+    // 不必再依赖 gettemplatevariable（登录态不完整时它会 errno=-6）
+    sign = String(locals.sign || "");
+    timestamp = String(locals.timestamp || "");
+    bdstoken = String(locals.bdstoken || "");
     if (Array.isArray(locals.file_list)) fileList = locals.file_list;
     else if (Array.isArray(locals.fileList)) fileList = locals.fileList;
   }
+  if (!sign) {
+    const m = html.match(/["']sign["']\s*[:=]\s*["']([^"']+)["']/);
+    if (m) sign = m[1];
+  }
+  if (!timestamp) {
+    const m = html.match(/["']timestamp["']\s*[:=]\s*["']?(\d{9,})/);
+    if (m) timestamp = m[1];
+  }
+  if (!bdstoken) bdstoken = extractBaiduBdstoken(html);
   if (!shareid) {
     const m = html.match(/["']?share_?id["']?\s*[:=]\s*["']?(\d{5,})/i) ||
       html.match(/shareid=(\d{5,})/i);
@@ -828,7 +955,10 @@ function parseBaiduSharePage(body) {
       try { fileList = JSON.parse(fm[1]); } catch (e) { fileList = null; }
     }
   }
-  return { shareid: shareid, uk: uk, fileList: fileList, hasLocals: !!locals };
+  return {
+    shareid: shareid, uk: uk, fileList: fileList, hasLocals: !!locals,
+    sign: sign, timestamp: timestamp, bdstoken: bdstoken,
+  };
 }
 
 async function baiduFetchSharePage(parsed, cookie) {
@@ -866,9 +996,16 @@ async function baiduShareListFallback(parsed, dir, loginCookie) {
   const ctx = baiduShareCache[parsed.surl] || {};
   ctx.uk = String(info.uk);
   ctx.shareid = String(info.shareid);
+  if (info.sign) ctx.sign = info.sign;
+  if (info.timestamp) ctx.timestamp = String(info.timestamp);
+  if (info.bdstoken) ctx.bdstoken = info.bdstoken;
   baiduShareCache[parsed.surl] = ctx;
+  console.log("[pan] 百度分享页 sign=" + (info.sign ? "有" : "无") +
+    " timestamp=" + (info.timestamp ? "有" : "无") +
+    " bdstoken=" + (info.bdstoken ? "有" : "无"));
   const isRoot = !dir || dir === "0" || dir === "/";
   if (isRoot && Array.isArray(info.fileList) && info.fileList.length) {
+    baiduRememberFiles(ctx, info.fileList);
     console.log("[pan] 百度 share/list 兜底（分享页 file_list）条数=" + info.fileList.length);
     return { parsed: parsed, data: { list: info.fileList, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
   }
@@ -885,6 +1022,7 @@ async function baiduShareListFallback(parsed, dir, loginCookie) {
   if (json.errno !== 0 || !Array.isArray(json.list)) {
     throw new Error("百度分享列表获取失败（share/list errno=" + json.errno + "）");
   }
+  baiduRememberFiles(ctx, json.list);
   return { parsed: parsed, data: { list: json.list, uk: ctx.uk, shareid: ctx.shareid }, ctx: ctx };
 }
 
@@ -913,6 +1051,8 @@ async function baiduWxlist(shareURL, dir) {
     ctx.shareid = data.shareid || ctx.shareid || "";
     ctx.sign = data.sign || ctx.sign || "";
     ctx.timestamp = data.timestamp || ctx.timestamp || "";
+    ctx.bdstoken = data.bdstoken || ctx.bdstoken || "";
+    baiduRememberFiles(ctx, data.list);
     const setCookie = resp.headers["set-cookie"];
     if (setCookie) ctx.bdclnd = mergeCookie(ctx.bdclnd || "", cookieFromSetCookie(setCookie));
     baiduShareCache[parsed.surl] = ctx;
@@ -964,23 +1104,62 @@ function baiduComputeSign(sign1, sign2) {
   return Buffer.from(o, "binary").toString("base64");
 }
 
-async function baiduEnsureSign(ctx, cookie) {
-  if (ctx.sign && ctx.timestamp) return ctx;
+async function baiduGetTemplateVariable(ctx, session, parsed, fields) {
   const resp = await requestJson({
     url: "https://pan.baidu.com/api/gettemplatevariable?fields=" +
-      encodeURIComponent('["sign1","sign2","timestamp","bdstoken"]') +
+      encodeURIComponent(JSON.stringify(fields)) +
       "&channel=chunlei&web=1&app_id=250528&clienttype=0",
-    headers: { Referer: "https://pan.baidu.com/", Cookie: cookie },
+    // Referer 用分享页：pan 首页 Referer 在部分登录态下会被判未登录
+    headers: {
+      Referer: "https://pan.baidu.com/s/1" + parsed.surl,
+      Cookie: baiduSessionCookie(session),
+    },
   });
   const json = resp.json || {};
   const result = json.result || {};
-  console.log("[pan] 百度 gettemplatevariable errno=" + json.errno);
+  console.log("[pan] 百度 gettemplatevariable fields=" + fields.join(",") +
+    " errno=" + json.errno);
+  if (result.bdstoken) ctx.bdstoken = String(result.bdstoken);
   if (json.errno === 0 && result.sign1 && result.sign2 && result.timestamp) {
     ctx.sign = baiduComputeSign(String(result.sign1), String(result.sign2));
     ctx.timestamp = String(result.timestamp);
-    if (result.bdstoken) ctx.bdstoken = String(result.bdstoken);
   }
-  return ctx;
+  return json;
+}
+
+// sign 多路径：分享页/wxlist 已有直接用；否则 gettemplatevariable，
+// errno=-6（登录态不完整）先 flush cookie 再重试一次；仍无 sign 时
+// 试只取 bdstoken 的变体，给转存兜底留 bdstoken。
+async function baiduEnsureSign(ctx, session, parsed) {
+  if (ctx.sign && ctx.timestamp) {
+    console.log("[pan] 百度 sign 已有（分享页/wxlist）");
+    return true;
+  }
+  let json = await baiduGetTemplateVariable(
+    ctx, session, parsed, ["sign1", "sign2", "timestamp", "bdstoken"]);
+  if (!(ctx.sign && ctx.timestamp) && json.errno === -6) {
+    console.log("[pan] 百度 gettemplatevariable errno=-6，刷新 cookie 后重试");
+    await baiduRefreshSession(session, ctx);
+    json = await baiduGetTemplateVariable(
+      ctx, session, parsed, ["sign1", "sign2", "timestamp", "bdstoken"]);
+  }
+  if (!(ctx.sign && ctx.timestamp) && !ctx.bdstoken) {
+    await baiduGetTemplateVariable(ctx, session, parsed, ["bdstoken"]);
+  }
+  return !!(ctx.sign && ctx.timestamp);
+}
+
+// 转存需要 bdstoken：gettemplatevariable 拿不到就 flush pan 首页 /
+// disk/main 从 HTML 提取，再重试一次接口。
+async function baiduEnsureBdstoken(ctx, session, parsed) {
+  if (ctx.bdstoken) return ctx.bdstoken;
+  await baiduGetTemplateVariable(ctx, session, parsed, ["bdstoken"]);
+  if (!ctx.bdstoken) await baiduRefreshSession(session, ctx);
+  if (!ctx.bdstoken) {
+    await baiduGetTemplateVariable(ctx, session, parsed, ["bdstoken"]);
+  }
+  console.log("[pan] 百度 bdstoken " + (ctx.bdstoken ? "已拿到" : "仍缺失"));
+  return ctx.bdstoken || "";
 }
 
 function baiduFileItem(item) {
@@ -1004,6 +1183,236 @@ async function baiduList(shareURL, fid) {
   return { files: list.map(baiduFileItem) };
 }
 
+async function baiduSharedownload(ctx, session, parsed, fid) {
+  const url =
+    "https://pan.baidu.com/api/sharedownload?sign=" + encodeURIComponent(ctx.sign) +
+    "&timestamp=" + encodeURIComponent(ctx.timestamp) +
+    "&channel=chunlei&web=1&app_id=250528&bdstoken=" + encodeURIComponent(ctx.bdstoken || "") +
+    "&logid=&clienttype=0";
+  const body = {
+    encrypt: 0,
+    product: "share",
+    uk: ctx.uk,
+    primaryid: ctx.shareid,
+    fid_list: JSON.stringify([baiduFidValue(fid)]),
+  };
+  if (ctx.randsk) {
+    // 带提取码分享取直链要带 verify 的 randsk（解码后）作 sekey
+    try { body.extra = JSON.stringify({ sekey: decodeURIComponent(ctx.randsk) }); }
+    catch (e) { body.extra = JSON.stringify({ sekey: ctx.randsk }); }
+  }
+  const resp = await requestJson({
+    method: "POST",
+    url: url,
+    headers: {
+      Referer: "https://pan.baidu.com/s/1" + parsed.surl,
+      Cookie: baiduSessionCookie(session),
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: formBody(body),
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 sharedownload errno=" + json.errno);
+  const item = Array.isArray(json.list) ? json.list[0] : null;
+  if (json.errno === 0 && item && item.dlink) {
+    console.log("[pan] 百度 sharedownload 直链 dlink 域名=" + baiduDlinkHost(item.dlink));
+    return {
+      url: item.dlink,
+      header: {
+        "User-Agent": "pan.baidu.com",
+        Referer: "https://pan.baidu.com/",
+        Cookie: baiduSessionCookie(session),
+      },
+    };
+  }
+  const hints = {
+    "-20": "需要验证码，百度风控拦截",
+    "-6": "百度登录态不完整或已过期，请到网盘配置重新扫码",
+    "112": "分享已过期",
+    "-9": "提取码错误",
+    "9019": "提取码验证未生效（百度风控），请重新打开详情页再播放",
+  };
+  const err = new Error("sharedownload errno=" + json.errno + " " +
+    (hints[String(json.errno)] || json.errmsg || ""));
+  err.errno = json.errno;
+  throw err;
+}
+
+// ---------------------------------------------------------------------------
+// 百度转存兜底：sharedownload 失败/缺 sign 时，把分享文件转存到自己
+// 网盘 /catvod转存，再 filemetas 取 dlink。只新增/复用，绝不删除或
+// 覆盖用户文件（ondup=newcopy，同名同大小已有文件直接复用）。
+// ---------------------------------------------------------------------------
+
+const BAIDU_TRANSFER_DIR = "/catvod转存";
+
+function baiduApiQuery(ctx) {
+  return "&channel=chunlei&web=1&app_id=250528&clienttype=0&bdstoken=" +
+    encodeURIComponent(ctx.bdstoken || "");
+}
+
+async function baiduOwnList(ctx, session, dir) {
+  const resp = await requestJson({
+    url: "https://pan.baidu.com/api/list?dir=" + encodeURIComponent(dir) +
+      "&order=time&desc=1&num=100&page=1&showempty=0" + baiduApiQuery(ctx),
+    headers: { Referer: "https://pan.baidu.com/disk/main", Cookie: session.loginCookie },
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 api/list dir=" + dir + " errno=" + json.errno +
+    " 条数=" + (Array.isArray(json.list) ? json.list.length : 0));
+  return json;
+}
+
+async function baiduEnsureTransferDir(ctx, session) {
+  let json = await baiduOwnList(ctx, session, BAIDU_TRANSFER_DIR);
+  if (json.errno === 0 && Array.isArray(json.list)) return json.list;
+  const resp = await requestJson({
+    method: "POST",
+    url: "https://pan.baidu.com/api/create?a=commit" + baiduApiQuery(ctx),
+    headers: {
+      Referer: "https://pan.baidu.com/disk/main",
+      Cookie: session.loginCookie,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: formBody({ path: BAIDU_TRANSFER_DIR, isdir: 1, block_list: "[]" }),
+  });
+  const created = resp.json || {};
+  console.log("[pan] 百度 api/create dir=" + BAIDU_TRANSFER_DIR + " errno=" + created.errno);
+  if (created.errno !== 0 && created.errno !== -8) {
+    throw new Error("转存目录创建失败（api/create errno=" + created.errno + "）");
+  }
+  json = await baiduOwnList(ctx, session, BAIDU_TRANSFER_DIR);
+  if (json.errno !== 0 || !Array.isArray(json.list)) {
+    throw new Error("转存目录列表失败（api/list errno=" + json.errno + "）");
+  }
+  return json.list;
+}
+
+// 转存后在目录里定位目标文件：优先本次新增的，再同名同大小/同名/
+// 同大小，最后取 mtime 最新（fs_id 最大）者并在日志注明匹配方式。
+function baiduPickTransferredFile(list, beforeIds, known) {
+  const files = (list || []).filter((f) => String(f.isdir) !== "1" && f.fs_id);
+  const fresh = files.filter((f) => !beforeIds[String(f.fs_id)]);
+  const pool = fresh.length ? fresh : files;
+  if (!pool.length) return null;
+  const cmpId = (a, b) => {
+    a = String(a); b = String(b);
+    return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+  };
+  const byNewest = pool.slice().sort((a, b) =>
+    (Number(b.server_mtime || b.local_mtime || 0) -
+      Number(a.server_mtime || a.local_mtime || 0)) || cmpId(b.fs_id, a.fs_id));
+  if (known && known.name) {
+    const exact = byNewest.find((f) => f.server_filename === known.name &&
+      (!known.size || Number(f.size) === Number(known.size)));
+    if (exact) return { file: exact, how: known.size ? "同名同大小" : "同名" };
+    const sameName = byNewest.find((f) =>
+      String(f.server_filename || "").indexOf(known.name.replace(/\.[^.]*$/, "")) === 0);
+    if (sameName) return { file: sameName, how: "同名（newcopy 改名）" };
+  }
+  if (known && known.size) {
+    const sameSize = byNewest.find((f) => Number(f.size) === Number(known.size));
+    if (sameSize) return { file: sameSize, how: "同大小最新" };
+  }
+  return {
+    file: byNewest[0],
+    how: fresh.length ? "转存后最新文件" : "目录中最新文件（未确认是本次转存）",
+  };
+}
+
+async function baiduFilemetasPlay(ctx, session, fsId) {
+  const resp = await requestJson({
+    url: "https://pan.baidu.com/api/filemetas?fsids=" +
+      encodeURIComponent(JSON.stringify([baiduFidValue(fsId)])) +
+      "&dlink=1" + baiduApiQuery(ctx),
+    headers: { Referer: "https://pan.baidu.com/disk/main", Cookie: session.loginCookie },
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 api/filemetas errno=" + json.errno);
+  const info = Array.isArray(json.info) ? json.info[0] : null;
+  if (json.errno !== 0 || !info || !info.dlink) {
+    throw new Error("转存文件直链获取失败（api/filemetas errno=" + json.errno + "）");
+  }
+  console.log("[pan] 百度转存直链 dlink 域名=" + baiduDlinkHost(info.dlink));
+  return {
+    url: info.dlink,
+    header: {
+      "User-Agent": "pan.baidu.com",
+      Referer: "https://pan.baidu.com/",
+      Cookie: session.loginCookie,
+    },
+  };
+}
+
+async function baiduTransferPlay(ctx, session, parsed, fid, known) {
+  await baiduEnsureBdstoken(ctx, session, parsed);
+  if (!ctx.bdstoken) {
+    throw new Error("缺 bdstoken（gettemplatevariable 与 pan 首页均未拿到）");
+  }
+  const before = await baiduEnsureTransferDir(ctx, session);
+  const beforeIds = {};
+  for (const f of before) beforeIds[String(f.fs_id)] = true;
+  // 目录里已有同名同大小文件直接复用，不重复转存
+  if (known && known.name && known.size) {
+    const exist = before.find((f) => String(f.isdir) !== "1" &&
+      f.server_filename === known.name && Number(f.size) === Number(known.size));
+    if (exist) {
+      console.log("[pan] 百度转存目录已有同名同大小文件，复用 fs_id=" + exist.fs_id);
+      return baiduFilemetasPlay(ctx, session, exist.fs_id);
+    }
+  }
+  const body = {
+    fsidlist: JSON.stringify([baiduFidValue(fid)]),
+    path: BAIDU_TRANSFER_DIR,
+  };
+  if (ctx.randsk) {
+    try { body.extra = JSON.stringify({ sekey: decodeURIComponent(ctx.randsk) }); }
+    catch (e) { body.extra = JSON.stringify({ sekey: ctx.randsk }); }
+  }
+  const resp = await requestJson({
+    method: "POST",
+    url: "https://pan.baidu.com/share/transfer?shareid=" + encodeURIComponent(ctx.shareid) +
+      "&from=" + encodeURIComponent(ctx.uk) + "&ondup=newcopy&async=1" + baiduApiQuery(ctx),
+    headers: {
+      Referer: "https://pan.baidu.com/s/1" + parsed.surl,
+      Cookie: baiduSessionCookie(session),
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: formBody(body),
+  });
+  const json = resp.json || {};
+  console.log("[pan] 百度 share/transfer errno=" + json.errno);
+  if (json.errno !== 0) {
+    const hints = {
+      "-6": "百度登录态不完整或已过期，请到网盘配置重新扫码",
+      "-9": "提取码错误",
+      "12": "转存失败，分享可能已失效或文件被和谐",
+      "9019": "提取码验证未生效（百度风控），请重新打开详情页再播放",
+    };
+    throw new Error("share/transfer errno=" + json.errno + " " +
+      (hints[String(json.errno)] || json.err_msg || json.errmsg || ""));
+  }
+  let target = null;
+  let how = "";
+  const extraList = json.extra && Array.isArray(json.extra.list) ? json.extra.list : [];
+  if (extraList.length && extraList[0].fs_id) {
+    target = extraList[0];
+    how = "transfer 返回";
+  } else {
+    const after = await baiduOwnList(ctx, session, BAIDU_TRANSFER_DIR);
+    if (after.errno !== 0 || !Array.isArray(after.list)) {
+      throw new Error("转存后列表失败（api/list errno=" + after.errno + "）");
+    }
+    const picked = baiduPickTransferredFile(after.list, beforeIds, known);
+    if (!picked) throw new Error("转存后未在 " + BAIDU_TRANSFER_DIR + " 找到文件");
+    target = picked.file;
+    how = picked.how;
+  }
+  console.log("[pan] 百度转存文件匹配方式=" + how + " fs_id=" + target.fs_id +
+    " name=" + (target.server_filename || ""));
+  return baiduFilemetasPlay(ctx, session, target.fs_id);
+}
+
 async function baiduPlay(shareURL, fid) {
   if (!hasCredential("baidu")) {
     throw new Error("百度未登录，无法取播放直链，请打开 /website 扫码登录百度后重试");
@@ -1011,58 +1420,34 @@ async function baiduPlay(shareURL, fid) {
   // 先列一次根目录刷新 uk/shareid 上下文（带提取码时含 verify 拿 BDCLND）
   const result = await baiduWxlist(shareURL, "0");
   const ctx = result.ctx;
-  const cookie = mergeCookie(getCredential("baidu").cookie, ctx.bdclnd || "");
-  // wxlist 没给 sign（走了 share/list 兜底）时用登录态补 sign/timestamp
-  await baiduEnsureSign(ctx, cookie);
-  if (!ctx.sign || !ctx.uk || !ctx.shareid) {
-    throw new Error("百度分享上下文获取失败（缺 sign/uk/shareid），请重新打开详情页再播放");
+  const parsed = result.parsed;
+  baiduRememberFiles(ctx, result.data.list);
+  const known = (ctx.fileInfo && ctx.fileInfo[String(fid)]) || null;
+  const session = baiduSession(ctx);
+  // 已有凭据也 flush 一次补齐 pan 域 cookie（扫码 cookie 可能缺
+  // PANPSC/STOKEN，gettemplatevariable 会 errno=-6）
+  await baiduRefreshSession(session, ctx);
+  if (!ctx.uk || !ctx.shareid) {
+    throw new Error("百度分享上下文获取失败（缺 uk/shareid），请重新打开详情页再播放");
   }
-  const url =
-    "https://pan.baidu.com/api/sharedownload?sign=" + encodeURIComponent(ctx.sign) +
-    "&timestamp=" + encodeURIComponent(ctx.timestamp) +
-    "&channel=chunlei&web=1&app_id=250528&bdstoken=" + encodeURIComponent(ctx.bdstoken || "") +
-    "&logid=&clienttype=0";
-  const resp = await requestJson({
-    method: "POST",
-    url: url,
-    headers: {
-      Referer: "https://pan.baidu.com/",
-      Cookie: cookie,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: formBody(Object.assign({
-      encrypt: 0,
-      product: "share",
-      uk: ctx.uk,
-      primaryid: ctx.shareid,
-      fid_list: JSON.stringify([Number(fid) || fid]),
-    }, ctx.randsk ? {
-      // 带提取码分享取直链要带 verify 的 randsk（解码后）作 sekey
-      extra: JSON.stringify({ sekey: decodeURIComponent(ctx.randsk) }),
-    } : {})),
-  });
-  const json = resp.json || {};
-  console.log("[pan] 百度 sharedownload errno=" + json.errno);
-  const item = Array.isArray(json.list) ? json.list[0] : null;
-  if (json.errno === 0 && item && item.dlink) {
-    return {
-      url: item.dlink,
-      header: {
-        "User-Agent": "pan.baidu.com",
-        Referer: "https://pan.baidu.com/",
-        Cookie: cookie,
-      },
-    };
+  let directError = null;
+  if (await baiduEnsureSign(ctx, session, parsed)) {
+    try {
+      return await baiduSharedownload(ctx, session, parsed, fid);
+    } catch (e) {
+      directError = e;
+      console.warn("[pan] 百度 sharedownload 失败，转转存兜底: " + e.message);
+    }
+  } else {
+    console.warn("[pan] 百度缺 sign（gettemplatevariable 未拿到），转转存兜底");
   }
-  const hints = {
-    "-20": "需要验证码，百度风控拦截",
-    "-6": "百度登录已过期，请到网盘配置重新扫码",
-    "112": "分享已过期",
-    "-9": "提取码错误",
-    "9019": "提取码验证未生效（百度风控），请重新打开详情页再播放",
-  };
-  throw new Error("百度直链获取失败（errno=" + json.errno + " " +
-    (hints[String(json.errno)] || json.errmsg || "") + "）");
+  try {
+    return await baiduTransferPlay(ctx, session, parsed, fid, known);
+  } catch (transferError) {
+    throw new Error("百度直链获取失败（" +
+      (directError ? directError.message : "缺 sign，sharedownload 未尝试") +
+      "；转存兜底: " + transferError.message + "）");
+  }
 }
 
 async function baiduCheck(cookie) {
@@ -1296,10 +1681,15 @@ async function pollBaiduLogin(task) {
     headers: { Referer: "https://pan.baidu.com/" },
     followRedirects: false,
   });
-  const cookie = cookieFromSetCookie(loginResp.headers["set-cookie"]);
-  if (!cookie || cookie.indexOf("BDUSS=") === -1) {
+  const rawCookie = cookieFromSetCookie(loginResp.headers["set-cookie"]);
+  if (!rawCookie || rawCookie.indexOf("BDUSS=") === -1) {
     throw new Error("百度扫码成功但未拿到 BDUSS Cookie，请改用手动填 Cookie");
   }
+  // passport 域 cookie 可能缺 pan 域的 PANPSC/BAIDUID/STOKEN，
+  // 先 flush pan 首页/disk/main 合并齐再保存，否则播放取直链 errno=-6
+  const flushed = await baiduFlushCookie(rawCookie);
+  const cookie = flushed.cookie || rawCookie;
+  console.log("[pan] 百度扫码登录 cookie 名=" + cookieNames(cookie));
   setCredential("baidu", cookie);
   const check = await checkCredential("baidu");
   return {
