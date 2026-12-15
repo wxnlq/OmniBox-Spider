@@ -1496,7 +1496,7 @@ async function getDriveFileList(shareURL, fid) {
 // 本地代理线路：百度 dlink 需要特定 UA/Referer/Cookie 且常 302 到
 // PCS，播放器直连常一直加载。play 取到直链后注册到内存，返回
 // http://127.0.0.1:<实际端口>/pan/proxy/<随机id>，由本服务带齐
-// headers 流式转发（转发 Range、跟随跳转）。id 随机不可猜、
+// headers 多连接分片并行转发（见下）。id 随机不可猜、
 // 6 小时过期，只允许已注册 id，不是任意 URL 开放代理。
 // 环境变量 PAN_PROXY=0 时回退直连（返回原 dlink+header 排障对比）。
 // ---------------------------------------------------------------------------
@@ -1532,7 +1532,7 @@ function panProxyHost(url) {
 // 流式请求上游：跟随 301/302/307/308（每跳保留 headers），
 // 成功拿到最终响应后回调 onResponse(res)；失败回调 onError(err)。
 // 返回可 abort 的句柄 {abort()}，客户端断开时中止上游。
-function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError) {
+function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError, opts) {
   let target;
   try {
     target = new URL(url);
@@ -1558,7 +1558,7 @@ function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError
       } catch (e) {
         return fail(e);
       }
-      req = streamUpstream(next, method, headers, redirectsLeft - 1, onResponse, onError).req;
+      req = streamUpstream(next, method, headers, redirectsLeft - 1, onResponse, onError, opts).req;
       return;
     }
     onResponse(res, target);
@@ -1600,13 +1600,17 @@ function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError
       headers: proxyHeaders,
     }, http);
   } else {
-    send({
+    const directOptions = {
       host: target.hostname,
       port: Number(target.port || (isHttps ? 443 : 80)),
       path: reqPath,
       method: method,
       headers: headers,
-    }, isHttps ? https : http);
+    };
+    if (opts && opts.agents) {
+      directOptions.agent = isHttps ? opts.agents.https : opts.agents.http;
+    }
+    send(directOptions, isHttps ? https : http);
   }
   return {
     get req() { return req; },
@@ -1617,18 +1621,200 @@ function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError
   };
 }
 
-// GET/HEAD /pan/proxy/<id>：流式转发已注册直链，不整文件缓冲。
-function handlePanProxy(req, res, url, helpers) {
-  const m = url.pathname.match(/^\/pan\/proxy\/([A-Za-z0-9_-]+)$/);
-  if (!m) return false;
-  const entry = panProxyRegistry[m[1]];
-  if (!entry || entry.expiresAt <= Date.now()) {
-    if (entry) delete panProxyRegistry[m[1]];
-    helpers.sendJson(res, 404, { error: "proxy id 不存在或已过期，请重新打开详情页播放" });
-    return true;
+// ---------------------------------------------------------------------------
+// 多连接分片并行代理：百度/UC/夸克对单连接限速明显，单连接 pipe
+// 起播要等几分钟。做法（原创实现）：先用小 Range 探测上游总长度
+// 与 Range 支持，再把播放器请求的范围切成 chunk（百度 1MB、
+// UC 512KB、夸克 256KB），默认 16 连接并行拉取，边下边按序回给
+// 播放器；已拉未发字节有内存窗口上限（约 64MB），不整文件缓冲、
+// 不落盘（与原包落盘缓存不同，拖动进度重新拉取对应范围）。
+// 环境变量：PAN_PROXY_THREADS（并发连接数，默认 16，设 1 退化
+// 单连接排障）、PAN_PROXY_CHUNK_KB（分片大小 KB，覆盖各家默认）。
+// 上游不支持 Range 时回退单连接 pipe；PAN_PROXY=0 时不走代理
+// （见 getDriveVideoPlayInfo 的直连回退）。
+// ---------------------------------------------------------------------------
+
+const PAN_PROXY_DEFAULT_CHUNK_KB = { baidu: 1024, uc: 512, quark: 256 };
+const PAN_PROXY_WINDOW_BYTES = 64 * 1024 * 1024;
+const PAN_PROXY_CHUNK_ATTEMPTS = 5;
+
+function panProxyThreads() {
+  const n = parseInt(process.env.PAN_PROXY_THREADS || "16", 10);
+  if (!isFinite(n) || n < 1) return 16;
+  return Math.min(n, 64);
+}
+
+function panProxyChunkBytes(type) {
+  let kb = parseInt(process.env.PAN_PROXY_CHUNK_KB || "", 10);
+  if (!isFinite(kb) || kb < 1) kb = PAN_PROXY_DEFAULT_CHUNK_KB[type] || 512;
+  kb = Math.max(16, Math.min(kb, 16 * 1024));
+  return kb * 1024;
+}
+
+// 解析播放器 Range 头。返回 null（无 Range）、{start,end}（end 可为
+// null 表示到文件尾）、{suffix}（最后 N 字节），多段/非法返回
+// {invalid:true} 走单连接兜底。
+function parsePlayerRange(header) {
+  if (!header) return null;
+  const m = String(header).trim().match(/^bytes=(\d*)-(\d*)$/);
+  if (!m || (m[1] === "" && m[2] === "")) return { invalid: true };
+  if (m[1] === "") return { suffix: parseInt(m[2], 10) };
+  return {
+    start: parseInt(m[1], 10),
+    end: m[2] === "" ? null : parseInt(m[2], 10),
+  };
+}
+
+function parseContentRange(value) {
+  const m = String(value || "").match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
+  if (!m) return null;
+  return {
+    start: parseInt(m[1], 10),
+    end: parseInt(m[2], 10),
+    total: m[3] === "*" ? null : parseInt(m[3], 10),
+  };
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// 拉取上游一个字节范围并收齐 Buffer。ctx.handles 登记可 abort 句柄，
+// 客户端断开时统一取消。返回 {status, headers, body, host, finalUrl,
+// overflow}；overflow 表示上游忽略 Range 返回了超预期的大响应
+// （已提前中止），调用方据此回退单连接。
+function fetchUpstreamRange(entry, start, end, ctx, useFinalUrl) {
+  return new Promise((resolve, reject) => {
+    const expected = end - start + 1;
+    const headers = Object.assign({}, entry.headers, {
+      Range: "bytes=" + start + "-" + end,
+      "Accept-Encoding": "identity",
+    });
+    const url = useFinalUrl && entry._finalUrl ? entry._finalUrl : entry.url;
+    let settled = false;
+    let upstreamRes = null;
+    let idleTimer = null;
+    function armIdle() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        fail(new Error("上游分片拉取超时（30 秒无数据）"));
+      }, 30000);
+    }
+    function cleanup() {
+      if (idleTimer) clearTimeout(idleTimer);
+      ctx.handles.delete(handle);
+    }
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (upstreamRes) upstreamRes.destroy();
+      if (handle.upstream) handle.upstream.abort();
+      reject(err);
+    }
+    const handle = {
+      upstream: null,
+      abort: function () {
+        const err = new Error("proxy cancelled");
+        err.cancelled = true;
+        fail(err);
+      },
+    };
+    ctx.handles.add(handle);
+    armIdle();
+    handle.upstream = streamUpstream(url, "GET", headers, 5, (upRes, target) => {
+      upstreamRes = upRes;
+      const status = upRes.statusCode || 502;
+      const chunks = [];
+      let received = 0;
+      upRes.on("data", (chunk) => {
+        armIdle();
+        received += chunk.length;
+        if (received > expected + 64 * 1024) {
+          // 上游忽略 Range 返回整文件：提前中止，避免把大文件收进内存
+          if (settled) return;
+          settled = true;
+          cleanup();
+          upRes.destroy();
+          resolve({
+            status: status, headers: upRes.headers, body: Buffer.concat(chunks),
+            host: target.host, finalUrl: target.href, overflow: true,
+          });
+          return;
+        }
+        chunks.push(chunk);
+      });
+      upRes.on("end", () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve({
+          status: status, headers: upRes.headers, body: Buffer.concat(chunks),
+          host: target.host, finalUrl: target.href, overflow: false,
+        });
+      });
+      upRes.on("error", fail);
+    }, fail, ctx.agents ? { agents: ctx.agents } : null);
+    if (ctx.cancelled) handle.abort();
+  });
+}
+
+// 单片拉取（带重试）：校验 206 与长度；403/404/410 视为直链失效
+// 直接抛 fatal，不重试（但若用了缓存的跳转后地址，先清掉它用
+// 原始直链重试一次，跳转地址可能先过期）。
+async function fetchChunkWithRetry(entry, start, end, ctx) {
+  const expected = end - start + 1;
+  let lastErr = null;
+  for (let attempt = 1; attempt <= PAN_PROXY_CHUNK_ATTEMPTS; attempt++) {
+    if (ctx.cancelled) {
+      const err = new Error("proxy cancelled");
+      err.cancelled = true;
+      throw err;
+    }
+    try {
+      const resp = await fetchUpstreamRange(entry, start, end, ctx, true);
+      if (resp.status === 403 || resp.status === 404 || resp.status === 410) {
+        if (entry._finalUrl && attempt < PAN_PROXY_CHUNK_ATTEMPTS) {
+          entry._finalUrl = "";
+          lastErr = new Error("上游 HTTP " + resp.status + "（清跳转缓存重试）");
+        } else {
+          const err = new Error("上游 HTTP " + resp.status);
+          err.fatal = true;
+          err.status = resp.status;
+          throw err;
+        }
+      } else if (resp.overflow) {
+        const err = new Error("上游忽略 Range");
+        err.noRange = true;
+        throw err;
+      } else if (resp.status !== 206 && !(resp.status === 200 && resp.body.length === expected)) {
+        lastErr = new Error("上游 HTTP " + resp.status);
+      } else if (resp.body.length !== expected) {
+        lastErr = new Error("分片长度不完整 " + resp.body.length + "/" + expected);
+      } else {
+        const cr = parseContentRange(resp.headers["content-range"]);
+        if (resp.status === 206 && cr && cr.start !== start) {
+          lastErr = new Error("分片 Content-Range 起点不符");
+        } else {
+          if (resp.finalUrl) entry._finalUrl = resp.finalUrl;
+          return resp.body;
+        }
+      }
+    } catch (e) {
+      if (e.cancelled || e.fatal || e.noRange) throw e;
+      lastErr = e;
+    }
+    if (attempt < PAN_PROXY_CHUNK_ATTEMPTS) {
+      await sleepMs(Math.min(300 * Math.pow(2, attempt - 1), 5000));
+    }
   }
+  throw lastErr || new Error("分片拉取失败");
+}
+
+// 单连接流式转发（原实现）：不支持 Range / PAN_PROXY_THREADS=1 /
+// 多段 Range 等场景的兜底。
+function handlePanProxySingle(req, res, entry, helpers, reason) {
   const headers = Object.assign({}, entry.headers);
-  // 转发播放器的 Range（拖动/分段加载），其余以注册时 headers 为准
   if (req.headers.range) headers.Range = req.headers.range;
   if (req.headers["if-range"]) headers["If-Range"] = req.headers["if-range"];
   headers["Accept-Encoding"] = "identity";
@@ -1640,7 +1826,8 @@ function handlePanProxy(req, res, url, helpers) {
   });
   upstream = streamUpstream(entry.url, method, headers, 5, (upRes, target) => {
     const status = upRes.statusCode || 502;
-    console.log("[pan] proxy type=" + (entry.type || "?") + " host=" + target.host +
+    console.log("[pan] proxy 单连接" + (reason ? "（" + reason + "）" : "") +
+      " type=" + (entry.type || "?") + " host=" + target.host +
       " status=" + status + " range=" + (req.headers.range || "-"));
     const outHeaders = {};
     for (const name of ["content-type", "content-length", "content-range",
@@ -1667,6 +1854,280 @@ function handlePanProxy(req, res, url, helpers) {
       res.destroy();
     }
     finished = true;
+  });
+  return true;
+}
+
+// GET/HEAD /pan/proxy/<id>：多连接分片并行代理（默认），
+// 不支持 Range 时回退单连接。
+function handlePanProxy(req, res, url, helpers) {
+  const m = url.pathname.match(/^\/pan\/proxy\/([A-Za-z0-9_-]+)$/);
+  if (!m) return false;
+  const entry = panProxyRegistry[m[1]];
+  if (!entry || entry.expiresAt <= Date.now()) {
+    if (entry) delete panProxyRegistry[m[1]];
+    helpers.sendJson(res, 404, { error: "proxy id 不存在或已过期，请重新打开详情页播放" });
+    return true;
+  }
+  const threads = panProxyThreads();
+  const range = parsePlayerRange(req.headers.range);
+  if (threads <= 1) return handlePanProxySingle(req, res, entry, helpers, "PAN_PROXY_THREADS=1");
+  if (range && range.invalid) return handlePanProxySingle(req, res, entry, helpers, "多段/非法 Range");
+  if (range && range.end != null && range.end < range.start) {
+    return handlePanProxySingle(req, res, entry, helpers, "Range 结束小于开始");
+  }
+
+  const method = req.method === "HEAD" ? "HEAD" : "GET";
+  const chunkBytes = panProxyChunkBytes(entry.type);
+  const startedAt = Date.now();
+  const ctx = {
+    cancelled: false,
+    handles: new Set(),
+    agents: {
+      http: new http.Agent({ keepAlive: true, maxSockets: threads + 2 }),
+      https: new https.Agent({ keepAlive: true, maxSockets: threads + 2 }),
+    },
+  };
+  let finished = false;
+  res.on("close", () => {
+    if (finished) return;
+    ctx.cancelled = true;
+    for (const handle of Array.from(ctx.handles)) handle.abort();
+    ctx.agents.http.destroy();
+    ctx.agents.https.destroy();
+  });
+
+  (async () => {
+    // ---- 探测总长度 / Range 支持（有缓存则跳过，拖动进度更快）----
+    let total = null;
+    let probeBuf = null;
+    let probeHeaders = null;
+    let probeHost = panProxyHost(entry.url);
+    const cacheFresh = entry._total > 0 && entry._probeAt &&
+      Date.now() - entry._probeAt < 30 * 60 * 1000;
+    const knownStart = range && range.suffix == null ? range.start : 0;
+    if (cacheFresh) {
+      total = entry._total;
+      probeHeaders = entry._probeHeaders || {};
+    } else {
+      const probeStart = knownStart;
+      let probeEnd = probeStart + 1023;
+      if (range && range.end != null) probeEnd = Math.min(probeEnd, range.end);
+      const probe = await fetchUpstreamRange(entry, probeStart, probeEnd, ctx, true);
+      probeHost = probe.host;
+      if (probe.status === 200 || probe.overflow) {
+        console.log("[pan] proxy 上游不支持 Range（status=" + probe.status +
+          "），回退单连接 type=" + (entry.type || "?") + " host=" + probeHost);
+        finished = true;
+        ctx.agents.http.destroy();
+        ctx.agents.https.destroy();
+        return handlePanProxySingle(req, res, entry, helpers, "上游不支持 Range");
+      }
+      if (probe.status !== 206) {
+        // 403/404/416 等直接透传上游状态
+        console.warn("[pan] proxy 探测 type=" + (entry.type || "?") + " host=" +
+          probeHost + " status=" + probe.status);
+        finished = true;
+        const outHeaders = { "accept-ranges": "bytes" };
+        if (probe.headers["content-type"]) outHeaders["content-type"] = probe.headers["content-type"];
+        if (probe.headers["content-range"]) outHeaders["content-range"] = probe.headers["content-range"];
+        outHeaders["content-length"] = probe.body.length;
+        res.writeHead(probe.status, outHeaders);
+        res.end(method === "HEAD" ? undefined : probe.body);
+        return;
+      }
+      const cr = parseContentRange(probe.headers["content-range"]);
+      if (!cr || !cr.total) {
+        finished = true;
+        ctx.agents.http.destroy();
+        ctx.agents.https.destroy();
+        return handlePanProxySingle(req, res, entry, helpers, "上游未给总长度");
+      }
+      total = cr.total;
+      probeBuf = probe.body;
+      probeHeaders = probe.headers;
+      entry._total = total;
+      entry._probeAt = Date.now();
+      entry._probeHeaders = {
+        "content-type": probe.headers["content-type"],
+        etag: probe.headers.etag,
+        "last-modified": probe.headers["last-modified"],
+        "cache-control": probe.headers["cache-control"],
+      };
+      if (probe.finalUrl) entry._finalUrl = probe.finalUrl;
+    }
+
+    // ---- 计算本次响应范围 ----
+    let reqStart;
+    let reqEnd;
+    if (!range) {
+      reqStart = 0;
+      reqEnd = total - 1;
+    } else if (range.suffix != null) {
+      reqStart = Math.max(0, total - range.suffix);
+      reqEnd = total - 1;
+    } else {
+      reqStart = range.start;
+      reqEnd = range.end == null ? total - 1 : Math.min(range.end, total - 1);
+    }
+    if (reqStart >= total || reqEnd < reqStart) {
+      finished = true;
+      res.writeHead(416, {
+        "content-range": "bytes */" + total,
+        "accept-ranges": "bytes",
+        "content-length": 0,
+      });
+      res.end();
+      return;
+    }
+    const length = reqEnd - reqStart + 1;
+    const outHeaders = { "accept-ranges": "bytes", "content-length": length };
+    for (const name of ["content-type", "etag", "last-modified", "cache-control"]) {
+      if (probeHeaders && probeHeaders[name]) outHeaders[name] = probeHeaders[name];
+    }
+    if (!outHeaders["content-type"]) outHeaders["content-type"] = "application/octet-stream";
+    if (range) outHeaders["content-range"] = "bytes " + reqStart + "-" + reqEnd + "/" + total;
+    res.writeHead(range ? 206 : 200, outHeaders);
+    if (method === "HEAD") {
+      finished = true;
+      res.end();
+      console.log("[pan] proxy HEAD type=" + (entry.type || "?") + " host=" + probeHost +
+        " total=" + total + " range=" + (req.headers.range || "-"));
+      return;
+    }
+
+    // 探测字节正好是响应开头时先发出去，首字节不等第一片拉满
+    let written = 0;
+    let firstByteAt = 0;
+    function noteFirstByte() {
+      if (!firstByteAt) firstByteAt = Date.now();
+    }
+    async function writeBuf(buf) {
+      if (!buf || buf.length === 0) return;
+      noteFirstByte();
+      written += buf.length;
+      if (!res.write(buf)) {
+        await new Promise((resolve) => {
+          function done() {
+            res.removeListener("drain", done);
+            res.removeListener("close", done);
+            resolve();
+          }
+          res.once("drain", done);
+          res.once("close", done);
+        });
+      }
+    }
+    let dataStart = reqStart;
+    if (probeBuf && probeBuf.length > 0 && knownStart === reqStart) {
+      const head = probeBuf.slice(0, Math.min(probeBuf.length, length));
+      await writeBuf(head);
+      dataStart = reqStart + head.length;
+    }
+
+    // ---- 切片 + 并发池 + 按序回写 ----
+    const chunks = [];
+    // 首片缩小（上限 128KB）：拖动进度时首字节不用等满一整片
+    let firstChunk = true;
+    for (let s = dataStart; s <= reqEnd;) {
+      const size = firstChunk ? Math.min(chunkBytes, 128 * 1024) : chunkBytes;
+      firstChunk = false;
+      const e = Math.min(s + size - 1, reqEnd);
+      chunks.push({ start: s, end: e });
+      s = e + 1;
+    }
+    console.log("[pan] proxy 多连接 type=" + (entry.type || "?") + " host=" + probeHost +
+      " status=" + (range ? 206 : 200) + " range=" + (req.headers.range || "-") +
+      " 线程=" + threads + " 分片=" + chunks.length +
+      " 片大小KB=" + Math.round(chunkBytes / 1024) + " 字节=" + length);
+    if (chunks.length === 0) {
+      finished = true;
+      res.end();
+      return;
+    }
+    const windowChunks = Math.max(threads, Math.floor(PAN_PROXY_WINDOW_BYTES / chunkBytes));
+    let fetchIdx = 0;
+    let writeIdx = 0;
+    let inFlight = 0;
+    let bufferedBytes = 0;
+    const buffered = {};
+    let failure = null;
+    let notify = null;
+    function wake() {
+      if (notify) {
+        const fn = notify;
+        notify = null;
+        fn();
+      }
+    }
+    function pump() {
+      while (!ctx.cancelled && !failure && inFlight < threads &&
+             fetchIdx < chunks.length &&
+             fetchIdx - writeIdx < windowChunks &&
+             bufferedBytes < PAN_PROXY_WINDOW_BYTES) {
+        const idx = fetchIdx++;
+        const chunk = chunks[idx];
+        inFlight++;
+        fetchChunkWithRetry(entry, chunk.start, chunk.end, ctx).then((buf) => {
+          inFlight--;
+          if (ctx.cancelled) { wake(); return; }
+          buffered[idx] = buf;
+          bufferedBytes += buf.length;
+          pump();
+          wake();
+        }).catch((err) => {
+          inFlight--;
+          if (!ctx.cancelled && !failure) failure = err;
+          wake();
+        });
+      }
+    }
+    pump();
+    while (writeIdx < chunks.length) {
+      if (ctx.cancelled) break;
+      if (buffered[writeIdx]) {
+        const buf = buffered[writeIdx];
+        delete buffered[writeIdx];
+        bufferedBytes -= buf.length;
+        writeIdx++;
+        await writeBuf(buf);
+        pump();
+        continue;
+      }
+      if (failure) break;
+      await new Promise((resolve) => { notify = resolve; });
+    }
+    if (ctx.cancelled) {
+      console.log("[pan] proxy 客户端断开，取消拉取 type=" + (entry.type || "?") +
+        " 已写字节=" + written + "/" + length);
+      return;
+    }
+    if (failure) {
+      console.warn("[pan] proxy 分片失败 type=" + (entry.type || "?") + " host=" + probeHost +
+        " 已写字节=" + written + "/" + length + " 错误: " + failure.message);
+      finished = true;
+      for (const handle of Array.from(ctx.handles)) handle.abort();
+      res.destroy();
+      return;
+    }
+    finished = true;
+    res.end();
+    console.log("[pan] proxy 完成 type=" + (entry.type || "?") + " host=" + probeHost +
+      " 字节=" + written + " 首字节耗时ms=" + (firstByteAt ? firstByteAt - startedAt : -1) +
+      " 总耗时ms=" + (Date.now() - startedAt));
+  })().catch((err) => {
+    if (ctx.cancelled || err.cancelled) return;
+    console.warn("[pan] proxy type=" + (entry.type || "?") + " host=" +
+      panProxyHost(entry.url) + " 失败: " + err.message);
+    finished = true;
+    if (!res.headersSent) {
+      helpers.sendJson(res, 502, { error: "网盘代理上游请求失败: " + err.message });
+    } else {
+      res.destroy();
+    }
+  }).then(() => {
+    ctx.agents.http.destroy();
+    ctx.agents.https.destroy();
   });
   return true;
 }
