@@ -1,7 +1,7 @@
 ﻿// @name Echo4K
 // @author 梦
 // @description 影视站：echo4k.net，蓝光原盘/4K资源；支持首页、分类、搜索、详情、网盘/磁力链接提取、刮削、弹幕；Cookie 支持环境变量配置
-// @version 1.1.0
+// @version 1.1.1
 // @downloadURL https://gh-proxy.org/https://github.com/Silent1566/OmniBox-Spider/raw/refs/heads/main/影视/网盘/Echo4K.js
 // @dependencies cheerio
 
