@@ -6,7 +6,12 @@
  * CatVod Node.js 爬虫服务（干净版骨架，原创实现，非从打包文件提取）
  *
  * 协议：
- *   GET  /config 或 /full-config        -> 动态生成站点列表（key 带 nodejs_ 前缀）
+ *   GET  /config 或 /full-config        -> 原包 CatVod 分类型结构
+ *     {video:{sites,danmuSearchUrl},read:{sites},comic:{sites},
+ *      music:{sites},pan:{sites},color:[]}（无顶层 sites/parses/lives；
+ *     站点 key 带 nodejs_ 前缀，api 为相对路径 /spider/<key>/<type>；
+ *     /config 过滤 meta.enable===false 的源，/full-config 包含并带
+ *     enable:false）
  *   POST /spider/:key/:type/:action     -> action ∈ init|home|category|detail|play|search|proxy
  *   也兼容 POST /spider/:key/:action
  * 顶层导出 start/stop；模块一被加载（直接 node 运行或被播放器
@@ -732,7 +737,7 @@ async function play(params) {
 }
 
 module.exports = {
-  meta: { key: "kkb", name: "小穴生", searchable: true, quickSearch: true },
+  meta: { key: "kkb", name: "小穴生", type: 3, searchable: true, quickSearch: true, filterable: true },
   init,
   home,
   category,
@@ -745,7 +750,12 @@ module.exports = {
 
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+  // 带 Content-Length（与 Fastify 默认一致），避免 chunked 传输
+  // 让部分播放器解析响应时失败（responseSerializationFailed）。
+  res.writeHead(code, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body, "utf8"),
+  });
   res.end(body);
 }
 
@@ -769,21 +779,81 @@ function baseUrl(req) {
   return `http://${host}`;
 }
 
-function buildConfig(req) {
-  const base = baseUrl(req);
+// color 透传播放器配置（index.config.js 的 default.color）。
+// 打包后 index.js 与 index.config.js 同目录；本地源码版
+// src/server.js 与 src/index.config.js 同目录，所以相对
+// require("./index.config.js") 两种形态都能找到。找不到或
+// 格式不对时回退空数组，不影响 /config 本身。
+let cachedColor = null;
+function configColor() {
+  if (cachedColor) return cachedColor;
+  try {
+    const cfg = require("./index.config.js");
+    const def = (cfg && (cfg.default || cfg)) || {};
+    cachedColor = Array.isArray(def.color) ? def.color : [];
+  } catch (e) {
+    cachedColor = [];
+  }
+  return cachedColor;
+}
+
+// searchable/quickSearch/filterable：数字 0/1，默认 1，meta 可覆盖
+// （meta 里写 true/false 或 1/0 都认）。
+function flag01(value) {
+  return value === false || value === 0 || value === "0" ? 0 : 1;
+}
+
+// 原包 CatVod /config 结构：顶层只有 video/read/comic/music/pan/color，
+// 按站点 type 分桶（<10 video、<20 read、<30 comic、<40 music、
+// <50 pan、>=50 丢弃）。站点 api 是相对路径（不带 host 前缀），
+// 播放器用服务地址拼。includeDisabled 为 true 时（/full-config）
+// 包含 meta.enable===false 的源并在元素上带 enable:false；
+// /config 则把禁用源过滤掉。
+function buildConfig(req, includeDisabled) {
+  const buckets = { video: [], read: [], comic: [], music: [], pan: [] };
+  for (const site of sites.values()) {
+    const meta = site.meta || {};
+    const disabled = meta.enable === false;
+    if (disabled && !includeDisabled) continue;
+    const type = Number(meta.type == null ? 3 : meta.type);
+    let bucket = null;
+    if (type < 10) bucket = buckets.video;
+    else if (type < 20) bucket = buckets.read;
+    else if (type < 30) bucket = buckets.comic;
+    else if (type < 40) bucket = buckets.music;
+    else if (type < 50) bucket = buckets.pan;
+    if (!bucket) continue; // type >= 50 的源原包直接丢弃
+    const item = {
+      key: "nodejs_" + meta.key,
+      name: meta.name || meta.key,
+      type: type,
+      api: "/spider/" + meta.key + "/" + type,
+      searchable: flag01(meta.searchable),
+      quickSearch: flag01(meta.quickSearch),
+      filterable: flag01(meta.filterable),
+    };
+    // meta 里的这些字段原样透传（没写就不带）
+    for (const field of ["changeable", "style", "indexs", "ext"]) {
+      if (meta[field] !== undefined) item[field] = meta[field];
+    }
+    if (disabled) item.enable = false;
+    bucket.push(item);
+  }
+  // danmuSearchUrl 是绝对地址：x-forwarded-proto（缺省 http）+
+  // host（缺省 127.0.0.1:实际监听端口）+ /danmusearch
+  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0].trim() || "http";
+  let host = req.headers.host;
+  if (!host) {
+    const addr = server && typeof server.address === "function" ? server.address() : null;
+    host = "127.0.0.1:" + ((addr && addr.port) || process.env.PORT || 9988);
+  }
   return {
-    sites: [...sites.values()].map((s) => ({
-      key: `nodejs_${s.meta.key}`,
-      name: s.meta.name || s.meta.key,
-      type: 3,
-      api: `${base}/spider/${s.meta.key}/3`,
-      searchable: s.meta.searchable === false ? 0 : 1,
-      quickSearch: s.meta.quickSearch === false ? 0 : 1,
-      filterable: s.meta.filterable ? 1 : 0,
-      changeable: 0,
-    })),
-    parses: [],
-    lives: [],
+    video: { sites: buckets.video, danmuSearchUrl: proto + "://" + host + "/danmusearch" },
+    read: { sites: buckets.read },
+    comic: { sites: buckets.comic },
+    music: { sites: buckets.music },
+    pan: { sites: buckets.pan },
+    color: configColor(),
   };
 }
 
@@ -794,8 +864,11 @@ async function handle(req, res) {
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
     return sendJson(res, 200, { ok: true, sites: [...sites.keys()] });
   }
-  if (req.method === "GET" && (url.pathname === "/config" || url.pathname === "/full-config")) {
-    return sendJson(res, 200, buildConfig(req));
+  if (req.method === "GET" && url.pathname === "/config") {
+    return sendJson(res, 200, buildConfig(req, false));
+  }
+  if (req.method === "GET" && url.pathname === "/full-config") {
+    return sendJson(res, 200, buildConfig(req, true));
   }
 
   // POST /spider/:key/:type/:action  或  /spider/:key/:action
