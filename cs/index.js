@@ -10,16 +10,20 @@
  *   POST /spider/:key/:type/:action     -> action ∈ init|home|category|detail|play|search|proxy
  *   也兼容 POST /spider/:key/:action
  * 顶层导出 start/stop；模块一被加载（直接 node 运行或被播放器
- * require）就自动启动监听（默认 9988 或环境变量 PORT，设置
- * CATVOD_DISABLE_AUTOSTART 可禁用自动启动）。这样宿主就算不调
+ * require）就自动启动监听（默认 9988 或环境变量 PORT，
+ * CATVOD_DISABLE_AUTOSTART=1 时禁用自动启动）。这样宿主就算不调
  * start()，服务也已就绪，不会 startupTimeout。只用 Node 内置
  * 模块（Node >= 14，不用全局 fetch，兼容播放器内嵌的旧版 Node）。
  * start 可选传参：start() 默认端口、start(端口数字)、
  * start({port, host})、start(callback)、start(端口, callback)；
  * 已在监听时直接返回现有 server，不重复 listen。返回
- * Promise<http.Server>，监听成功打印就绪行（含实际端口）；
- * 端口被占用时自动换随机端口重试一次。stop() 关闭服务，
- * 关闭后可再次 start()。
+ * Promise<http.Server>。监听成功后除本服务就绪行外，还会单独
+ * 打印与原包一致的 CatVodSpiderios listening on http://host:port，
+ * 供只解析 stdout 判定就绪/取端口的宿主使用；端口被占用时
+ * 自动换随机端口重试一次，就绪行打印实际端口。宿主若注入
+ * globalThis.catServerFactory(handler)，创建 HTTP server 时会
+ * 优先用它（失败回退内置 http.createServer），且仍自动启动。
+ * stop() 关闭服务，关闭后可再次 start()。
  *
  * 本文件是可维护源码。仓库根目录的 index.js 由 build.js 从本文件 +
  * src/sites/*.js 打包生成（供播放器加载），不要直接改根目录 index.js。
@@ -830,6 +834,24 @@ async function handle(req, res) {
 // 自动换随机端口重试一次并打印实际端口，不直接崩。
 let startPromise = null;
 
+// 宿主可选注入 globalThis.catServerFactory(handler) 接管底层
+// HTTP server 创建（原包契约）。注入存在时优先用它；返回对象
+// 无 listen 方法或调用抛错时回退内置 http.createServer。
+// 无论是否注入，模块加载后都保持自动启动 + listen。
+function createHttpServer(handler) {
+  const factory = typeof globalThis !== "undefined" ? globalThis.catServerFactory : null;
+  if (typeof factory === "function") {
+    try {
+      const srv = factory(handler);
+      if (srv && typeof srv.listen === "function") return srv;
+      console.warn("[catvod] catServerFactory 返回值缺少 listen 方法，回退 http.createServer");
+    } catch (err) {
+      console.warn("[catvod] catServerFactory 创建 server 失败，回退 http.createServer:", err && err.message);
+    }
+  }
+  return http.createServer(handler);
+}
+
 function start(options, callback) {
   if (typeof options === "function") {
     callback = options;
@@ -858,7 +880,7 @@ function start(options, callback) {
   }
   if (!isFinite(port) || port < 0) port = 9988;
 
-  server = http.createServer((req, res) => {
+  server = createHttpServer((req, res) => {
     handle(req, res).catch((err) => sendJson(res, 500, { error: String(err) }));
   });
 
@@ -887,6 +909,9 @@ function start(options, callback) {
       const addr = server.address();
       const shownHost = !addr || addr.address === "::" ? "127.0.0.1" : addr.address;
       console.log("[catvod] 服务已就绪，监听 http://" + shownHost + ":" + (addr && addr.port) + "，/config 可用");
+      // 与原包完全一致的就绪行（单独一行）：宿主可能靠解析
+      // stdout 这一行判定就绪并取实际 host:port，不要改格式。
+      console.log("CatVodSpiderios listening on http://" + shownHost + ":" + (addr && addr.port));
       resolve(server);
     };
     server.once("error", onError);
@@ -917,8 +942,9 @@ module.exports = { start, stop };
 // 服务永远不监听，宿主会 startupTimeout。所以这里不设 require.main
 // 门槛，只要没禁用自动启动就立刻监听；宿主随后调 start() 会命中
 // 上面的防重复守卫，直接返回已就绪的 server。
-if (!process.env.CATVOD_DISABLE_AUTOSTART) {
+if (process.env.CATVOD_DISABLE_AUTOSTART !== "1") {
   start().catch((err) => {
-    console.error("[catvod] 自动启动失败:", err && err.message);
+    // 与原包一致的失败日志前缀；但不 process.exit，避免宿主进程被带退出
+    console.error("Failed to start CatVodSpiderios: " + ((err && err.message) || err));
   });
 }
