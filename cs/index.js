@@ -1231,6 +1231,391 @@ async function handleWebsite(req, res, url, helpers) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 本地二维码生成（纯 JS，无依赖，Node >= 14）
+// 播放器内「网盘配置」站点把扫码登录二维码放在 vod_pic 里，图片由
+// 本机路由 GET /pan/qr.svg?data=<urlencoded> 现场生成。登录二维码
+// 内容等同登录令牌，绝不能发给第三方二维码 API，所以必须本地编码；
+// 内容只经本机回环（127.0.0.1）传输，不出设备。
+// 实现范围：byte 模式、纠错等级 M、版本 1-10 自动适配
+// （M 级 byte 容量上限 213 字节，足够夸克/UC 扫码 URL）。
+// ---------------------------------------------------------------------------
+
+// 版本表（纠错 M）：[总码字, 每块纠错码字, [[块数, 每块数据码字], ...]]
+const QR_M_TABLE = {
+  1: [26, 10, [[1, 16]]],
+  2: [44, 16, [[1, 28]]],
+  3: [70, 26, [[1, 44]]],
+  4: [100, 18, [[2, 32]]],
+  5: [134, 24, [[2, 43]]],
+  6: [172, 16, [[4, 27]]],
+  7: [196, 18, [[4, 31]]],
+  8: [242, 22, [[2, 38], [2, 39]]],
+  9: [292, 22, [[3, 36], [2, 37]]],
+  10: [346, 26, [[4, 43], [1, 44]]],
+};
+const QR_ALIGNMENT = {
+  1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30],
+  6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46],
+  10: [6, 28, 50],
+};
+const QR_REMAINDER_BITS = { 1: 0, 2: 7, 3: 7, 4: 7, 5: 7, 6: 7, 7: 0, 8: 0, 9: 0, 10: 0 };
+
+// GF(256) 指数/对数表（本原多项式 0x11D）
+const QR_GF_EXP = new Array(512);
+const QR_GF_LOG = new Array(256);
+(function initGf() {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    QR_GF_EXP[i] = x;
+    QR_GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+})();
+
+function qrGfMul(a, b) {
+  return a === 0 || b === 0 ? 0 : QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+}
+
+// Reed-Solomon 纠错码字
+function qrRsRemainder(data, ecLen) {
+  // 生成多项式 prod (x - alpha^i), i=0..ecLen-1
+  let gen = [1];
+  for (let i = 0; i < ecLen; i++) {
+    const next = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++) {
+      next[j] ^= qrGfMul(gen[j], QR_GF_EXP[i]);
+      next[j + 1] ^= gen[j];
+    }
+    gen = next;
+  }
+  // gen 为升幂系数（gen[ecLen]=1）；长除法取余
+  const rem = new Array(ecLen).fill(0);
+  for (const b of data) {
+    const factor = b ^ rem.shift();
+    rem.push(0);
+    if (factor !== 0) {
+      for (let i = 0; i < ecLen; i++) {
+        rem[i] ^= qrGfMul(gen[ecLen - 1 - i], factor);
+      }
+    }
+  }
+  return rem;
+}
+
+function qrDataCapacityBytes(version) {
+  const groups = QR_M_TABLE[version][2];
+  let dataCw = 0;
+  for (const g of groups) dataCw += g[0] * g[1];
+  const lenBits = version < 10 ? 8 : 16;
+  return Math.floor((dataCw * 8 - 4 - lenBits) / 8);
+}
+
+// 文本 -> 交织后的码字数组（数据+纠错），返回 {version, codewords}
+function qrEncodeCodewords(text) {
+  const bytes = Buffer.from(String(text), "utf8");
+  let version = 0;
+  for (let v = 1; v <= 10; v++) {
+    if (bytes.length <= qrDataCapacityBytes(v)) { version = v; break; }
+  }
+  if (!version) throw new Error("二维码内容过长（" + bytes.length + " 字节，上限 213）");
+  const table = QR_M_TABLE[version];
+  const ecLen = table[1];
+  const groups = table[2];
+  let dataCwTotal = 0;
+  for (const g of groups) dataCwTotal += g[0] * g[1];
+
+  // 位流：模式 0100 + 长度 + 数据 + 终止符 + 填充
+  const bits = [];
+  function pushBits(value, length) {
+    for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+  }
+  pushBits(0x4, 4);
+  pushBits(bytes.length, version < 10 ? 8 : 16);
+  for (const b of bytes) pushBits(b, 8);
+  const capacityBits = dataCwTotal * 8;
+  pushBits(0, Math.min(4, capacityBits - bits.length));
+  while (bits.length % 8 !== 0) bits.push(0);
+  const dataBytes = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let byte = 0;
+    for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+    dataBytes.push(byte);
+  }
+  for (let pad = 0xec; dataBytes.length < dataCwTotal; pad ^= 0xec ^ 0x11) {
+    dataBytes.push(pad);
+  }
+
+  // 分块 + 纠错 + 交织
+  const blocks = [];
+  let offset = 0;
+  for (const g of groups) {
+    for (let i = 0; i < g[0]; i++) {
+      const blockData = dataBytes.slice(offset, offset + g[1]);
+      offset += g[1];
+      blocks.push({ data: blockData, ec: qrRsRemainder(blockData, ecLen) });
+    }
+  }
+  const codewords = [];
+  const maxDataLen = Math.max.apply(null, blocks.map((b) => b.data.length));
+  for (let i = 0; i < maxDataLen; i++) {
+    for (const block of blocks) {
+      if (i < block.data.length) codewords.push(block.data[i]);
+    }
+  }
+  for (let i = 0; i < ecLen; i++) {
+    for (const block of blocks) codewords.push(block.ec[i]);
+  }
+  return { version: version, codewords: codewords };
+}
+
+function qrGetBit(value, i) {
+  return ((value >>> i) & 1) !== 0;
+}
+
+// 构建模块矩阵（含掩码选择），返回 {size, modules: boolean[][]}（true=黑）
+function qrBuildMatrix(text) {
+  const encoded = qrEncodeCodewords(text);
+  const version = encoded.version;
+  const size = 17 + version * 4;
+  const modules = [];
+  const isFunction = [];
+  for (let y = 0; y < size; y++) {
+    modules.push(new Array(size).fill(false));
+    isFunction.push(new Array(size).fill(false));
+  }
+  function setFunction(x, y, dark) {
+    if (x < 0 || x >= size || y < 0 || y >= size) return;
+    modules[y][x] = !!dark;
+    isFunction[y][x] = true;
+  }
+  // 时序图案
+  for (let i = 0; i < size; i++) {
+    setFunction(6, i, i % 2 === 0);
+    setFunction(i, 6, i % 2 === 0);
+  }
+  // 定位图案（含分隔区）
+  function drawFinder(cx, cy) {
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        setFunction(cx + dx, cy + dy, dist !== 2 && dist !== 4);
+      }
+    }
+  }
+  drawFinder(3, 3);
+  drawFinder(size - 4, 3);
+  drawFinder(3, size - 4);
+  // 对齐图案
+  const centers = QR_ALIGNMENT[version];
+  for (let i = 0; i < centers.length; i++) {
+    for (let j = 0; j < centers.length; j++) {
+      const skip = (i === 0 && j === 0) ||
+        (i === 0 && j === centers.length - 1) ||
+        (i === centers.length - 1 && j === 0);
+      if (skip) continue;
+      const cx = centers[j];
+      const cy = centers[i];
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          setFunction(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        }
+      }
+    }
+  }
+  // 预留格式信息区（先置白，选定掩码后填）与暗模块
+  for (let i = 0; i <= 8; i++) {
+    if (i !== 6) { setFunction(8, i, false); setFunction(i, 8, false); }
+  }
+  for (let i = 0; i < 8; i++) setFunction(size - 1 - i, 8, false);
+  for (let i = 0; i < 8; i++) setFunction(8, size - 1 - i, false);
+  setFunction(8, size - 8, true);
+  // 版本信息（版本 >= 7）
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1f25);
+    const bits = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const bit = qrGetBit(bits, i);
+      setFunction(size - 11 + (i % 3), Math.floor(i / 3), bit);
+      setFunction(Math.floor(i / 3), size - 11 + (i % 3), bit);
+    }
+  }
+  // 数据位放置（右下角之字形，跳过第 6 列）
+  const dataBits = [];
+  for (const cw of encoded.codewords) {
+    for (let i = 7; i >= 0; i--) dataBits.push((cw >>> i) & 1);
+  }
+  for (let i = 0; i < QR_REMAINDER_BITS[version]; i++) dataBits.push(0);
+  let bitIndex = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? size - 1 - vert : vert;
+        if (!isFunction[y][x] && bitIndex < dataBits.length) {
+          modules[y][x] = dataBits[bitIndex++] === 1;
+        }
+      }
+    }
+  }
+
+  function applyMask(mask, grid) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (isFunction[y][x]) continue;
+        let invert = false;
+        switch (mask) {
+          case 0: invert = (x + y) % 2 === 0; break;
+          case 1: invert = y % 2 === 0; break;
+          case 2: invert = x % 3 === 0; break;
+          case 3: invert = (x + y) % 3 === 0; break;
+          case 4: invert = (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0; break;
+          case 5: invert = ((x * y) % 2 + (x * y) % 3) === 0; break;
+          case 6: invert = (((x * y) % 2 + (x * y) % 3) % 2) === 0; break;
+          case 7: invert = (((x + y) % 2 + (x * y) % 3) % 2) === 0; break;
+        }
+        if (invert) grid[y][x] = !grid[y][x];
+      }
+    }
+  }
+  function drawFormat(mask, grid) {
+    // 纠错等级 M 指示位 00；BCH(15,5) 生成多项式 0x537，掩码 0x5412
+    const data = mask; // (0b00 << 3) | mask
+    let rem = data;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
+    const bits = ((data << 10) | rem) ^ 0x5412;
+    function set(x, y, i) { grid[y][x] = qrGetBit(bits, i); }
+    for (let i = 0; i <= 5; i++) set(8, i, i);
+    set(8, 7, 6);
+    set(8, 8, 7);
+    set(7, 8, 8);
+    for (let i = 9; i < 15; i++) set(14 - i, 8, i);
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, i);
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, i);
+    grid[size - 8][8] = true; // 暗模块
+  }
+  function penalty(grid) {
+    let score = 0;
+    // 规则1：行/列连续同色 >= 5
+    function runPenalty(line) {
+      let s = 0;
+      let runColor = line[0];
+      let runLen = 1;
+      for (let i = 1; i < line.length; i++) {
+        if (line[i] === runColor) runLen++;
+        else {
+          if (runLen >= 5) s += 3 + (runLen - 5);
+          runColor = line[i];
+          runLen = 1;
+        }
+      }
+      if (runLen >= 5) s += 3 + (runLen - 5);
+      return s;
+    }
+    for (let y = 0; y < size; y++) score += runPenalty(grid[y]);
+    for (let x = 0; x < size; x++) {
+      const col = [];
+      for (let y = 0; y < size; y++) col.push(grid[y][x]);
+      score += runPenalty(col);
+    }
+    // 规则2：2x2 同色块
+    for (let y = 0; y < size - 1; y++) {
+      for (let x = 0; x < size - 1; x++) {
+        const c = grid[y][x];
+        if (c === grid[y][x + 1] && c === grid[y + 1][x] && c === grid[y + 1][x + 1]) score += 3;
+      }
+    }
+    // 规则3：类定位图案 1011101 且一侧有 4 个白
+    const patA = "10111010000";
+    const patB = "00001011101";
+    function patternPenalty(line) {
+      const s = line.map((v) => (v ? "1" : "0")).join("");
+      let count = 0;
+      for (let i = 0; i + 11 <= s.length; i++) {
+        const sub = s.slice(i, i + 11);
+        if (sub === patA || sub === patB) count++;
+      }
+      return count * 40;
+    }
+    for (let y = 0; y < size; y++) score += patternPenalty(grid[y]);
+    for (let x = 0; x < size; x++) {
+      const col = [];
+      for (let y = 0; y < size; y++) col.push(grid[y][x]);
+      score += patternPenalty(col);
+    }
+    // 规则4：黑模块占比偏离 50%
+    let dark = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (grid[y][x]) dark++;
+    const total = size * size;
+    const k = Math.max(0, Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1);
+    score += k * 10;
+    return score;
+  }
+
+  let best = null;
+  let bestScore = Infinity;
+  for (let mask = 0; mask < 8; mask++) {
+    const grid = modules.map((row) => row.slice());
+    applyMask(mask, grid);
+    drawFormat(mask, grid);
+    const score = penalty(grid);
+    if (score < bestScore) {
+      bestScore = score;
+      best = grid;
+    }
+  }
+  return { version: version, size: size, modules: best };
+}
+
+// 二维码 SVG（4 模块静区，白底黑码，按行合并连续黑模块减小体积）
+function qrSvg(text) {
+  const qr = qrBuildMatrix(text);
+  const quiet = 4;
+  const dim = qr.size + quiet * 2;
+  let pathData = "";
+  for (let y = 0; y < qr.size; y++) {
+    let x = 0;
+    while (x < qr.size) {
+      if (!qr.modules[y][x]) { x++; continue; }
+      let run = 1;
+      while (x + run < qr.size && qr.modules[y][x + run]) run++;
+      pathData += "M" + (x + quiet) + " " + (y + quiet) + "h" + run + "v1h-" + run + "z";
+      x += run;
+    }
+  }
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + dim + " " + dim +
+    "\" width=\"440\" height=\"440\" shape-rendering=\"crispEdges\">" +
+    "<rect width=\"" + dim + "\" height=\"" + dim + "\" fill=\"#ffffff\"/>" +
+    "<path d=\"" + pathData + "\" fill=\"#000000\"/></svg>";
+}
+
+// GET /pan/qr.svg?data=<urlencoded>：本机生成二维码图片。
+// data 是扫码登录内容（等同令牌），响应禁缓存；只应本机回环访问。
+function handleQr(req, res, url, helpers) {
+  const data = url.searchParams.get("data") || "";
+  if (!data || data.length > 512) {
+    helpers.sendJson(res, 400, { error: "data 参数缺失或过长" });
+    return true;
+  }
+  try {
+    const body = qrSvg(data);
+    res.writeHead(200, {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Content-Length": Buffer.byteLength(body, "utf8"),
+      "Cache-Control": "no-store",
+    });
+    res.end(body);
+  } catch (err) {
+    helpers.sendJson(res, 400, { error: String((err && err.message) || err) });
+  }
+  return true;
+}
+
 module.exports = {
   detectDriveType: detectDriveType,
   getDriveInfoByShareURL: getDriveInfoByShareURL,
@@ -1244,6 +1629,8 @@ module.exports = {
   startLogin: startLogin,
   pollLogin: pollLogin,
   handleWebsite: handleWebsite,
+  qrSvg: qrSvg,
+  handleQr: handleQr,
   httpRequest: httpRequest,
   SUPPORTED: SUPPORTED,
   DRIVE_NAMES: DRIVE_NAMES,
@@ -2520,6 +2907,274 @@ module.exports = {
   return module.exports;
 })());
 
+// ==================== 站点：panconfig.js ====================
+registerSite((() => {
+  const module = { exports: {} };
+  const exports = module.exports;
+/**
+ * 网盘配置（播放器内站点，key=baseset）：不依赖 /website 网页，
+ * 在 MiraPlay 里直接扫码登录夸克 / UC / 百度。
+ *
+ * 为什么需要它：iOS 上切到 Safari 打开 /website 时播放器会被
+ * 系统挂起、服务停掉，配置页打不开。做成站点后全程在播放器内：
+ *   home   三个网盘及登录状态
+ *   detail 未登录时 vod_pic 就是扫码二维码（本机 /pan/qr.svg
+ *          现场生成，百度用官方二维码图），扫完点集确认
+ *   play   「扫码后点我确认」触发一次 poll 并把结果用 msg 返回；
+ *          「刷新二维码」提示重新进入详情；已登录时可重新扫码/清除
+ * 与 /website 共用同一套网盘层（src/pan）与凭据存储，任一处
+ * 登录另一处即生效。手动填 Cookie 仍需 /website 或 index.config.js。
+ * quickSearch 关闭：配置项不该污染播放器聚合搜索结果。
+ */
+
+const TYPES = ["quark", "uc", "baidu"];
+const APP_NAMES = { quark: "夸克网盘 App", uc: "UC 浏览器 App", baidu: "百度网盘 App" };
+
+// 当前扫码任务：type -> {taskId, qrContent, qrImage, createdAt}
+// detail 每次进入都新建任务（旧二维码作废），play 确认时 poll 它。
+const loginState = {};
+// 已登录时点「重新扫码」后置位，下次进 detail 强制显示二维码
+const forceQr = {};
+
+function pan() {
+  const p = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+  if (!p) throw new Error("网盘层未加载（src/pan 缺失）");
+  return p;
+}
+
+function statusText(check) {
+  if (!check.configured) return "未登录";
+  if (check.valid === true) return "已登录";
+  if (check.valid === false) return "已配置但无效";
+  return "已配置（状态未知）";
+}
+
+async function checkAll() {
+  const p = pan();
+  const results = await Promise.all(TYPES.map((type) =>
+    p.checkCredential(type).catch((e) => ({
+      type: type, name: p.DRIVE_NAMES[type], configured: p.hasCredential(type),
+      valid: null, message: "检查失败: " + e.message,
+    }))
+  ));
+  const byType = {};
+  for (const r of results) byType[r.type] = r;
+  return byType;
+}
+
+function listItem(check) {
+  const text = statusText(check);
+  return {
+    vod_id: check.type,
+    vod_name: check.name + "网盘（" + text + "）",
+    vod_pic: "",
+    vod_remarks: text + (check.configured && check.message ? " · " + check.message : ""),
+  };
+}
+
+async function home() {
+  const byType = await checkAll();
+  return {
+    class: [{ type_id: "panconfig", type_name: "网盘配置" }],
+    list: TYPES.map((type) => listItem(byType[type])),
+  };
+}
+
+async function category(params) {
+  const byType = await checkAll();
+  return {
+    page: Number(params.pg || 1),
+    pagecount: 1,
+    limit: 20,
+    total: TYPES.length,
+    list: TYPES.map((type) => listItem(byType[type])),
+  };
+}
+
+// vod_pic 本机二维码地址：端口取 server 实际监听值
+// （globalThis.__catvodPort），拿不到再从请求 baseUrl 解析，
+// 最后才退到环境变量/9988。二维码内容只经 127.0.0.1 回环。
+function qrPicUrl(qrContent, context) {
+  let port = typeof globalThis !== "undefined" ? globalThis.__catvodPort : null;
+  if (!port && context && context.baseUrl) {
+    const m = String(context.baseUrl).match(/:(\d+)\/?$/);
+    if (m) port = Number(m[1]);
+  }
+  if (!port) port = Number(process.env.PORT || 9988);
+  return "http://127.0.0.1:" + port + "/pan/qr.svg?data=" + encodeURIComponent(qrContent);
+}
+
+async function detail(params, context) {
+  const type = String(params.ids || params.id || "").split(",")[0].trim();
+  if (TYPES.indexOf(type) === -1) return { list: [] };
+  const p = pan();
+  const name = p.DRIVE_NAMES[type];
+  const check = await p.checkCredential(type).catch((e) => ({
+    type: type, name: name, configured: p.hasCredential(type),
+    valid: null, message: "检查失败: " + e.message,
+  }));
+  const loggedIn = check.configured && check.valid === true;
+
+  if (loggedIn && !forceQr[type]) {
+    return {
+      list: [{
+        vod_id: type,
+        vod_name: name + "网盘（已登录）",
+        vod_pic: "",
+        vod_remarks: "已登录",
+        vod_content:
+          name + "网盘已登录：" + (check.message || "有效") +
+          "（凭据来源 " + (check.source || "-") + "）。\n" +
+          "虎斑等网盘站点可直接点播" + name + "线路。\n" +
+          "换账号点「重新扫码」，然后返回重新进入本页扫新二维码；" +
+          "退出登录点「清除凭据」。",
+        vod_play_from: "账号管理",
+        vod_play_url:
+          "重新扫码$" + type + "|relogin" +
+          "#清除凭据$" + type + "|clear",
+      }],
+    };
+  }
+
+  // 未登录 / 已配置但无效 / 强制重新扫码：新建扫码任务，封面即二维码
+  let task;
+  try {
+    task = await p.startLogin(type);
+  } catch (e) {
+    return {
+      list: [{
+        vod_id: type,
+        vod_name: name + "网盘（扫码任务创建失败）",
+        vod_pic: "",
+        vod_remarks: statusText(check),
+        vod_content:
+          "创建" + name + "扫码任务失败：" + e.message + "\n" +
+          "请检查播放设备网络后点「刷新二维码」，或返回重新进入本页重试；" +
+          "也可以用同网段浏览器打开 /website 配置页扫码或填 Cookie。",
+        vod_play_from: "扫码登录",
+        vod_play_url: "刷新二维码$" + type + "|refresh",
+      }],
+    };
+  }
+  loginState[type] = {
+    taskId: task.taskId,
+    qrContent: task.qrContent || "",
+    qrImage: task.qrImage || "",
+    createdAt: Date.now(),
+  };
+  const pic = task.qrImage ? task.qrImage : qrPicUrl(task.qrContent, context);
+  const stateLine = check.configured
+    ? "当前状态：" + statusText(check) + "（" + (check.message || "") + "），重新扫码可覆盖旧凭据。"
+    : "当前状态：未登录。";
+  return {
+    list: [{
+      vod_id: type,
+      vod_name: name + "网盘扫码登录",
+      vod_pic: pic,
+      vod_remarks: statusText(check),
+      vod_content:
+        stateLine + "\n" +
+        "1. 用" + APP_NAMES[type] + "扫描本页封面二维码并确认登录；\n" +
+        "2. 扫完点下面「扫码后点我确认」，提示登录成功即完成；\n" +
+        "3. 二维码 5 分钟过期，过期或扫不上点「刷新二维码」后返回重新进入本页。\n" +
+        "封面二维码由本机服务现场生成，不经第三方。",
+      vod_play_from: "扫码登录",
+      vod_play_url:
+        "扫码后点我确认$" + type + "|confirm" +
+        "#刷新二维码$" + type + "|refresh",
+    }],
+  };
+}
+
+function feedback(message) {
+  // 与虎斑 play 失败返回同形状：播放器会把 msg/error 展示给用户，
+  // 不返回假视频地址糊弄。
+  return { parse: 0, url: "", header: {}, error: message, msg: message };
+}
+
+async function play(params) {
+  const playId = String(params.id || params.playId || "");
+  const parts = playId.split("|");
+  const type = parts[0] || "";
+  const action = parts[1] || "";
+  if (TYPES.indexOf(type) === -1) return feedback("配置参数错误，未知网盘: " + type);
+  const p = pan();
+  const name = p.DRIVE_NAMES[type];
+
+  if (action === "refresh") {
+    delete loginState[type];
+    return feedback("请返回上一页，重新进入「" + name + "网盘」详情，封面会换成新的二维码");
+  }
+  if (action === "relogin") {
+    forceQr[type] = true;
+    delete loginState[type];
+    return feedback("已切换到重新扫码，请返回上一页，重新进入「" + name + "网盘」详情扫新二维码");
+  }
+  if (action === "clear") {
+    p.setCredential(type, "");
+    delete loginState[type];
+    delete forceQr[type];
+    return feedback(name + "凭据已清除，返回重新进入详情可重新扫码登录");
+  }
+  if (action === "confirm") {
+    const state = loginState[type];
+    if (!state || !state.taskId) {
+      return feedback("没有进行中的扫码任务，请返回重新进入「" + name + "网盘」详情生成二维码");
+    }
+    let result;
+    try {
+      result = await p.pollLogin(state.taskId);
+    } catch (e) {
+      return feedback(name + "扫码确认失败：" + e.message + "，请返回重新进入详情刷新二维码");
+    }
+    if (result.status === "success") {
+      delete loginState[type];
+      delete forceQr[type];
+      return feedback(result.message + "。返回重新进入详情可看状态，虎斑" + name + "线路可直接点播");
+    }
+    if (result.status === "expired") {
+      delete loginState[type];
+      return feedback(name + "二维码已过期，请返回重新进入详情生成新二维码");
+    }
+    // waiting：未扫码或已扫待确认，如实提示再点一次
+    return feedback(result.message + "。扫码并在手机上确认后，再点一次「扫码后点我确认」");
+  }
+  return feedback("配置参数错误，未知操作: " + action);
+}
+
+async function search(params) {
+  const wd = String(params.wd || "").trim().toLowerCase();
+  const byType = await checkAll();
+  const list = TYPES
+    .filter((type) => {
+      if (!wd) return true;
+      const name = pan().DRIVE_NAMES[type];
+      return type.indexOf(wd) !== -1 || name.indexOf(wd) !== -1 ||
+        "网盘配置".indexOf(wd) !== -1 || "扫码登录".indexOf(wd) !== -1;
+    })
+    .map((type) => listItem(byType[type]));
+  return { page: Number(params.pg || 1), pagecount: 1, total: list.length, list: list };
+}
+
+module.exports = {
+  meta: {
+    key: "baseset",
+    name: "网盘配置",
+    type: 3,
+    searchable: true,
+    quickSearch: false,
+    filterable: false,
+  },
+  async init() { return {}; },
+  home: home,
+  category: category,
+  detail: detail,
+  search: search,
+  play: play,
+};
+  return module.exports;
+})());
+
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   // 带 Content-Length（与 Fastify 默认一致），避免 chunked 传输
@@ -2654,6 +3309,17 @@ async function handle(req, res) {
     return sendJson(res, 404, { error: "website not available" });
   }
 
+  // 本机二维码图片（播放器内网盘配置站点的 vod_pic）：登录二维码
+  // 内容等同令牌，只在本机生成、禁缓存，勿把端口暴露公网。
+  if (req.method === "GET" && url.pathname === "/pan/qr.svg") {
+    const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+    if (panLayer && typeof panLayer.handleQr === "function") {
+      const handled = panLayer.handleQr(req, res, url, { sendJson: sendJson });
+      if (handled) return;
+    }
+    return sendJson(res, 404, { error: "qr not available" });
+  }
+
   // POST /spider/:key/:type/:action  或  /spider/:key/:action
   if (parts[0] === "spider" && parts.length >= 3) {
     const key = decodeURIComponent(parts[1]);
@@ -2763,6 +3429,8 @@ function start(options, callback) {
       listening = true;
       server.removeListener("error", onError);
       const addr = server.address();
+      // 共享实际监听端口：网盘配置站点拼 vod_pic 本机地址时用
+      if (addr && addr.port) globalThis.__catvodPort = addr.port;
       const shownHost = !addr || addr.address === "::" ? "127.0.0.1" : addr.address;
       console.log("[catvod] 服务已就绪，监听 http://" + shownHost + ":" + (addr && addr.port) + "，/config 可用");
       // 与原包完全一致的就绪行（单独一行）：宿主可能靠解析
