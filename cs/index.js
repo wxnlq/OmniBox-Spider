@@ -1,5 +1,6 @@
 /* 本文件由 build.js 自动生成（src/server.js + src/sites/*.js），请勿直接修改。
- * 改源码后运行 node build.js 重新生成，并把 index.js 与 index.js.md5 一起提交。 */
+ * 改源码后运行 node build.js 重新生成，并把 index.js、index.js.md5、
+ * index.config.js、index.config.js.md5 四个文件一起提交。 */
 "use strict";
 /**
  * CatVod Node.js 爬虫服务（干净版骨架，原创实现，非从打包文件提取）
@@ -8,8 +9,17 @@
  *   GET  /config 或 /full-config        -> 动态生成站点列表（key 带 nodejs_ 前缀）
  *   POST /spider/:key/:type/:action     -> action ∈ init|home|category|detail|play|search|proxy
  *   也兼容 POST /spider/:key/:action
- * 顶层导出 start/stop；直接 node 运行则自动启动（默认 9988，
- * 设置 CATVOD_DISABLE_AUTOSTART 可禁用）。只用 Node 内置模块（Node >= 18）。
+ * 顶层导出 start/stop；模块一被加载（直接 node 运行或被播放器
+ * require）就自动启动监听（默认 9988 或环境变量 PORT，设置
+ * CATVOD_DISABLE_AUTOSTART 可禁用自动启动）。这样宿主就算不调
+ * start()，服务也已就绪，不会 startupTimeout。只用 Node 内置
+ * 模块（Node >= 14，不用全局 fetch，兼容播放器内嵌的旧版 Node）。
+ * start 可选传参：start() 默认端口、start(端口数字)、
+ * start({port, host})、start(callback)、start(端口, callback)；
+ * 已在监听时直接返回现有 server，不重复 listen。返回
+ * Promise<http.Server>，监听成功打印就绪行（含实际端口）；
+ * 端口被占用时自动换随机端口重试一次。stop() 关闭服务，
+ * 关闭后可再次 start()。
  *
  * 本文件是可维护源码。仓库根目录的 index.js 由 build.js 从本文件 +
  * src/sites/*.js 打包生成（供播放器加载），不要直接改根目录 index.js。
@@ -18,6 +28,7 @@
  * 文件名以下划线开头的不会被加载/打包。改完运行 node build.js 重新打包。
  */
 const http = require("http");
+const querystring = require("querystring");
 
 const ACTIONS = ["init", "home", "category", "detail", "play", "search", "proxy"];
 
@@ -42,7 +53,10 @@ registerSite((() => {
  *
  * 移植自 OmniBox JavaScript 版 v1.1.0（~/workspace/your_files/kkb2_spider.js，
  * 原文件未改动）。解析逻辑原样保留，只换了接口外壳和请求层：
- *   - OmniBox.request -> Node 内置 fetch（无 npm 依赖，Node >= 18）
+ *   - OmniBox.request -> Node 内置 http/https（无 npm 依赖，Node >= 14；
+ *     不用全局 fetch/AbortSignal，兼容播放器内嵌的旧版 Node；
+ *     支持重定向跟随、15 秒超时、gzip/deflate/br 解压，
+ *     以及 HTTPS_PROXY/HTTP_PROXY 环境变量代理）
  *   - OmniBox.log     -> console.log/warn
  *   - 入参改骨架契约：category {tid, pg}、detail {ids}、search {wd, pg}、play {flag, id}
  *   - detail 返回 TVBox 风格 vod_play_from / vod_play_url（多线路 $$$、多集 # 分隔）
@@ -63,6 +77,12 @@ registerSite((() => {
  *     （alert 40，Python/JS 两版均然）。本服务若跑在同一网络出口，
  *     同样可能连不上——那是服务器按出口拦截，脚本层改不了，只能换出口。
  */
+
+const http = require("http");
+const https = require("https");
+const net = require("net");
+const tls = require("tls");
+const zlib = require("zlib");
 
 // 同站域名（2026-12-04 核实，顺序即自动切换顺序）：
 // kkb3 为站内自设主域名，kkb2 为用户原 URL，其余为备用。
@@ -128,7 +148,8 @@ const CATEGORIES = [
   { type_id: "31", type_name: "美女主播" },
   { type_id: "32", type_name: "网红头条" },
 ];
-const CATEGORY_NAMES = Object.fromEntries(CATEGORIES.map((c) => [c.type_id, c.type_name]));
+const CATEGORY_NAMES = {};
+for (const c of CATEGORIES) CATEGORY_NAMES[c.type_id] = c.type_name;
 
 const PAGE_SIZE = 24; // 分类/搜索页实测每页 24 条
 
@@ -171,7 +192,7 @@ function absUrl(url) {
   if (url.startsWith("//")) return "https:" + url;
   try {
     return new URL(url, base() + "/").href;
-  } catch {
+  } catch (e) {
     return url;
   }
 }
@@ -197,39 +218,217 @@ function pathOf(urlOrPath) {
   return text.startsWith("/") ? text : "/" + text;
 }
 
+// ---------------------------------------------------------------------------
+// 请求层：Node 内置 http/https（不用全局 fetch，兼容旧版内嵌 Node）
+// 支持重定向跟随、15 秒超时、gzip/deflate/br 解压、
+// HTTPS_PROXY/HTTP_PROXY 环境变量代理（https 走 CONNECT 隧道）。
+// ---------------------------------------------------------------------------
+
+function proxyFor(target) {
+  const host = target.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1") return null;
+  const raw = target.protocol === "https:"
+    ? (process.env.HTTPS_PROXY || process.env.https_proxy || "")
+    : (process.env.HTTP_PROXY || process.env.http_proxy || "");
+  if (!raw) return null;
+  try {
+    const p = new URL(raw);
+    return { host: p.hostname, port: Number(p.port || 80) };
+  } catch (e) {
+    return null;
+  }
+}
+
+function connectViaProxy(proxy, target, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const destPort = Number(target.port || 443);
+    const socket = net.connect(proxy.port, proxy.host);
+    let settled = false;
+    const timer = setTimeout(() => fail(new Error("proxy connect timeout")), timeoutMs);
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.destroy();
+      reject(err);
+    }
+    socket.on("error", fail);
+    socket.on("connect", () => {
+      socket.write(
+        "CONNECT " + target.hostname + ":" + destPort + " HTTP/1.1\r\n" +
+        "Host: " + target.hostname + ":" + destPort + "\r\n\r\n"
+      );
+    });
+    let buf = Buffer.alloc(0);
+    socket.on("data", function onData(chunk) {
+      buf = Buffer.concat([buf, chunk]);
+      const idx = buf.indexOf("\r\n\r\n");
+      if (idx === -1) return;
+      socket.removeListener("data", onData);
+      const head = buf.slice(0, idx).toString("latin1");
+      const status = Number(head.split(" ")[1] || "0");
+      if (status !== 200) return fail(new Error("proxy CONNECT status=" + status));
+      const rest = buf.slice(idx + 4);
+      if (rest.length) socket.unshift(rest);
+      const secure = tls.connect({ socket: socket, servername: target.hostname });
+      secure.on("error", fail);
+      secure.on("secureConnect", () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(secure);
+      });
+    });
+  });
+}
+
+// GET 请求，返回 {status, body}；网络错误/超时抛异常。
+function httpGet(urlStr, headers, redirectsLeft) {
+  if (redirectsLeft == null) redirectsLeft = 5;
+  return new Promise((resolve, reject) => {
+    let target;
+    try {
+      target = new URL(urlStr);
+    } catch (e) {
+      return reject(e);
+    }
+    const isHttps = target.protocol === "https:";
+    const proxy = proxyFor(target);
+    const reqHeaders = Object.assign({}, headers, {
+      "Accept-Encoding": "gzip, deflate, br",
+      Connection: "close",
+    });
+
+    let settled = false;
+    let req = null;
+    const timer = setTimeout(() => {
+      if (req) req.destroy(new Error("request timeout"));
+      else fail(new Error("request timeout"));
+    }, 15000);
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    }
+    function done(value) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    }
+
+    function onResponse(res) {
+      const status = res.statusCode || 0;
+      const location = res.headers.location;
+      if ([301, 302, 303, 307, 308].indexOf(status) !== -1 && location && redirectsLeft > 0) {
+        res.resume();
+        let next;
+        try {
+          next = new URL(location, target).href;
+        } catch (e) {
+          return fail(e);
+        }
+        settled = true;
+        clearTimeout(timer);
+        resolve(httpGet(next, headers, redirectsLeft - 1));
+        return;
+      }
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => {
+        let buf = Buffer.concat(chunks);
+        const enc = String(res.headers["content-encoding"] || "").toLowerCase();
+        try {
+          if (enc.indexOf("gzip") !== -1) buf = zlib.gunzipSync(buf);
+          else if (enc.indexOf("deflate") !== -1) buf = zlib.inflateSync(buf);
+          else if (enc.indexOf("br") !== -1 && zlib.brotliDecompressSync) buf = zlib.brotliDecompressSync(buf);
+        } catch (e) {
+          // 解压失败就按原文解码
+        }
+        done({ status: status, body: buf.toString("utf8") });
+      });
+      res.on("error", fail);
+    }
+
+    function send(options, lib) {
+      req = lib.request(options, onResponse);
+      req.on("error", fail);
+      req.end();
+    }
+
+    const path = target.pathname + target.search;
+    if (proxy && isHttps) {
+      connectViaProxy(proxy, target, 15000).then((socket) => {
+        if (settled) {
+          socket.destroy();
+          return;
+        }
+        // https.Agent 会覆盖 options.createConnection，必须用 agent 实例
+        // 覆盖 createConnection 把已建好的 TLS 隧道 socket 交给它
+        const agent = new https.Agent({ keepAlive: false });
+        agent.createConnection = (options, oncreate) => {
+          if (oncreate) oncreate(null, socket);
+          return socket;
+        };
+        send({
+          host: target.hostname,
+          port: Number(target.port || 443),
+          path: path,
+          method: "GET",
+          headers: reqHeaders,
+          agent: agent,
+        }, https);
+      }).catch(fail);
+    } else if (proxy && !isHttps) {
+      send({
+        host: proxy.host,
+        port: proxy.port,
+        path: urlStr,
+        method: "GET",
+        headers: Object.assign({}, reqHeaders, { Host: target.host }),
+      }, http);
+    } else {
+      send({
+        host: target.hostname,
+        port: Number(target.port || (isHttps ? 443 : 80)),
+        path: path,
+        method: "GET",
+        headers: reqHeaders,
+      }, isHttps ? https : http);
+    }
+  });
+}
+
 // 按 HOSTS 顺序逐个域名重试同一路径（已锁定的域名优先）。
 // 任一域名返回 200 且正文非空即锁定为 activeBase；全部失败才返回 ""。
 async function fetchHtml(urlOrPath) {
   const path = pathOf(urlOrPath);
-  let hosts = [...HOSTS];
-  if (activeBase && hosts.includes(activeBase)) {
-    hosts = [activeBase, ...hosts.filter((h) => h !== activeBase)];
+  let hosts = HOSTS.slice();
+  if (activeBase && hosts.indexOf(activeBase) !== -1) {
+    hosts = [activeBase].concat(hosts.filter((h) => h !== activeBase));
   }
   for (const host of hosts) {
     const url = host + path;
     try {
-      const resp = await fetch(url, {
-        method: "GET",
-        headers: { ...HEADERS, Referer: host + "/" },
-        redirect: "follow",
-        signal: AbortSignal.timeout(15000),
-      });
-      const body = resp.ok ? await resp.text() : "";
-      if (!resp.ok || !body) {
-        console.warn(`[kkb] 请求失败 ${url} status=${resp.status}，试下一个域名`);
+      const resp = await httpGet(url, Object.assign({}, HEADERS, { Referer: host + "/" }));
+      const ok = resp.status >= 200 && resp.status < 300;
+      const body = ok ? resp.body : "";
+      if (!ok || !body) {
+        console.warn("[kkb] 请求失败 " + url + " status=" + resp.status + "，试下一个域名");
         continue;
       }
       if (activeBase !== host) {
         activeBase = host;
-        console.log(`[kkb] 小穴生已锁定可用域名 ${host}`);
+        console.log("[kkb] 小穴生已锁定可用域名 " + host);
       }
       return body;
     } catch (exc) {
-      console.warn(`[kkb] 请求异常 ${url}: ${exc && exc.message}，试下一个域名`);
+      console.warn("[kkb] 请求异常 " + url + ": " + (exc && exc.message) + "，试下一个域名");
       continue;
     }
   }
-  console.warn(`[kkb] 小穴生全部域名均失败 path=${path}`);
+  console.warn("[kkb] 小穴生全部域名均失败 path=" + path);
   return "";
 }
 
@@ -301,7 +500,7 @@ function decodePlayerUrl(url, encrypt) {
   try {
     if (encrypt === 1 || encrypt === "1") return decodeURIComponent(url);
     if (encrypt === 2 || encrypt === "2") return Buffer.from(url, "base64").toString("utf-8");
-  } catch {
+  } catch (e) {
     // 解码失败则回落明文
   }
   return url;
@@ -340,10 +539,10 @@ function playerDataUrls(htmlText) {
   let data;
   try {
     data = JSON.parse(rawJson);
-  } catch {
+  } catch (e) {
     return direct;
   }
-  const encrypt = data.encrypt ?? 0;
+  const encrypt = data.encrypt == null ? 0 : data.encrypt;
   for (const key of ["url", "url_next"]) {
     let url = decodePlayerUrl(data[key] || "", encrypt);
     if (!url) continue;
@@ -426,7 +625,7 @@ async function detail(params) {
   if (rawId.includes("@@")) {
     try {
       pic = decodeURIComponent(rawId.split("@@")[1]);
-    } catch {
+    } catch (e) {
       pic = "";
     }
   }
@@ -554,7 +753,7 @@ function readBody(req) {
       const text = Buffer.concat(chunks).toString("utf8").trim();
       if (!text) return resolve({});
       try { resolve(JSON.parse(text)); }
-      catch { resolve(Object.fromEntries(new URLSearchParams(text))); }
+      catch (e) { resolve(querystring.parse(text)); }
     });
     req.on("error", () => resolve({}));
   });
@@ -605,10 +804,12 @@ async function handle(req, res) {
       return sendJson(res, 404, { error: `unknown action: ${action}` });
     }
     const body = req.method === "POST" ? await readBody(req) : {};
-    const params = { ...Object.fromEntries(url.searchParams), ...body };
+    const params = {};
+    url.searchParams.forEach((value, key) => { params[key] = value; });
+    Object.assign(params, body);
     try {
       const result = await site[action](params, { req, baseUrl: baseUrl(req) });
-      return sendJson(res, 200, result ?? {});
+      return sendJson(res, 200, result == null ? {} : result);
     } catch (err) {
       console.error(`[catvod] ${key}/${action} 出错:`, err);
       return sendJson(res, 500, { error: String((err && err.message) || err) });
@@ -618,28 +819,106 @@ async function handle(req, res) {
   return sendJson(res, 404, { error: "not found" });
 }
 
-function start(port = Number(process.env.PORT || 9988)) {
-  if (server) return Promise.resolve(server);
+// start 可选传参（兼容播放器宿主的各种调用方式）：
+//   start()                    -> 环境变量 PORT 或默认 9988
+//   start(端口数字)             -> 指定端口（0 表示随机空闲端口）
+//   start({port, host})        -> 对象形式，port/host 均可选
+//   start(callback)            -> 回调形式 callback(err, server)
+//   start(端口或对象, callback) -> 同上，带回调
+// 返回 Promise<http.Server>；已在监听（或正在启动）时直接返回
+// 现有 server/Promise，不重复 listen、不报错。指定端口被占用时
+// 自动换随机端口重试一次并打印实际端口，不直接崩。
+let startPromise = null;
+
+function start(options, callback) {
+  if (typeof options === "function") {
+    callback = options;
+    options = null;
+  }
+  const done = (err, srv) => {
+    if (typeof callback === "function") {
+      try { callback(err, srv); } catch (e) { /* 宿主回调出错不影响服务 */ }
+    }
+  };
+  if (startPromise) {
+    // 已在监听或正在启动：复用同一次启动结果
+    return startPromise.then(
+      (srv) => { done(null, srv); return srv; },
+      (err) => { done(err); throw err; }
+    );
+  }
+
+  let port = Number(process.env.PORT || 9988);
+  let host;
+  if (typeof options === "number" || typeof options === "string") {
+    port = Number(options);
+  } else if (options && typeof options === "object") {
+    if (options.port != null) port = Number(options.port);
+    if (options.host) host = String(options.host);
+  }
+  if (!isFinite(port) || port < 0) port = 9988;
+
   server = http.createServer((req, res) => {
     handle(req, res).catch((err) => sendJson(res, 500, { error: String(err) }));
   });
-  return new Promise((resolve) => {
-    server.listen(port, () => {
-      console.log(`[catvod] 监听 http://127.0.0.1:${server.address().port}，/config 已就绪`);
+
+  startPromise = new Promise((resolve, reject) => {
+    let retried = false;
+    const onError = (err) => {
+      if (!retried && port !== 0 && err && err.code === "EADDRINUSE") {
+        // 端口被占（播放器里可能已有其他源在用）：换随机端口重试一次
+        retried = true;
+        console.warn("[catvod] 端口 " + port + " 被占用，改用随机端口重试");
+        if (host) server.listen(0, host, onListening);
+        else server.listen(0, onListening);
+        return;
+      }
+      console.error("[catvod] 监听失败:", err && err.message);
+      server = null;
+      startPromise = null;
+      reject(err);
+    };
+    let listening = false;
+    const onListening = () => {
+      // 端口占用重试时首次 listen 的回调也会触发，用守卫避免重复打印
+      if (listening) return;
+      listening = true;
+      server.removeListener("error", onError);
+      const addr = server.address();
+      const shownHost = !addr || addr.address === "::" ? "127.0.0.1" : addr.address;
+      console.log("[catvod] 服务已就绪，监听 http://" + shownHost + ":" + (addr && addr.port) + "，/config 可用");
       resolve(server);
-    });
+    };
+    server.once("error", onError);
+    if (host) server.listen(port, host, onListening);
+    else server.listen(port, onListening);
   });
+
+  return startPromise.then(
+    (srv) => { done(null, srv); return srv; },
+    (err) => { done(err); throw err; }
+  );
 }
 
 function stop() {
   return new Promise((resolve) => {
-    if (!server) return resolve();
-    server.close(() => { server = null; resolve(); });
+    if (!server) { startPromise = null; return resolve(); }
+    const srv = server;
+    server = null;
+    startPromise = null;
+    srv.close(() => resolve());
   });
 }
 
 module.exports = { start, stop };
 
-if (require.main === module && !process.env.CATVOD_DISABLE_AUTOSTART) {
-  start();
+// 模块加载即自动启动：播放器 worker 以 require 方式加载 index.js 时
+// require.main !== module，若只在直接运行时启动、宿主又不调 start()，
+// 服务永远不监听，宿主会 startupTimeout。所以这里不设 require.main
+// 门槛，只要没禁用自动启动就立刻监听；宿主随后调 start() 会命中
+// 上面的防重复守卫，直接返回已就绪的 server。
+if (!process.env.CATVOD_DISABLE_AUTOSTART) {
+  start().catch((err) => {
+    console.error("[catvod] 自动启动失败:", err && err.message);
+  });
 }
