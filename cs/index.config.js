@@ -29,6 +29,12 @@
  */
 module.exports = {
   default: {
+    // 网盘凭据（可选）：也可以在播放器同网段打开 /website 扫码登录，
+    // 扫码/填入的凭据会持久化到 pan-credentials.json，不用改这里。
+    // 手动填的话把对应网盘的 Cookie 粘到下面，改完重新 node build.js。
+    quark: { cookie: "" },
+    uc: { cookie: "" },
+    baidu: { cookie: "" },
     sites: { list: [] },
     pans: { list: [] },
     alist: [],
