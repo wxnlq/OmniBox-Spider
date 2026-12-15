@@ -1492,14 +1492,205 @@ async function getDriveFileList(shareURL, fid) {
   return quarkList(info.type, shareURL, fid || "0");
 }
 
+// ---------------------------------------------------------------------------
+// 本地代理线路：百度 dlink 需要特定 UA/Referer/Cookie 且常 302 到
+// PCS，播放器直连常一直加载。play 取到直链后注册到内存，返回
+// http://127.0.0.1:<实际端口>/pan/proxy/<随机id>，由本服务带齐
+// headers 流式转发（转发 Range、跟随跳转）。id 随机不可猜、
+// 6 小时过期，只允许已注册 id，不是任意 URL 开放代理。
+// 环境变量 PAN_PROXY=0 时回退直连（返回原 dlink+header 排障对比）。
+// ---------------------------------------------------------------------------
+
+const PAN_PROXY_TTL_MS = 6 * 60 * 60 * 1000;
+const panProxyRegistry = {}; // id -> {url, headers, type, expiresAt}
+
+function panProxyEnabled() {
+  return process.env.PAN_PROXY !== "0";
+}
+
+function registerPanProxy(url, headers, type) {
+  const now = Date.now();
+  for (const id of Object.keys(panProxyRegistry)) {
+    if (panProxyRegistry[id].expiresAt <= now) delete panProxyRegistry[id];
+  }
+  const id = crypto.randomBytes(18).toString("hex");
+  panProxyRegistry[id] = {
+    url: url,
+    headers: headers || {},
+    type: type || "",
+    expiresAt: now + PAN_PROXY_TTL_MS,
+  };
+  const port = (typeof globalThis !== "undefined" && globalThis.__catvodPort) ||
+    process.env.PORT || 9988;
+  return "http://127.0.0.1:" + port + "/pan/proxy/" + id;
+}
+
+function panProxyHost(url) {
+  try { return new URL(url).host; } catch (e) { return "?"; }
+}
+
+// 流式请求上游：跟随 301/302/307/308（每跳保留 headers），
+// 成功拿到最终响应后回调 onResponse(res)；失败回调 onError(err)。
+// 返回可 abort 的句柄 {abort()}，客户端断开时中止上游。
+function streamUpstream(url, method, headers, redirectsLeft, onResponse, onError) {
+  let target;
+  try {
+    target = new URL(url);
+  } catch (e) {
+    onError(e);
+    return { abort: function () {} };
+  }
+  const isHttps = target.protocol === "https:";
+  const proxy = proxyFor(target);
+  let req = null;
+  let aborted = false;
+  function fail(err) {
+    if (!aborted) onError(err);
+  }
+  function onRes(res) {
+    const status = res.statusCode || 0;
+    const location = res.headers.location;
+    if ([301, 302, 307, 308].indexOf(status) !== -1 && location && redirectsLeft > 0) {
+      res.resume();
+      let next;
+      try {
+        next = new URL(location, target).href;
+      } catch (e) {
+        return fail(e);
+      }
+      req = streamUpstream(next, method, headers, redirectsLeft - 1, onResponse, onError).req;
+      return;
+    }
+    onResponse(res, target);
+  }
+  function send(reqOptions, lib) {
+    if (aborted) return;
+    req = lib.request(reqOptions, onRes);
+    req.on("error", fail);
+    req.end();
+  }
+  const reqPath = target.pathname + target.search;
+  if (proxy && isHttps) {
+    connectViaProxy(proxy, target, 20000).then((socket) => {
+      if (aborted) { socket.destroy(); return; }
+      const agent = new https.Agent({ keepAlive: false });
+      agent.createConnection = (opts, oncreate) => {
+        if (oncreate) oncreate(null, socket);
+        return socket;
+      };
+      send({
+        host: target.hostname,
+        port: Number(target.port || 443),
+        path: reqPath,
+        method: method,
+        headers: headers,
+        agent: agent,
+      }, https);
+    }).catch(fail);
+  } else if (proxy && !isHttps) {
+    const proxyHeaders = Object.assign({}, headers);
+    delete proxyHeaders.Host;
+    delete proxyHeaders.host;
+    if (proxy.auth) proxyHeaders["Proxy-Authorization"] = "Basic " + proxy.auth;
+    send({
+      host: proxy.host,
+      port: proxy.port,
+      path: url,
+      method: method,
+      headers: proxyHeaders,
+    }, http);
+  } else {
+    send({
+      host: target.hostname,
+      port: Number(target.port || (isHttps ? 443 : 80)),
+      path: reqPath,
+      method: method,
+      headers: headers,
+    }, isHttps ? https : http);
+  }
+  return {
+    get req() { return req; },
+    abort: function () {
+      aborted = true;
+      if (req) req.destroy();
+    },
+  };
+}
+
+// GET/HEAD /pan/proxy/<id>：流式转发已注册直链，不整文件缓冲。
+function handlePanProxy(req, res, url, helpers) {
+  const m = url.pathname.match(/^\/pan\/proxy\/([A-Za-z0-9_-]+)$/);
+  if (!m) return false;
+  const entry = panProxyRegistry[m[1]];
+  if (!entry || entry.expiresAt <= Date.now()) {
+    if (entry) delete panProxyRegistry[m[1]];
+    helpers.sendJson(res, 404, { error: "proxy id 不存在或已过期，请重新打开详情页播放" });
+    return true;
+  }
+  const headers = Object.assign({}, entry.headers);
+  // 转发播放器的 Range（拖动/分段加载），其余以注册时 headers 为准
+  if (req.headers.range) headers.Range = req.headers.range;
+  if (req.headers["if-range"]) headers["If-Range"] = req.headers["if-range"];
+  headers["Accept-Encoding"] = "identity";
+  const method = req.method === "HEAD" ? "HEAD" : "GET";
+  let upstream = null;
+  let finished = false;
+  res.on("close", () => {
+    if (!finished && upstream) upstream.abort();
+  });
+  upstream = streamUpstream(entry.url, method, headers, 5, (upRes, target) => {
+    const status = upRes.statusCode || 502;
+    console.log("[pan] proxy type=" + (entry.type || "?") + " host=" + target.host +
+      " status=" + status + " range=" + (req.headers.range || "-"));
+    const outHeaders = {};
+    for (const name of ["content-type", "content-length", "content-range",
+      "accept-ranges", "etag", "last-modified", "cache-control"]) {
+      if (upRes.headers[name]) outHeaders[name] = upRes.headers[name];
+    }
+    if (!outHeaders["accept-ranges"]) outHeaders["accept-ranges"] = "bytes";
+    res.writeHead(status, outHeaders);
+    if (method === "HEAD") {
+      finished = true;
+      upRes.resume();
+      res.end();
+      return;
+    }
+    upRes.on("error", () => { finished = true; res.destroy(); });
+    upRes.on("end", () => { finished = true; });
+    upRes.pipe(res);
+  }, (err) => {
+    console.warn("[pan] proxy type=" + (entry.type || "?") + " host=" +
+      panProxyHost(entry.url) + " 失败: " + err.message);
+    if (!res.headersSent) {
+      helpers.sendJson(res, 502, { error: "网盘代理上游请求失败: " + err.message });
+    } else {
+      res.destroy();
+    }
+    finished = true;
+  });
+  return true;
+}
+
 async function getDriveVideoPlayInfo(shareURL, fid, routeType) {
   const info = detectDriveType(shareURL);
   if (!info.supported) throw unsupportedError(shareURL);
-  // routeType（本地代理/服务端代理/直连）在 CatVod 无宿主代理，
-  // 统一按直连取直链 + headers，README 已注明。
   let play;
   if (info.type === "baidu") play = await baiduPlay(shareURL, fid);
   else play = await quarkPlay(info.type, shareURL, fid);
+  // 默认走本地代理：本服务带齐 UA/Referer/Cookie 转发直链，
+  // 播放器只连 127.0.0.1，避免直连 dlink 一直加载。
+  // PAN_PROXY=0 时回退直连原 dlink+header，便于排障对比。
+  if (panProxyEnabled()) {
+    const proxyUrl = registerPanProxy(play.url, play.header || {}, info.type);
+    console.log("[pan] proxy 已注册 type=" + info.type + " host=" + panProxyHost(play.url));
+    return {
+      url: [{ name: "播放", url: proxyUrl }],
+      directUrl: proxyUrl,
+      header: {},
+      parse: 0,
+      proxy: true,
+    };
+  }
   return {
     url: [{ name: "播放", url: play.url }],
     directUrl: play.url,
@@ -2623,6 +2814,8 @@ module.exports = {
   handleQrImage: handleQrImage,
   handleQrPng: handleQrPng,
   handleQrImagePng: handleQrImagePng,
+  handlePanProxy: handlePanProxy,
+  registerPanProxy: registerPanProxy,
   httpRequest: httpRequest,
   SUPPORTED: SUPPORTED,
   DRIVE_NAMES: DRIVE_NAMES,
@@ -4578,6 +4771,19 @@ async function handle(req, res) {
       if (handled) return;
     }
     return sendJson(res, 404, { error: "qr not available" });
+  }
+
+  // 网盘本地代理：play 注册的直链经本机流式转发（带 UA/Referer/
+  // Cookie、转发 Range、跟随跳转），id 随机且过期失效，
+  // 只允许已注册 id，不是任意 URL 开放代理。
+  if ((req.method === "GET" || req.method === "HEAD") &&
+      url.pathname.indexOf("/pan/proxy/") === 0) {
+    const panLayer = typeof globalThis !== "undefined" ? globalThis.__catvodPan : null;
+    if (panLayer && typeof panLayer.handlePanProxy === "function") {
+      const handled = panLayer.handlePanProxy(req, res, url, { sendJson: sendJson });
+      if (handled) return;
+    }
+    return sendJson(res, 404, { error: "proxy not available" });
   }
 
   // POST /spider/:key/:type/:action  或  /spider/:key/:action
