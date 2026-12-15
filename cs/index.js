@@ -1,37 +1,645 @@
-import { Spider } from 'catvod';
+/* 本文件由 build.js 自动生成（src/server.js + src/sites/*.js），请勿直接修改。
+ * 改源码后运行 node build.js 重新生成，并把 index.js 与 index.js.md5 一起提交。 */
+"use strict";
+/**
+ * CatVod Node.js 爬虫服务（干净版骨架，原创实现，非从打包文件提取）
+ *
+ * 协议：
+ *   GET  /config 或 /full-config        -> 动态生成站点列表（key 带 nodejs_ 前缀）
+ *   POST /spider/:key/:type/:action     -> action ∈ init|home|category|detail|play|search|proxy
+ *   也兼容 POST /spider/:key/:action
+ * 顶层导出 start/stop；直接 node 运行则自动启动（默认 9988，
+ * 设置 CATVOD_DISABLE_AUTOSTART 可禁用）。只用 Node 内置模块（Node >= 18）。
+ *
+ * 本文件是可维护源码。仓库根目录的 index.js 由 build.js 从本文件 +
+ * src/sites/*.js 打包生成（供播放器加载），不要直接改根目录 index.js。
+ * 本地开发可直接运行：node src/server.js（自动加载 src/sites/ 下站点）。
+ * 加自己的站：在 src/sites/ 下放一个 .js 文件（见 src/sites/_template.js），
+ * 文件名以下划线开头的不会被加载/打包。改完运行 node build.js 重新打包。
+ */
+const http = require("http");
 
-export default class TestSpider extends Spider {
-    async init(extend) {}
+const ACTIONS = ["init", "home", "category", "detail", "play", "search", "proxy"];
 
-    async homeContent(filter) {
-        return {
-            class: [{ type_id: "test", type_name: "测试分类" }],
-            filters: {}
-        };
+const sites = new Map();
+let server = null;
+
+function registerSite(site) {
+  if (!site || !site.meta || !site.meta.key) {
+    console.warn("[catvod] 跳过一个站点：缺少 meta.key");
+    return;
+  }
+  sites.set(site.meta.key, site);
+  console.log(`[catvod] 已加载站点 ${site.meta.key} (${site.meta.name || site.meta.key})`);
+}
+
+// ==================== 站点：kkb.js ====================
+registerSite((() => {
+  const module = { exports: {} };
+  const exports = module.exports;
+/**
+ * 小穴生（kkb2.sixnicexxs.cc）—— CatVod Node 服务骨架的第一个真站。
+ *
+ * 移植自 OmniBox JavaScript 版 v1.1.0（~/workspace/your_files/kkb2_spider.js，
+ * 原文件未改动）。解析逻辑原样保留，只换了接口外壳和请求层：
+ *   - OmniBox.request -> Node 内置 fetch（无 npm 依赖，Node >= 18）
+ *   - OmniBox.log     -> console.log/warn
+ *   - 入参改骨架契约：category {tid, pg}、detail {ids}、search {wd, pg}、play {flag, id}
+ *   - detail 返回 TVBox 风格 vod_play_from / vod_play_url（多线路 $$$、多集 # 分隔）
+ *   - play 返回 {parse, url, header}（直链 parse=0，兜底嗅探 parse=1）
+ *
+ * 站点实测结论（2026-12-04，移植时未重新猜测）：
+ *   - MacCMS，模板 xxs，标题后缀 " - 小穴生"，27 个分类（见 CATEGORIES）。
+ *   - 分类分页 /index.php/vod/type/id/{id}/page/{n}.html，每页 24 条；首页 64 条。
+ *   - 详情页是 JS 跳转存根，detail 改抓播放页取标题；封面由列表卡片
+ *     经 vod_id "{id}@@{URL编码后的封面}" 带入。
+ *   - 单线路、单集；playId 格式 "{vod_id}|{sid}|{nid}"（兼容纯数字 id）。
+ *   - 搜索 /index.php/vod/search.html?wd={关键词}&page={n}，每页 24 条。
+ *   - 播放页 var player_data={...}，encrypt=0，url 为 v155p.com 的 .m3u8
+ *     直链 parse=0；提取顺序 player_data.url -> 页面直搜 .m3u8/.mp4 -> parse=1 兜底。
+ *   - 域名自动按 kkb3->kkb2->kkb1->www->裸域顺序尝试，任一 200 且有正文即锁定；
+ *     环境变量 KKB_BASE_URL 若设置则排最前（域名轮换时改它，不用改代码）。
+ *   - 注意：2026-12-04 用户 OmniBox 网络被本站在 TLS 握手阶段拒绝
+ *     （alert 40，Python/JS 两版均然）。本服务若跑在同一网络出口，
+ *     同样可能连不上——那是服务器按出口拦截，脚本层改不了，只能换出口。
+ */
+
+// 同站域名（2026-12-04 核实，顺序即自动切换顺序）：
+// kkb3 为站内自设主域名，kkb2 为用户原 URL，其余为备用。
+const DEFAULT_HOSTS = [
+  "https://kkb3.sixnicexxs.cc",
+  "https://kkb2.sixnicexxs.cc",
+  "https://kkb1.sixnicexxs.cc",
+  "https://www.sixnicexxs.cc",
+  "https://sixnicexxs.cc",
+];
+
+function hostList() {
+  const hosts = [];
+  const envHost = String(process.env.KKB_BASE_URL || "").trim().replace(/\/$/, "");
+  if (envHost) hosts.push(envHost);
+  for (const host of DEFAULT_HOSTS) {
+    if (!hosts.includes(host)) hosts.push(host);
+  }
+  return hosts;
+}
+
+const HOSTS = hostList();
+const BASE_URL = HOSTS[0];
+let activeBase = ""; // 本次运行中已验证可用的域名，fetchHtml 成功后锁定
+
+function base() {
+  return activeBase || BASE_URL;
+}
+
+const HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  Referer: BASE_URL + "/",
+  "Accept-Language": "zh-CN,zh;q=0.9",
+};
+
+// 分类 id -> 分类名（2026-12-04 首页导航实测）
+const CATEGORIES = [
+  { type_id: "1", type_name: "必射精选" },
+  { type_id: "6", type_name: "国产自拍" },
+  { type_id: "7", type_name: "网爆黑料" },
+  { type_id: "8", type_name: "无码专区" },
+  { type_id: "9", type_name: "熟女人妻" },
+  { type_id: "10", type_name: "欧美无码" },
+  { type_id: "11", type_name: "麻豆传媒" },
+  { type_id: "12", type_name: "萝莉少女" },
+  { type_id: "20", type_name: "女优明星" },
+  { type_id: "2", type_name: "精品资源" },
+  { type_id: "13", type_name: "制服诱惑" },
+  { type_id: "14", type_name: "女同性爱" },
+  { type_id: "15", type_name: "SM调教" },
+  { type_id: "16", type_name: "三级伦理" },
+  { type_id: "21", type_name: "多人群交" },
+  { type_id: "22", type_name: "AV解说" },
+  { type_id: "23", type_name: "AI换脸" },
+  { type_id: "24", type_name: "美乳巨乳" },
+  { type_id: "3", type_name: "特色仓库" },
+  { type_id: "25", type_name: "中文字幕" },
+  { type_id: "26", type_name: "强奸乱伦" },
+  { type_id: "27", type_name: "卡通动漫" },
+  { type_id: "28", type_name: "抖音视频" },
+  { type_id: "29", type_name: "欧美系列" },
+  { type_id: "30", type_name: "韩国主播" },
+  { type_id: "31", type_name: "美女主播" },
+  { type_id: "32", type_name: "网红头条" },
+];
+const CATEGORY_NAMES = Object.fromEntries(CATEGORIES.map((c) => [c.type_id, c.type_name]));
+
+const PAGE_SIZE = 24; // 分类/搜索页实测每页 24 条
+
+// ---------------------------------------------------------------------------
+// 正则（与 OmniBox 版一致）
+// ---------------------------------------------------------------------------
+
+const CARD_RE = /<a\b([^>]*href="\/index\.php\/vod\/play\/id\/(\d+)\/sid\/(\d+)\/nid\/(\d+)\.html"[^>]*)>([\s\S]*?)<\/a>/g;
+const TITLE_ATTR_RE = /title=["']([^"']*)["']/;
+const IMG_TAG_RE = /<img\b[^>]*>/;
+const STRONG_RE = /<strong[^>]*>([^<]+)<\/strong>/;
+const CARD_CAT_RE = /<i[^>]*>([^<]+)<\/i>/;
+const TITLE_TAG_RE = /<title>([^<]+)<\/title>/;
+const DATE_RE = /(20\d{2}-\d{1,2}-\d{1,2})/;
+const M3U8_RE = /https?:\/\/[^"'\s<>\\]+\.m3u8(?:\?[^"'\s<>\\]*)?/gi;
+const MP4_RE = /https?:\/\/[^"'\s<>\\]+\.mp4(?:\?[^"'\s<>\\]*)?/gi;
+
+// ---------------------------------------------------------------------------
+// 通用工具
+// ---------------------------------------------------------------------------
+
+function clean(text) {
+  if (!text) return "";
+  return String(text)
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function absUrl(url) {
+  if (!url) return "";
+  url = String(url).trim().replace(/\\\//g, "/").replace(/&amp;/g, "&");
+  if (url.startsWith("data:") || url.startsWith("javascript:")) return "";
+  if (url.startsWith("//")) return "https:" + url;
+  try {
+    return new URL(url, base() + "/").href;
+  } catch {
+    return url;
+  }
+}
+
+function imgPic(imgTag) {
+  for (const attr of ["data-original", "data-src", "data-lazy-src", "data-url", "src"]) {
+    const m = imgTag.match(new RegExp(attr + "=[\"']([^\"']+)[\"']"));
+    if (m) {
+      const url = absUrl(m[1]);
+      if (url && !url.toLowerCase().includes("nopic")) return url;
     }
+  }
+  return "";
+}
 
-    async homeVideoContent() {
-        return { list: [] };
-    }
+function pathOf(urlOrPath) {
+  const text = String(urlOrPath || "/");
+  if (text.startsWith("http://") || text.startsWith("https://")) {
+    const rest = text.split("://", 2)[1] || "";
+    const idx = rest.indexOf("/");
+    return idx >= 0 ? rest.slice(idx) : "/";
+  }
+  return text.startsWith("/") ? text : "/" + text;
+}
 
-    async categoryContent(tid, pg, filter, extend) {
-        return {
-            page: 1,
-            pagecount: 1,
-            total: 0,
-            list: []
-        };
+// 按 HOSTS 顺序逐个域名重试同一路径（已锁定的域名优先）。
+// 任一域名返回 200 且正文非空即锁定为 activeBase；全部失败才返回 ""。
+async function fetchHtml(urlOrPath) {
+  const path = pathOf(urlOrPath);
+  let hosts = [...HOSTS];
+  if (activeBase && hosts.includes(activeBase)) {
+    hosts = [activeBase, ...hosts.filter((h) => h !== activeBase)];
+  }
+  for (const host of hosts) {
+    const url = host + path;
+    try {
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: { ...HEADERS, Referer: host + "/" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(15000),
+      });
+      const body = resp.ok ? await resp.text() : "";
+      if (!resp.ok || !body) {
+        console.warn(`[kkb] 请求失败 ${url} status=${resp.status}，试下一个域名`);
+        continue;
+      }
+      if (activeBase !== host) {
+        activeBase = host;
+        console.log(`[kkb] 小穴生已锁定可用域名 ${host}`);
+      }
+      return body;
+    } catch (exc) {
+      console.warn(`[kkb] 请求异常 ${url}: ${exc && exc.message}，试下一个域名`);
+      continue;
     }
+  }
+  console.warn(`[kkb] 小穴生全部域名均失败 path=${path}`);
+  return "";
+}
 
-    async detailContent(ids) {
-        return { list: [] };
-    }
+function lastPage(htmlText, pattern) {
+  let max = 0;
+  for (const m of String(htmlText || "").matchAll(pattern)) {
+    const n = parseInt(m[1], 10);
+    if (n > max) max = n;
+  }
+  return max || null;
+}
 
-    async searchContent(key, quick, pg = "1") {
-        return { page: 1, pagecount: 0, total: 0, list: [] };
-    }
+// ---------------------------------------------------------------------------
+// 列表解析（首页 / 分类 / 搜索共用同一卡片结构）
+// ---------------------------------------------------------------------------
 
-    async playerContent(flag, id, vipFlags) {
-        return {};
+function parseVodList(htmlText, defaultTypeId = "", defaultTypeName = "") {
+  const items = [];
+  const seen = new Set();
+  for (const m of String(htmlText || "").matchAll(CARD_RE)) {
+    const attrs = m[1];
+    const vodId = m[2];
+    const body = m[5];
+    if (seen.has(vodId)) continue;
+    seen.add(vodId);
+
+    let title = "";
+    const tm = attrs.match(TITLE_ATTR_RE);
+    if (tm) title = clean(tm[1]);
+    if (!title) {
+      const sm = body.match(STRONG_RE);
+      if (sm) title = clean(sm[1]);
     }
+    if (!title) continue;
+
+    let pic = "";
+    const imgM = body.match(IMG_TAG_RE);
+    if (imgM) pic = imgPic(imgM[0]);
+
+    let typeName = defaultTypeName;
+    const cm = body.match(CARD_CAT_RE);
+    if (cm) typeName = clean(cm[1]) || typeName;
+
+    const item = {
+      vod_id: pic ? `${vodId}@@${encodeURIComponent(pic)}` : vodId,
+      vod_name: title,
+      vod_pic: pic,
+      vod_remarks: "",
+    };
+    if (defaultTypeId) item.type_id = defaultTypeId;
+    if (typeName) item.type_name = typeName;
+    const dateM = body.match(DATE_RE);
+    if (dateM) {
+      item.vod_year = dateM[1].slice(0, 4);
+      item.vod_subtitle = dateM[1];
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+// ---------------------------------------------------------------------------
+// 播放地址解析
+// ---------------------------------------------------------------------------
+
+function decodePlayerUrl(url, encrypt) {
+  if (!url) return "";
+  url = String(url).trim();
+  try {
+    if (encrypt === 1 || encrypt === "1") return decodeURIComponent(url);
+    if (encrypt === 2 || encrypt === "2") return Buffer.from(url, "base64").toString("utf-8");
+  } catch {
+    // 解码失败则回落明文
+  }
+  return url;
+}
+
+function playerDataJson(htmlText) {
+  const text = String(htmlText || "");
+  const m = text.match(/player_data\s*=\s*\{/);
+  if (!m) return "";
+  const start = m.index + m[0].length - 1;
+  let depth = 0;
+  let inStr = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') {
+      inStr = true;
+    } else if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return "";
+}
+
+function playerDataUrls(htmlText) {
+  const direct = [];
+  const rawJson = playerDataJson(htmlText);
+  if (!rawJson) return direct;
+  let data;
+  try {
+    data = JSON.parse(rawJson);
+  } catch {
+    return direct;
+  }
+  const encrypt = data.encrypt ?? 0;
+  for (const key of ["url", "url_next"]) {
+    let url = decodePlayerUrl(data[key] || "", encrypt);
+    if (!url) continue;
+    url = absUrl(url);
+    for (const part of url.split(/[\$#]+/)) {
+      const p = part.trim();
+      if (p.startsWith("http") && !direct.includes(p)) direct.push(p);
+    }
+  }
+  return direct;
+}
+
+function extractStreamUrls(htmlText) {
+  const found = [];
+  const seen = new Set();
+  const text = String(htmlText || "").replace(/\\\//g, "/");
+  for (const pattern of [M3U8_RE, MP4_RE]) {
+    for (const raw of text.match(pattern) || []) {
+      const url = absUrl(raw);
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        found.push(url);
+      }
+    }
+  }
+  return found;
+}
+
+function resolvePlayUrls(playPageHtml) {
+  const urls = playerDataUrls(playPageHtml);
+  for (const url of extractStreamUrls(playPageHtml)) {
+    if (!urls.includes(url)) urls.push(url);
+  }
+  return urls;
+}
+
+// ---------------------------------------------------------------------------
+// 骨架 spider 接口：meta + init/home/category/detail/play/search
+// 入参：category {tid, pg}、detail {ids}、search {wd, pg}、play {flag, id}
+// ---------------------------------------------------------------------------
+
+async function init() {
+  return {};
+}
+
+async function home() {
+  const htmlText = await fetchHtml(BASE_URL + "/");
+  return {
+    class: CATEGORIES,
+    list: parseVodList(htmlText),
+  };
+}
+
+async function category(params) {
+  const categoryId = String(params.tid || params.categoryId || "1");
+  const page = parseInt(params.pg || params.page || 1, 10) || 1;
+  const typeName = CATEGORY_NAMES[categoryId] || "";
+
+  const url = `${BASE_URL}/index.php/vod/type/id/${categoryId}` +
+    (page <= 1 ? ".html" : `/page/${page}.html`);
+  const pagePattern = new RegExp(`/vod/type/id/${categoryId}/page/(\\d+)\\.html`, "g");
+
+  const htmlText = await fetchHtml(url);
+  const pagecount = lastPage(htmlText, pagePattern) || page;
+  return {
+    page,
+    pagecount,
+    limit: PAGE_SIZE,
+    total: pagecount * PAGE_SIZE,
+    list: parseVodList(htmlText, categoryId, typeName),
+  };
+}
+
+async function detail(params) {
+  const rawId = String(params.ids || params.id || params.videoId || "").trim();
+  const m = rawId.match(/(\d+)/);
+  if (!m) return { list: [] };
+  const videoId = m[1];
+  let pic = "";
+  if (rawId.includes("@@")) {
+    try {
+      pic = decodeURIComponent(rawId.split("@@")[1]);
+    } catch {
+      pic = "";
+    }
+  }
+
+  // 详情页是 JS 跳转存根，改抓播放页取标题/线路
+  const playPageUrl = `${BASE_URL}/index.php/vod/play/id/${videoId}/sid/1/nid/1.html`;
+  const htmlText = await fetchHtml(playPageUrl);
+  if (!htmlText) return { list: [] };
+
+  let name = "";
+  const titleM = htmlText.match(TITLE_TAG_RE);
+  if (titleM) {
+    name = clean(titleM[1])
+      .replace(/\s*-\s*小穴生\s*$/, "")
+      .replace(/\s*第\d+集\s*$/, "")
+      .trim();
+  }
+
+  if (!pic) {
+    const imgM = htmlText.match(IMG_TAG_RE);
+    if (imgM) pic = imgPic(imgM[0]);
+  }
+
+  const dateM = htmlText.match(DATE_RE);
+
+  const sources = new Map();
+  const epRe = new RegExp(`/index\\.php/vod/play/id/${videoId}/sid/(\\d+)/nid/(\\d+)\\.html`, "g");
+  for (const pm of htmlText.matchAll(epRe)) {
+    if (!sources.has(pm[1])) sources.set(pm[1], new Set());
+    sources.get(pm[1]).add(pm[2]);
+  }
+  if (sources.size === 0) sources.set("1", new Set(["1"]));
+
+  // TVBox 风格：线路名 $$$ 分隔，集 "集名$playId" 以 # 分隔
+  const sortedSids = [...sources.keys()].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  const vodPlayFrom = sortedSids.map((s) => `线路${s}`).join("$$$");
+  const vodPlayUrl = sortedSids
+    .map((s) =>
+      [...sources.get(s)]
+        .sort((a, b) => parseInt(a, 10) - parseInt(b, 10))
+        .map((n) => `第${n}集$${videoId}|${s}|${n}`)
+        .join("#")
+    )
+    .join("$$$");
+
+  const item = {
+    vod_id: rawId,
+    vod_name: name || rawId,
+    vod_pic: pic,
+    vod_content: "",
+    vod_remarks: "",
+    vod_play_from: vodPlayFrom,
+    vod_play_url: vodPlayUrl,
+  };
+  if (dateM) item.vod_year = dateM[1].slice(0, 4);
+  return { list: [item] };
+}
+
+async function search(params) {
+  const keyword = String(params.wd || params.keyword || "").trim();
+  const page = parseInt(params.pg || params.page || 1, 10) || 1;
+  if (!keyword) return { page: 1, pagecount: 0, limit: PAGE_SIZE, total: 0, list: [] };
+
+  const url = `${BASE_URL}/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}&page=${page}`;
+  const htmlText = await fetchHtml(url);
+  const pagecount = lastPage(htmlText, /\/vod\/search[^"']*?page[=/](\d+)/g) || page;
+  return {
+    page,
+    pagecount,
+    limit: PAGE_SIZE,
+    total: pagecount * PAGE_SIZE,
+    list: parseVodList(htmlText),
+  };
+}
+
+async function play(params) {
+  const rawId = String(params.id || params.playId || "").trim();
+  if (!rawId) return { parse: 1, url: "", header: HEADERS };
+
+  const m = rawId.match(/(\d+)/);
+  if (!m) return { parse: 1, url: rawId, header: HEADERS };
+  const videoId = m[1];
+  const sidM = rawId.match(/\|(\d+)\|(\d+)/);
+  const sid = sidM ? sidM[1] : "1";
+  const nid = sidM ? sidM[2] : "1";
+  const playPageUrl = `${BASE_URL}/index.php/vod/play/id/${videoId}/sid/${sid}/nid/${nid}.html`;
+
+  const htmlText = await fetchHtml(playPageUrl);
+  if (htmlText) {
+    const urls = resolvePlayUrls(htmlText);
+    if (urls.length > 0) {
+      return { parse: 0, url: urls[0], header: HEADERS };
+    }
+  }
+
+  // 用已锁定的可用域名拼嗅探地址，避免把握手失败的域名交回去
+  const sniffUrl = `${base()}/index.php/vod/play/id/${videoId}/sid/${sid}/nid/${nid}.html`;
+  console.warn(`[kkb] play 未提取到直链，回落嗅探 ${sniffUrl}`);
+  return { parse: 1, url: sniffUrl, header: HEADERS };
+}
+
+module.exports = {
+  meta: { key: "kkb", name: "小穴生", searchable: true, quickSearch: true },
+  init,
+  home,
+  category,
+  detail,
+  play,
+  search,
+};
+  return module.exports;
+})());
+
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const text = Buffer.concat(chunks).toString("utf8").trim();
+      if (!text) return resolve({});
+      try { resolve(JSON.parse(text)); }
+      catch { resolve(Object.fromEntries(new URLSearchParams(text))); }
+    });
+    req.on("error", () => resolve({}));
+  });
+}
+
+function baseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, "");
+  const host = req.headers.host || "127.0.0.1:9988";
+  return `http://${host}`;
+}
+
+function buildConfig(req) {
+  const base = baseUrl(req);
+  return {
+    sites: [...sites.values()].map((s) => ({
+      key: `nodejs_${s.meta.key}`,
+      name: s.meta.name || s.meta.key,
+      type: 3,
+      api: `${base}/spider/${s.meta.key}/3`,
+      searchable: s.meta.searchable === false ? 0 : 1,
+      quickSearch: s.meta.quickSearch === false ? 0 : 1,
+      filterable: s.meta.filterable ? 1 : 0,
+      changeable: 0,
+    })),
+    parses: [],
+    lives: [],
+  };
+}
+
+async function handle(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const parts = url.pathname.split("/").filter(Boolean);
+
+  if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
+    return sendJson(res, 200, { ok: true, sites: [...sites.keys()] });
+  }
+  if (req.method === "GET" && (url.pathname === "/config" || url.pathname === "/full-config")) {
+    return sendJson(res, 200, buildConfig(req));
+  }
+
+  // POST /spider/:key/:type/:action  或  /spider/:key/:action
+  if (parts[0] === "spider" && parts.length >= 3) {
+    const key = decodeURIComponent(parts[1]);
+    const action = parts[parts.length - 1];
+    const site = sites.get(key);
+    if (!site) return sendJson(res, 404, { error: `unknown site: ${key}` });
+    if (!ACTIONS.includes(action) || typeof site[action] !== "function") {
+      return sendJson(res, 404, { error: `unknown action: ${action}` });
+    }
+    const body = req.method === "POST" ? await readBody(req) : {};
+    const params = { ...Object.fromEntries(url.searchParams), ...body };
+    try {
+      const result = await site[action](params, { req, baseUrl: baseUrl(req) });
+      return sendJson(res, 200, result ?? {});
+    } catch (err) {
+      console.error(`[catvod] ${key}/${action} 出错:`, err);
+      return sendJson(res, 500, { error: String((err && err.message) || err) });
+    }
+  }
+
+  return sendJson(res, 404, { error: "not found" });
+}
+
+function start(port = Number(process.env.PORT || 9988)) {
+  if (server) return Promise.resolve(server);
+  server = http.createServer((req, res) => {
+    handle(req, res).catch((err) => sendJson(res, 500, { error: String(err) }));
+  });
+  return new Promise((resolve) => {
+    server.listen(port, () => {
+      console.log(`[catvod] 监听 http://127.0.0.1:${server.address().port}，/config 已就绪`);
+      resolve(server);
+    });
+  });
+}
+
+function stop() {
+  return new Promise((resolve) => {
+    if (!server) return resolve();
+    server.close(() => { server = null; resolve(); });
+  });
+}
+
+module.exports = { start, stop };
+
+if (require.main === module && !process.env.CATVOD_DISABLE_AUTOSTART) {
+  start();
 }
