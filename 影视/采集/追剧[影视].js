@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: zhuiju）
 // @dependencies: axios, cheerio
 // @version 1.0.1
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/追剧[影视].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/采集/追剧[影视].js
 
 
 /**

@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: dbku）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/独播库[影视].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/采集/独播库[影视].js
 
 /**
  * 独播库（key: dbku）

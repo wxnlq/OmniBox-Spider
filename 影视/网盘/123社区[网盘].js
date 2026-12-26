@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: 123ypzysq）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/123社区[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/123社区[网盘].js
 
 /**
  * 123社区（key: 123ypzysq）

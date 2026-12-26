@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: xiaopingguo）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/苹果[影视].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/采集/苹果[影视].js
 
 /**
  * 苹果（key: xiaopingguo）

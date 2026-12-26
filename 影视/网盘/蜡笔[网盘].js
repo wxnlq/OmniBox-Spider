@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: labi）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/蜡笔[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/蜡笔[网盘].js
 
 /**
  * 蜡笔（key: labi）

@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: quanpansou）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/全盘搜[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/全盘搜[网盘].js
 
 /**
  * 全盘搜（key: quanpansou）

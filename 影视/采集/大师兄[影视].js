@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: dashixiong）
 // @dependencies: axios, cheerio
 // @version 1.0.1
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/大师兄[影视].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/采集/大师兄[影视].js
 
 /**
  * 「直」大师兄（key: dashixiong）

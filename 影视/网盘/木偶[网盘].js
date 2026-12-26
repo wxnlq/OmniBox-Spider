@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: muou）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/木偶[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/木偶[网盘].js
 
 /**
  * 木偶（key: muou）

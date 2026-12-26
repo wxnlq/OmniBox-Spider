@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: rrdyw）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/人人[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/人人[网盘].js
 
 /**
  * 人人（key: rrdyw）

@@ -3,7 +3,7 @@
 // @description OmniBox 影视源（key: czzy）
 // @dependencies: axios, cheerio
 // @version 1.0.0
-// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/厂长[网盘].js
+// @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/网盘/厂长[网盘].js
 
 /**
  * 厂长（key: czzy）
