@@ -2,7 +2,7 @@
 // @author
 // @description OmniBox 影视源（key: mengtaiqi）
 // @dependencies: axios, cheerio
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/蒙太奇[影视].js
 
 /**
@@ -2599,8 +2599,8 @@ var require_hls_parser = __commonJS({
     exports.parse = parse_1.default;
     var stringify_1 = __importDefault(require_stringify());
     exports.stringify = stringify_1.default;
-    var types = __importStar(require_types());
-    exports.types = types;
+    var types2 = __importStar(require_types());
+    exports.types = types2;
   }
 });
 var HLS = __toESM(require_hls_parser(), 1);
@@ -2616,6 +2616,42 @@ var req = _axios.create({
   proxy: false
 });
 var req_default = req;
+const buffer = (() => { const m = __requireShim("node:buffer"); return m && m.default ? m.default : m; })(); const { Buffer: Buffer2 } = __requireShim("node:buffer");
+const { types } = __requireShim("node:util");
+var isUtf8 = buffer.isUtf8 ?? ((bytes) => Buffer2.from(bytes.toString("utf8")).equals(bytes));
+var CompatTextDecoder = class {
+  constructor(encoding, options = {}) {
+    const NativeTextDecoder = globalThis.TextDecoder;
+    let decoder;
+    try {
+      return new NativeTextDecoder(encoding, options);
+    } catch (error) {
+      if (error?.code !== "ERR_NO_ICU" || !options?.fatal) throw error;
+      decoder = new NativeTextDecoder(encoding, { fatal: false, ignoreBOM: Boolean(options.ignoreBOM) });
+      if (decoder.encoding !== "utf-8") throw error;
+    }
+    return {
+      encoding: decoder.encoding,
+      fatal: true,
+      ignoreBOM: decoder.ignoreBOM,
+      decode(input, decodeOptions = {}) {
+        if (decodeOptions?.stream) throw new TypeError("无 ICU 的 UTF-8 回退仅支持完整输入");
+        let bytes;
+        if (ArrayBuffer.isView(input)) bytes = Buffer2.from(input.buffer, input.byteOffset, input.byteLength);
+        else if (types.isAnyArrayBuffer(input)) bytes = Buffer2.from(input);
+        else return decoder.decode(input, decodeOptions);
+        if (types.isSharedArrayBuffer(bytes.buffer)) bytes = Buffer2.from(bytes);
+        if (!isUtf8(bytes)) {
+          throw Object.assign(new TypeError("The encoded data was not valid for encoding utf-8"), { code: "ERR_ENCODING_INVALID_ENCODED_DATA" });
+        }
+        return decoder.decode(bytes, decodeOptions);
+      }
+    };
+  }
+};
+function decodeStrictUtf8(bytes) {
+  return new CompatTextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
 var RESPONSE_MAGIC = "eGRkYXBwc2VjcmV0a2V5";
 var text = (value) => String(value ?? "").trim();
 var label = (value) => text(value).replace(/[$#]/g, "_");
@@ -2779,7 +2815,7 @@ function createV7AppSpider({
     const bytes = Buffer.concat([head, Buffer.from(prefix.slice(size), "base64")]);
     if (bytes.length < 32 || bytes.length % 16) throw new Error("响应分块无效");
     const decoder = crypto.createDecipheriv("aes-128-cbc", REQUEST_KEY, bytes.subarray(0, 16));
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat([decoder.update(bytes.subarray(16)), decoder.final()])));
+    return JSON.parse(decodeStrictUtf8(Buffer.concat([decoder.update(bytes.subarray(16)), decoder.final()])));
   }
   function createClient() {
     let endpoints = [], expiresAt = 0, pending;
@@ -2875,7 +2911,7 @@ function createV7AppSpider({
       }
       parts.push(block.subarray(end + 1));
     }
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(parts)));
+    return JSON.parse(decodeStrictUtf8(Buffer.concat(parts)));
   }
   async function home(api) {
     const data = await api("nav");

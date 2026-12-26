@@ -2,9 +2,15 @@
 // @author
 // @description OmniBox 影视源（key: jiong）
 // @dependencies: axios, cheerio
-// @version 1.0.0
+// @version 1.0.1
 // @downloadURL https://gh-proxy.org/https://github.com/wxnlq/OmniBox-Spider/raw/refs/heads/main/影视/移植/囧次元[影视].js
 
+/**
+ * 囧次元（key: jiong）
+ * OmniBox JavaScript 源：新建 JavaScript 类型源后整文件贴入。
+ * 由 tools/gen-omnibox-from-vendor.js 从 vendor/spiders/囧次元.js 生成，改站请改 vendor 原文件后重新生成。
+ * 可选环境变量：JIONG_URLS=地址1,地址2（覆盖站点默认地址）
+ */
 /**
  * 囧次元（key: jiong）
  * OmniBox JavaScript 源：新建 JavaScript 类型源后整文件贴入。
@@ -520,7 +526,1785 @@ function __wrapSite(site) {
 const __site = (() => {
   const module = { exports: {} };
   const exports = module.exports;
-const crypto = (() => { const m = __requireShim("node:crypto"); return m && m.default ? m.default : m; })();
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJS = (cb, mod) => function __require() {
+  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var require_bignumber = __commonJS({
+  "node_modules/bignumber.js/bignumber.js"(exports, module) {
+    (function(globalObject) {
+      "use strict";
+      var BigNumber, isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i, mathceil = Math.ceil, mathfloor = Math.floor, bignumberError = "[BigNumber Error] ", tooManyDigits = bignumberError + "Number primitive has more than 15 significant digits: ", BASE = 1e14, LOG_BASE = 14, MAX_SAFE_INTEGER = 9007199254740991, POWS_TEN = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13], SQRT_BASE = 1e7, MAX = 1e9;
+      function clone(configObject) {
+        var div, convertBase, parseNumeric, P = BigNumber2.prototype = { constructor: BigNumber2, toString: null, valueOf: null }, ONE = new BigNumber2(1), DECIMAL_PLACES = 20, ROUNDING_MODE = 4, TO_EXP_NEG = -7, TO_EXP_POS = 21, MIN_EXP = -1e7, MAX_EXP = 1e7, CRYPTO = false, MODULO_MODE = 1, POW_PRECISION = 0, FORMAT = {
+          prefix: "",
+          groupSize: 3,
+          secondaryGroupSize: 0,
+          groupSeparator: ",",
+          decimalSeparator: ".",
+          fractionGroupSize: 0,
+          fractionGroupSeparator: " ",
+          // non-breaking space
+          suffix: ""
+        }, ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz", alphabetHasNormalDecimalDigits = true;
+        function BigNumber2(v, b) {
+          var alphabet, c, caseChanged, e, i, isNum, len, str, x = this;
+          if (!(x instanceof BigNumber2)) return new BigNumber2(v, b);
+          if (b == null) {
+            if (v && v._isBigNumber === true) {
+              x.s = v.s;
+              if (!v.c || v.e > MAX_EXP) {
+                x.c = x.e = null;
+              } else if (v.e < MIN_EXP) {
+                x.c = [x.e = 0];
+              } else {
+                x.e = v.e;
+                x.c = v.c.slice();
+              }
+              return;
+            }
+            if ((isNum = typeof v == "number") && v * 0 == 0) {
+              x.s = 1 / v < 0 ? (v = -v, -1) : 1;
+              if (v === ~~v) {
+                for (e = 0, i = v; i >= 10; i /= 10, e++) ;
+                if (e > MAX_EXP) {
+                  x.c = x.e = null;
+                } else {
+                  x.e = e;
+                  x.c = [v];
+                }
+                return;
+              }
+              str = String(v);
+            } else {
+              if (!isNumeric.test(str = String(v))) return parseNumeric(x, str, isNum);
+              x.s = str.charCodeAt(0) == 45 ? (str = str.slice(1), -1) : 1;
+            }
+            if ((e = str.indexOf(".")) > -1) str = str.replace(".", "");
+            if ((i = str.search(/e/i)) > 0) {
+              if (e < 0) e = i;
+              e += +str.slice(i + 1);
+              str = str.substring(0, i);
+            } else if (e < 0) {
+              e = str.length;
+            }
+          } else {
+            intCheck(b, 2, ALPHABET.length, "Base");
+            if (b == 10 && alphabetHasNormalDecimalDigits) {
+              x = new BigNumber2(v);
+              return round(x, DECIMAL_PLACES + x.e + 1, ROUNDING_MODE);
+            }
+            str = String(v);
+            if (isNum = typeof v == "number") {
+              if (v * 0 != 0) return parseNumeric(x, str, isNum, b);
+              x.s = 1 / v < 0 ? (str = str.slice(1), -1) : 1;
+              if (BigNumber2.DEBUG && str.replace(/^0\.0*|\./, "").length > 15) {
+                throw Error(tooManyDigits + v);
+              }
+            } else {
+              x.s = str.charCodeAt(0) === 45 ? (str = str.slice(1), -1) : 1;
+            }
+            alphabet = ALPHABET.slice(0, b);
+            e = i = 0;
+            for (len = str.length; i < len; i++) {
+              if (alphabet.indexOf(c = str.charAt(i)) < 0) {
+                if (c == ".") {
+                  if (i > e) {
+                    e = len;
+                    continue;
+                  }
+                } else if (!caseChanged) {
+                  if (str == str.toUpperCase() && (str = str.toLowerCase()) || str == str.toLowerCase() && (str = str.toUpperCase())) {
+                    caseChanged = true;
+                    i = -1;
+                    e = 0;
+                    continue;
+                  }
+                }
+                return parseNumeric(x, String(v), isNum, b);
+              }
+            }
+            isNum = false;
+            str = convertBase(str, b, 10, x.s);
+            if ((e = str.indexOf(".")) > -1) str = str.replace(".", "");
+            else e = str.length;
+          }
+          for (i = 0; str.charCodeAt(i) === 48; i++) ;
+          for (len = str.length; str.charCodeAt(--len) === 48; ) ;
+          if (str = str.slice(i, ++len)) {
+            len -= i;
+            if (isNum && BigNumber2.DEBUG && len > 15 && (v > MAX_SAFE_INTEGER || v !== mathfloor(v))) {
+              throw Error(tooManyDigits + x.s * v);
+            }
+            if ((e = e - i - 1) > MAX_EXP) {
+              x.c = x.e = null;
+            } else if (e < MIN_EXP) {
+              x.c = [x.e = 0];
+            } else {
+              x.e = e;
+              x.c = [];
+              i = (e + 1) % LOG_BASE;
+              if (e < 0) i += LOG_BASE;
+              if (i < len) {
+                if (i) x.c.push(+str.slice(0, i));
+                for (len -= LOG_BASE; i < len; ) {
+                  x.c.push(+str.slice(i, i += LOG_BASE));
+                }
+                i = LOG_BASE - (str = str.slice(i)).length;
+              } else {
+                i -= len;
+              }
+              for (; i--; str += "0") ;
+              x.c.push(+str);
+            }
+          } else {
+            x.c = [x.e = 0];
+          }
+        }
+        BigNumber2.clone = clone;
+        BigNumber2.ROUND_UP = 0;
+        BigNumber2.ROUND_DOWN = 1;
+        BigNumber2.ROUND_CEIL = 2;
+        BigNumber2.ROUND_FLOOR = 3;
+        BigNumber2.ROUND_HALF_UP = 4;
+        BigNumber2.ROUND_HALF_DOWN = 5;
+        BigNumber2.ROUND_HALF_EVEN = 6;
+        BigNumber2.ROUND_HALF_CEIL = 7;
+        BigNumber2.ROUND_HALF_FLOOR = 8;
+        BigNumber2.EUCLID = 9;
+        BigNumber2.config = BigNumber2.set = function(obj) {
+          var p, v;
+          if (obj != null) {
+            if (typeof obj == "object") {
+              if (obj.hasOwnProperty(p = "DECIMAL_PLACES")) {
+                v = obj[p];
+                intCheck(v, 0, MAX, p);
+                DECIMAL_PLACES = v;
+              }
+              if (obj.hasOwnProperty(p = "ROUNDING_MODE")) {
+                v = obj[p];
+                intCheck(v, 0, 8, p);
+                ROUNDING_MODE = v;
+              }
+              if (obj.hasOwnProperty(p = "EXPONENTIAL_AT")) {
+                v = obj[p];
+                if (v && v.pop) {
+                  intCheck(v[0], -MAX, 0, p);
+                  intCheck(v[1], 0, MAX, p);
+                  TO_EXP_NEG = v[0];
+                  TO_EXP_POS = v[1];
+                } else {
+                  intCheck(v, -MAX, MAX, p);
+                  TO_EXP_NEG = -(TO_EXP_POS = v < 0 ? -v : v);
+                }
+              }
+              if (obj.hasOwnProperty(p = "RANGE")) {
+                v = obj[p];
+                if (v && v.pop) {
+                  intCheck(v[0], -MAX, -1, p);
+                  intCheck(v[1], 1, MAX, p);
+                  MIN_EXP = v[0];
+                  MAX_EXP = v[1];
+                } else {
+                  intCheck(v, -MAX, MAX, p);
+                  if (v) {
+                    MIN_EXP = -(MAX_EXP = v < 0 ? -v : v);
+                  } else {
+                    throw Error(bignumberError + p + " cannot be zero: " + v);
+                  }
+                }
+              }
+              if (obj.hasOwnProperty(p = "CRYPTO")) {
+                v = obj[p];
+                if (v === !!v) {
+                  if (v) {
+                    if (typeof crypto != "undefined" && crypto && (crypto.getRandomValues || crypto.randomBytes)) {
+                      CRYPTO = v;
+                    } else {
+                      CRYPTO = !v;
+                      throw Error(bignumberError + "crypto unavailable");
+                    }
+                  } else {
+                    CRYPTO = v;
+                  }
+                } else {
+                  throw Error(bignumberError + p + " not true or false: " + v);
+                }
+              }
+              if (obj.hasOwnProperty(p = "MODULO_MODE")) {
+                v = obj[p];
+                intCheck(v, 0, 9, p);
+                MODULO_MODE = v;
+              }
+              if (obj.hasOwnProperty(p = "POW_PRECISION")) {
+                v = obj[p];
+                intCheck(v, 0, MAX, p);
+                POW_PRECISION = v;
+              }
+              if (obj.hasOwnProperty(p = "FORMAT")) {
+                v = obj[p];
+                if (typeof v == "object") FORMAT = v;
+                else throw Error(bignumberError + p + " not an object: " + v);
+              }
+              if (obj.hasOwnProperty(p = "ALPHABET")) {
+                v = obj[p];
+                if (typeof v == "string" && !/^.?$|[+\-.\s]|(.).*\1/.test(v)) {
+                  alphabetHasNormalDecimalDigits = v.slice(0, 10) == "0123456789";
+                  ALPHABET = v;
+                } else {
+                  throw Error(bignumberError + p + " invalid: " + v);
+                }
+              }
+            } else {
+              throw Error(bignumberError + "Object expected: " + obj);
+            }
+          }
+          return {
+            DECIMAL_PLACES,
+            ROUNDING_MODE,
+            EXPONENTIAL_AT: [TO_EXP_NEG, TO_EXP_POS],
+            RANGE: [MIN_EXP, MAX_EXP],
+            CRYPTO,
+            MODULO_MODE,
+            POW_PRECISION,
+            FORMAT,
+            ALPHABET
+          };
+        };
+        BigNumber2.isBigNumber = function(v) {
+          if (!v || v._isBigNumber !== true) return false;
+          if (!BigNumber2.DEBUG) return true;
+          var i, n, c = v.c, e = v.e, s = v.s;
+          out: if ({}.toString.call(c) == "[object Array]") {
+            if ((s === 1 || s === -1) && e >= -MAX && e <= MAX && e === mathfloor(e)) {
+              if (c[0] === 0) {
+                if (e === 0 && c.length === 1) return true;
+                break out;
+              }
+              i = (e + 1) % LOG_BASE;
+              if (i < 1) i += LOG_BASE;
+              if (String(c[0]).length == i) {
+                for (i = 0; i < c.length; i++) {
+                  n = c[i];
+                  if (n < 0 || n >= BASE || n !== mathfloor(n)) break out;
+                }
+                if (n !== 0) return true;
+              }
+            }
+          } else if (c === null && e === null && (s === null || s === 1 || s === -1)) {
+            return true;
+          }
+          throw Error(bignumberError + "Invalid BigNumber: " + v);
+        };
+        BigNumber2.maximum = BigNumber2.max = function() {
+          return maxOrMin(arguments, -1);
+        };
+        BigNumber2.minimum = BigNumber2.min = function() {
+          return maxOrMin(arguments, 1);
+        };
+        BigNumber2.random = (function() {
+          var pow2_53 = 9007199254740992;
+          var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
+            return mathfloor(Math.random() * pow2_53);
+          } : function() {
+            return (Math.random() * 1073741824 | 0) * 8388608 + (Math.random() * 8388608 | 0);
+          };
+          return function(dp) {
+            var a, b, e, k, v, i = 0, c = [], rand = new BigNumber2(ONE);
+            if (dp == null) dp = DECIMAL_PLACES;
+            else intCheck(dp, 0, MAX);
+            k = mathceil(dp / LOG_BASE);
+            if (CRYPTO) {
+              if (crypto.getRandomValues) {
+                a = crypto.getRandomValues(new Uint32Array(k *= 2));
+                for (; i < k; ) {
+                  v = a[i] * 131072 + (a[i + 1] >>> 11);
+                  if (v >= 9e15) {
+                    b = crypto.getRandomValues(new Uint32Array(2));
+                    a[i] = b[0];
+                    a[i + 1] = b[1];
+                  } else {
+                    c.push(v % 1e14);
+                    i += 2;
+                  }
+                }
+                i = k / 2;
+              } else if (crypto.randomBytes) {
+                a = crypto.randomBytes(k *= 7);
+                for (; i < k; ) {
+                  v = (a[i] & 31) * 281474976710656 + a[i + 1] * 1099511627776 + a[i + 2] * 4294967296 + a[i + 3] * 16777216 + (a[i + 4] << 16) + (a[i + 5] << 8) + a[i + 6];
+                  if (v >= 9e15) {
+                    crypto.randomBytes(7).copy(a, i);
+                  } else {
+                    c.push(v % 1e14);
+                    i += 7;
+                  }
+                }
+                i = k / 7;
+              } else {
+                CRYPTO = false;
+                throw Error(bignumberError + "crypto unavailable");
+              }
+            }
+            if (!CRYPTO) {
+              for (; i < k; ) {
+                v = random53bitInt();
+                if (v < 9e15) c[i++] = v % 1e14;
+              }
+            }
+            k = c[--i];
+            dp %= LOG_BASE;
+            if (k && dp) {
+              v = POWS_TEN[LOG_BASE - dp];
+              c[i] = mathfloor(k / v) * v;
+            }
+            for (; c[i] === 0; c.pop(), i--) ;
+            if (i < 0) {
+              c = [e = 0];
+            } else {
+              for (e = -1; c[0] === 0; c.splice(0, 1), e -= LOG_BASE) ;
+              for (i = 1, v = c[0]; v >= 10; v /= 10, i++) ;
+              if (i < LOG_BASE) e -= LOG_BASE - i;
+            }
+            rand.e = e;
+            rand.c = c;
+            return rand;
+          };
+        })();
+        BigNumber2.sum = function() {
+          var i = 1, args = arguments, sum = new BigNumber2(args[0]);
+          for (; i < args.length; ) sum = sum.plus(args[i++]);
+          return sum;
+        };
+        convertBase = (function() {
+          var decimal = "0123456789";
+          function toBaseOut(str, baseIn, baseOut, alphabet) {
+            var j, arr = [0], arrL, i = 0, len = str.length;
+            for (; i < len; ) {
+              for (arrL = arr.length; arrL--; arr[arrL] *= baseIn) ;
+              arr[0] += alphabet.indexOf(str.charAt(i++));
+              for (j = 0; j < arr.length; j++) {
+                if (arr[j] > baseOut - 1) {
+                  if (arr[j + 1] == null) arr[j + 1] = 0;
+                  arr[j + 1] += arr[j] / baseOut | 0;
+                  arr[j] %= baseOut;
+                }
+              }
+            }
+            return arr.reverse();
+          }
+          return function(str, baseIn, baseOut, sign, callerIsToString) {
+            var alphabet, d, e, k, r, x, xc, y, i = str.indexOf("."), dp = DECIMAL_PLACES, rm = ROUNDING_MODE;
+            if (i >= 0) {
+              k = POW_PRECISION;
+              POW_PRECISION = 0;
+              str = str.replace(".", "");
+              y = new BigNumber2(baseIn);
+              x = y.pow(str.length - i);
+              POW_PRECISION = k;
+              y.c = toBaseOut(
+                toFixedPoint(coeffToString(x.c), x.e, "0"),
+                10,
+                baseOut,
+                decimal
+              );
+              y.e = y.c.length;
+            }
+            xc = toBaseOut(str, baseIn, baseOut, callerIsToString ? (alphabet = ALPHABET, decimal) : (alphabet = decimal, ALPHABET));
+            e = k = xc.length;
+            for (; xc[--k] == 0; xc.pop()) ;
+            if (!xc[0]) return alphabet.charAt(0);
+            if (i < 0) {
+              --e;
+            } else {
+              x.c = xc;
+              x.e = e;
+              x.s = sign;
+              x = div(x, y, dp, rm, baseOut);
+              xc = x.c;
+              r = x.r;
+              e = x.e;
+            }
+            d = e + dp + 1;
+            i = xc[d];
+            k = baseOut / 2;
+            r = r || d < 0 || xc[d + 1] != null;
+            r = rm < 4 ? (i != null || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2)) : i > k || i == k && (rm == 4 || r || rm == 6 && xc[d - 1] & 1 || rm == (x.s < 0 ? 8 : 7));
+            if (d < 1 || !xc[0]) {
+              str = r ? toFixedPoint(alphabet.charAt(1), -dp, alphabet.charAt(0)) : alphabet.charAt(0);
+            } else {
+              xc.length = d;
+              if (r) {
+                for (--baseOut; ++xc[--d] > baseOut; ) {
+                  xc[d] = 0;
+                  if (!d) {
+                    ++e;
+                    xc = [1].concat(xc);
+                  }
+                }
+              }
+              for (k = xc.length; !xc[--k]; ) ;
+              for (i = 0, str = ""; i <= k; str += alphabet.charAt(xc[i++])) ;
+              str = toFixedPoint(str, e, alphabet.charAt(0));
+            }
+            return str;
+          };
+        })();
+        div = (function() {
+          function multiply(x, k, base) {
+            var m, temp, xlo, xhi, carry = 0, i = x.length, klo = k % SQRT_BASE, khi = k / SQRT_BASE | 0;
+            for (x = x.slice(); i--; ) {
+              xlo = x[i] % SQRT_BASE;
+              xhi = x[i] / SQRT_BASE | 0;
+              m = khi * xlo + xhi * klo;
+              temp = klo * xlo + m % SQRT_BASE * SQRT_BASE + carry;
+              carry = (temp / base | 0) + (m / SQRT_BASE | 0) + khi * xhi;
+              x[i] = temp % base;
+            }
+            if (carry) x = [carry].concat(x);
+            return x;
+          }
+          function compare2(a, b, aL, bL) {
+            var i, cmp;
+            if (aL != bL) {
+              cmp = aL > bL ? 1 : -1;
+            } else {
+              for (i = cmp = 0; i < aL; i++) {
+                if (a[i] != b[i]) {
+                  cmp = a[i] > b[i] ? 1 : -1;
+                  break;
+                }
+              }
+            }
+            return cmp;
+          }
+          function subtract(a, b, aL, base) {
+            var i = 0;
+            for (; aL--; ) {
+              a[aL] -= i;
+              i = a[aL] < b[aL] ? 1 : 0;
+              a[aL] = i * base + a[aL] - b[aL];
+            }
+            for (; !a[0] && a.length > 1; a.splice(0, 1)) ;
+          }
+          return function(x, y, dp, rm, base) {
+            var cmp, e, i, more, n, prod, prodL, q, qc, rem, remL, rem0, xi, xL, yc0, yL, yz, s = x.s == y.s ? 1 : -1, xc = x.c, yc = y.c;
+            if (!xc || !xc[0] || !yc || !yc[0]) {
+              return new BigNumber2(
+                // Return NaN if either NaN, or both Infinity or 0.
+                !x.s || !y.s || (xc ? yc && xc[0] == yc[0] : !yc) ? NaN : (
+                  // Return ±0 if x is ±0 or y is ±Infinity, or return ±Infinity as y is ±0.
+                  xc && xc[0] == 0 || !yc ? s * 0 : s / 0
+                )
+              );
+            }
+            q = new BigNumber2(s);
+            qc = q.c = [];
+            e = x.e - y.e;
+            s = dp + e + 1;
+            if (!base) {
+              base = BASE;
+              e = bitFloor(x.e / LOG_BASE) - bitFloor(y.e / LOG_BASE);
+              s = s / LOG_BASE | 0;
+            }
+            for (i = 0; yc[i] == (xc[i] || 0); i++) ;
+            if (yc[i] > (xc[i] || 0)) e--;
+            if (s < 0) {
+              qc.push(1);
+              more = true;
+            } else {
+              xL = xc.length;
+              yL = yc.length;
+              i = 0;
+              s += 2;
+              n = mathfloor(base / (yc[0] + 1));
+              if (n > 1) {
+                yc = multiply(yc, n, base);
+                xc = multiply(xc, n, base);
+                yL = yc.length;
+                xL = xc.length;
+              }
+              xi = yL;
+              rem = xc.slice(0, yL);
+              remL = rem.length;
+              for (; remL < yL; rem[remL++] = 0) ;
+              yz = yc.slice();
+              yz = [0].concat(yz);
+              yc0 = yc[0];
+              if (yc[1] >= base / 2) yc0++;
+              do {
+                n = 0;
+                cmp = compare2(yc, rem, yL, remL);
+                if (cmp < 0) {
+                  rem0 = rem[0];
+                  if (yL != remL) rem0 = rem0 * base + (rem[1] || 0);
+                  n = mathfloor(rem0 / yc0);
+                  if (n > 1) {
+                    if (n >= base) n = base - 1;
+                    prod = multiply(yc, n, base);
+                    prodL = prod.length;
+                    remL = rem.length;
+                    while (compare2(prod, rem, prodL, remL) == 1) {
+                      n--;
+                      subtract(prod, yL < prodL ? yz : yc, prodL, base);
+                      prodL = prod.length;
+                      cmp = 1;
+                    }
+                  } else {
+                    if (n == 0) {
+                      cmp = n = 1;
+                    }
+                    prod = yc.slice();
+                    prodL = prod.length;
+                  }
+                  if (prodL < remL) prod = [0].concat(prod);
+                  subtract(rem, prod, remL, base);
+                  remL = rem.length;
+                  if (cmp == -1) {
+                    while (compare2(yc, rem, yL, remL) < 1) {
+                      n++;
+                      subtract(rem, yL < remL ? yz : yc, remL, base);
+                      remL = rem.length;
+                    }
+                  }
+                } else if (cmp === 0) {
+                  n++;
+                  rem = [0];
+                }
+                qc[i++] = n;
+                if (rem[0]) {
+                  rem[remL++] = xc[xi] || 0;
+                } else {
+                  rem = [xc[xi]];
+                  remL = 1;
+                }
+              } while ((xi++ < xL || rem[0] != null) && s--);
+              more = rem[0] != null;
+              if (!qc[0]) qc.splice(0, 1);
+            }
+            if (base == BASE) {
+              for (i = 1, s = qc[0]; s >= 10; s /= 10, i++) ;
+              round(q, dp + (q.e = i + e * LOG_BASE - 1) + 1, rm, more);
+            } else {
+              q.e = e;
+              q.r = +more;
+            }
+            return q;
+          };
+        })();
+        function format(n, i, rm, id) {
+          var c0, e, ne, len, str;
+          if (rm == null) rm = ROUNDING_MODE;
+          else intCheck(rm, 0, 8);
+          if (!n.c) return n.toString();
+          c0 = n.c[0];
+          ne = n.e;
+          if (i == null) {
+            str = coeffToString(n.c);
+            str = id == 1 || id == 2 && (ne <= TO_EXP_NEG || ne >= TO_EXP_POS) ? toExponential(str, ne) : toFixedPoint(str, ne, "0");
+          } else {
+            n = round(new BigNumber2(n), i, rm);
+            e = n.e;
+            str = coeffToString(n.c);
+            len = str.length;
+            if (id == 1 || id == 2 && (i <= e || e <= TO_EXP_NEG)) {
+              for (; len < i; str += "0", len++) ;
+              str = toExponential(str, e);
+            } else {
+              i -= ne + (id === 2 && e > ne);
+              str = toFixedPoint(str, e, "0");
+              if (e + 1 > len) {
+                if (--i > 0) for (str += "."; i--; str += "0") ;
+              } else {
+                i += e - len;
+                if (i > 0) {
+                  if (e + 1 == len) str += ".";
+                  for (; i--; str += "0") ;
+                }
+              }
+            }
+          }
+          return n.s < 0 && c0 ? "-" + str : str;
+        }
+        function maxOrMin(args, n) {
+          var k, y, i = 1, x = new BigNumber2(args[0]);
+          for (; i < args.length; i++) {
+            y = new BigNumber2(args[i]);
+            if (!y.s || (k = compare(x, y)) === n || k === 0 && x.s === n) {
+              x = y;
+            }
+          }
+          return x;
+        }
+        function normalise(n, c, e) {
+          var i = 1, j = c.length;
+          for (; !c[--j]; c.pop()) ;
+          for (j = c[0]; j >= 10; j /= 10, i++) ;
+          if ((e = i + e * LOG_BASE - 1) > MAX_EXP) {
+            n.c = n.e = null;
+          } else if (e < MIN_EXP) {
+            n.c = [n.e = 0];
+          } else {
+            n.e = e;
+            n.c = c;
+          }
+          return n;
+        }
+        parseNumeric = (function() {
+          var basePrefix = /^(-?)0([xbo])(?=\w[\w.]*$)/i, dotAfter = /^([^.]+)\.$/, dotBefore = /^\.([^.]+)$/, isInfinityOrNaN = /^-?(Infinity|NaN)$/, whitespaceOrPlus = /^\s*\+(?=[\w.])|^\s+|\s+$/g;
+          return function(x, str, isNum, b) {
+            var base, s = isNum ? str : str.replace(whitespaceOrPlus, "");
+            if (isInfinityOrNaN.test(s)) {
+              x.s = isNaN(s) ? null : s < 0 ? -1 : 1;
+            } else {
+              if (!isNum) {
+                s = s.replace(basePrefix, function(m, p1, p2) {
+                  base = (p2 = p2.toLowerCase()) == "x" ? 16 : p2 == "b" ? 2 : 8;
+                  return !b || b == base ? p1 : m;
+                });
+                if (b) {
+                  base = b;
+                  s = s.replace(dotAfter, "$1").replace(dotBefore, "0.$1");
+                }
+                if (str != s) return new BigNumber2(s, base);
+              }
+              if (BigNumber2.DEBUG) {
+                throw Error(bignumberError + "Not a" + (b ? " base " + b : "") + " number: " + str);
+              }
+              x.s = null;
+            }
+            x.c = x.e = null;
+          };
+        })();
+        function round(x, sd, rm, r) {
+          var d, i, j, k, n, ni, rd, xc = x.c, pows10 = POWS_TEN;
+          if (xc) {
+            out: {
+              for (d = 1, k = xc[0]; k >= 10; k /= 10, d++) ;
+              i = sd - d;
+              if (i < 0) {
+                i += LOG_BASE;
+                j = sd;
+                n = xc[ni = 0];
+                rd = mathfloor(n / pows10[d - j - 1] % 10);
+              } else {
+                ni = mathceil((i + 1) / LOG_BASE);
+                if (ni >= xc.length) {
+                  if (r) {
+                    for (; xc.length <= ni; xc.push(0)) ;
+                    n = rd = 0;
+                    d = 1;
+                    i %= LOG_BASE;
+                    j = i - LOG_BASE + 1;
+                  } else {
+                    break out;
+                  }
+                } else {
+                  n = k = xc[ni];
+                  for (d = 1; k >= 10; k /= 10, d++) ;
+                  i %= LOG_BASE;
+                  j = i - LOG_BASE + d;
+                  rd = j < 0 ? 0 : mathfloor(n / pows10[d - j - 1] % 10);
+                }
+              }
+              r = r || sd < 0 || // Are there any non-zero digits after the rounding digit?
+              // The expression  n % pows10[d - j - 1]  returns all digits of n to the right
+              // of the digit at j, e.g. if n is 908714 and j is 2, the expression gives 714.
+              xc[ni + 1] != null || (j < 0 ? n : n % pows10[d - j - 1]);
+              r = rm < 4 ? (rd || r) && (rm == 0 || rm == (x.s < 0 ? 3 : 2)) : rd > 5 || rd == 5 && (rm == 4 || r || rm == 6 && // Check whether the digit to the left of the rounding digit is odd.
+              (i > 0 ? j > 0 ? n / pows10[d - j] : 0 : xc[ni - 1]) % 10 & 1 || rm == (x.s < 0 ? 8 : 7));
+              if (sd < 1 || !xc[0]) {
+                xc.length = 0;
+                if (r) {
+                  sd -= x.e + 1;
+                  xc[0] = pows10[(LOG_BASE - sd % LOG_BASE) % LOG_BASE];
+                  x.e = -sd || 0;
+                } else {
+                  xc[0] = x.e = 0;
+                }
+                return x;
+              }
+              if (i == 0) {
+                xc.length = ni;
+                k = 1;
+                ni--;
+              } else {
+                xc.length = ni + 1;
+                k = pows10[LOG_BASE - i];
+                xc[ni] = j > 0 ? mathfloor(n / pows10[d - j] % pows10[j]) * k : 0;
+              }
+              if (r) {
+                for (; ; ) {
+                  if (ni == 0) {
+                    for (i = 1, j = xc[0]; j >= 10; j /= 10, i++) ;
+                    j = xc[0] += k;
+                    for (k = 1; j >= 10; j /= 10, k++) ;
+                    if (i != k) {
+                      x.e++;
+                      if (xc[0] == BASE) xc[0] = 1;
+                    }
+                    break;
+                  } else {
+                    xc[ni] += k;
+                    if (xc[ni] != BASE) break;
+                    xc[ni--] = 0;
+                    k = 1;
+                  }
+                }
+              }
+              for (i = xc.length; xc[--i] === 0; xc.pop()) ;
+            }
+            if (x.e > MAX_EXP) {
+              x.c = x.e = null;
+            } else if (x.e < MIN_EXP) {
+              x.c = [x.e = 0];
+            }
+          }
+          return x;
+        }
+        function valueOf(n) {
+          var str, e = n.e;
+          if (e === null) return n.toString();
+          str = coeffToString(n.c);
+          str = e <= TO_EXP_NEG || e >= TO_EXP_POS ? toExponential(str, e) : toFixedPoint(str, e, "0");
+          return n.s < 0 ? "-" + str : str;
+        }
+        P.absoluteValue = P.abs = function() {
+          var x = new BigNumber2(this);
+          if (x.s < 0) x.s = 1;
+          return x;
+        };
+        P.comparedTo = function(y, b) {
+          return compare(this, new BigNumber2(y, b));
+        };
+        P.decimalPlaces = P.dp = function(dp, rm) {
+          var c, n, v, x = this;
+          if (dp != null) {
+            intCheck(dp, 0, MAX);
+            if (rm == null) rm = ROUNDING_MODE;
+            else intCheck(rm, 0, 8);
+            return round(new BigNumber2(x), dp + x.e + 1, rm);
+          }
+          if (!(c = x.c)) return null;
+          n = ((v = c.length - 1) - bitFloor(this.e / LOG_BASE)) * LOG_BASE;
+          if (v = c[v]) for (; v % 10 == 0; v /= 10, n--) ;
+          if (n < 0) n = 0;
+          return n;
+        };
+        P.dividedBy = P.div = function(y, b) {
+          return div(this, new BigNumber2(y, b), DECIMAL_PLACES, ROUNDING_MODE);
+        };
+        P.dividedToIntegerBy = P.idiv = function(y, b) {
+          return div(this, new BigNumber2(y, b), 0, 1);
+        };
+        P.exponentiatedBy = P.pow = function(n, m) {
+          var half, isModExp, i, k, more, nIsBig, nIsNeg, nIsOdd, y, x = this;
+          n = new BigNumber2(n);
+          if (n.c && !n.isInteger()) {
+            throw Error(bignumberError + "Exponent not an integer: " + valueOf(n));
+          }
+          if (m != null) m = new BigNumber2(m);
+          nIsBig = n.e > 14;
+          if (!x.c || !x.c[0] || x.c[0] == 1 && !x.e && x.c.length == 1 || !n.c || !n.c[0]) {
+            y = new BigNumber2(Math.pow(+valueOf(x), nIsBig ? n.s * (2 - isOdd(n)) : +valueOf(n)));
+            return m ? y.mod(m) : y;
+          }
+          nIsNeg = n.s < 0;
+          if (m) {
+            if (m.c ? !m.c[0] : !m.s) return new BigNumber2(NaN);
+            isModExp = !nIsNeg && x.isInteger() && m.isInteger();
+            if (isModExp) x = x.mod(m);
+          } else if (n.e > 9 && (x.e > 0 || x.e < -1 || (x.e == 0 ? x.c[0] > 1 || nIsBig && x.c[1] >= 24e7 : x.c[0] < 8e13 || nIsBig && x.c[0] <= 9999975e7))) {
+            k = x.s < 0 && isOdd(n) ? -0 : 0;
+            if (x.e > -1) k = 1 / k;
+            return new BigNumber2(nIsNeg ? 1 / k : k);
+          } else if (POW_PRECISION) {
+            k = mathceil(POW_PRECISION / LOG_BASE + 2);
+          }
+          if (nIsBig) {
+            half = new BigNumber2(0.5);
+            if (nIsNeg) n.s = 1;
+            nIsOdd = isOdd(n);
+          } else {
+            i = Math.abs(+valueOf(n));
+            nIsOdd = i % 2;
+          }
+          y = new BigNumber2(ONE);
+          for (; ; ) {
+            if (nIsOdd) {
+              y = y.times(x);
+              if (!y.c) break;
+              if (k) {
+                if (y.c.length > k) y.c.length = k;
+              } else if (isModExp) {
+                y = y.mod(m);
+              }
+            }
+            if (i) {
+              i = mathfloor(i / 2);
+              if (i === 0) break;
+              nIsOdd = i % 2;
+            } else {
+              n = n.times(half);
+              round(n, n.e + 1, 1);
+              if (n.e > 14) {
+                nIsOdd = isOdd(n);
+              } else {
+                i = +valueOf(n);
+                if (i === 0) break;
+                nIsOdd = i % 2;
+              }
+            }
+            x = x.times(x);
+            if (k) {
+              if (x.c && x.c.length > k) x.c.length = k;
+            } else if (isModExp) {
+              x = x.mod(m);
+            }
+          }
+          if (isModExp) return y;
+          if (nIsNeg) y = ONE.div(y);
+          return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE, more) : y;
+        };
+        P.integerValue = function(rm) {
+          var n = new BigNumber2(this);
+          if (rm == null) rm = ROUNDING_MODE;
+          else intCheck(rm, 0, 8);
+          return round(n, n.e + 1, rm);
+        };
+        P.isEqualTo = P.eq = function(y, b) {
+          return compare(this, new BigNumber2(y, b)) === 0;
+        };
+        P.isFinite = function() {
+          return !!this.c;
+        };
+        P.isGreaterThan = P.gt = function(y, b) {
+          return compare(this, new BigNumber2(y, b)) > 0;
+        };
+        P.isGreaterThanOrEqualTo = P.gte = function(y, b) {
+          return (b = compare(this, new BigNumber2(y, b))) === 1 || b === 0;
+        };
+        P.isInteger = function() {
+          return !!this.c && bitFloor(this.e / LOG_BASE) > this.c.length - 2;
+        };
+        P.isLessThan = P.lt = function(y, b) {
+          return compare(this, new BigNumber2(y, b)) < 0;
+        };
+        P.isLessThanOrEqualTo = P.lte = function(y, b) {
+          return (b = compare(this, new BigNumber2(y, b))) === -1 || b === 0;
+        };
+        P.isNaN = function() {
+          return !this.s;
+        };
+        P.isNegative = function() {
+          return this.s < 0;
+        };
+        P.isPositive = function() {
+          return this.s > 0;
+        };
+        P.isZero = function() {
+          return !!this.c && this.c[0] == 0;
+        };
+        P.minus = function(y, b) {
+          var i, j, t, xLTy, x = this, a = x.s;
+          y = new BigNumber2(y, b);
+          b = y.s;
+          if (!a || !b) return new BigNumber2(NaN);
+          if (a != b) {
+            y.s = -b;
+            return x.plus(y);
+          }
+          var xe = x.e / LOG_BASE, ye = y.e / LOG_BASE, xc = x.c, yc = y.c;
+          if (!xe || !ye) {
+            if (!xc || !yc) return xc ? (y.s = -b, y) : new BigNumber2(yc ? x : NaN);
+            if (!xc[0] || !yc[0]) {
+              return yc[0] ? (y.s = -b, y) : new BigNumber2(xc[0] ? x : (
+                // IEEE 754 (2008) 6.3: n - n = -0 when rounding to -Infinity
+                ROUNDING_MODE == 3 ? -0 : 0
+              ));
+            }
+          }
+          xe = bitFloor(xe);
+          ye = bitFloor(ye);
+          xc = xc.slice();
+          if (a = xe - ye) {
+            if (xLTy = a < 0) {
+              a = -a;
+              t = xc;
+            } else {
+              ye = xe;
+              t = yc;
+            }
+            t.reverse();
+            for (b = a; b--; t.push(0)) ;
+            t.reverse();
+          } else {
+            j = (xLTy = (a = xc.length) < (b = yc.length)) ? a : b;
+            for (a = b = 0; b < j; b++) {
+              if (xc[b] != yc[b]) {
+                xLTy = xc[b] < yc[b];
+                break;
+              }
+            }
+          }
+          if (xLTy) {
+            t = xc;
+            xc = yc;
+            yc = t;
+            y.s = -y.s;
+          }
+          b = (j = yc.length) - (i = xc.length);
+          if (b > 0) for (; b--; xc[i++] = 0) ;
+          b = BASE - 1;
+          for (; j > a; ) {
+            if (xc[--j] < yc[j]) {
+              for (i = j; i && !xc[--i]; xc[i] = b) ;
+              --xc[i];
+              xc[j] += BASE;
+            }
+            xc[j] -= yc[j];
+          }
+          for (; xc[0] == 0; xc.splice(0, 1), --ye) ;
+          if (!xc[0]) {
+            y.s = ROUNDING_MODE == 3 ? -1 : 1;
+            y.c = [y.e = 0];
+            return y;
+          }
+          return normalise(y, xc, ye);
+        };
+        P.modulo = P.mod = function(y, b) {
+          var q, s, x = this;
+          y = new BigNumber2(y, b);
+          if (!x.c || !y.s || y.c && !y.c[0]) {
+            return new BigNumber2(NaN);
+          } else if (!y.c || x.c && !x.c[0]) {
+            return new BigNumber2(x);
+          }
+          if (MODULO_MODE == 9) {
+            s = y.s;
+            y.s = 1;
+            q = div(x, y, 0, 3);
+            y.s = s;
+            q.s *= s;
+          } else {
+            q = div(x, y, 0, MODULO_MODE);
+          }
+          y = x.minus(q.times(y));
+          if (!y.c[0] && MODULO_MODE == 1) y.s = x.s;
+          return y;
+        };
+        P.multipliedBy = P.times = function(y, b) {
+          var c, e, i, j, k, m, xcL, xlo, xhi, ycL, ylo, yhi, zc, base, sqrtBase, x = this, xc = x.c, yc = (y = new BigNumber2(y, b)).c;
+          if (!xc || !yc || !xc[0] || !yc[0]) {
+            if (!x.s || !y.s || xc && !xc[0] && !yc || yc && !yc[0] && !xc) {
+              y.c = y.e = y.s = null;
+            } else {
+              y.s *= x.s;
+              if (!xc || !yc) {
+                y.c = y.e = null;
+              } else {
+                y.c = [0];
+                y.e = 0;
+              }
+            }
+            return y;
+          }
+          e = bitFloor(x.e / LOG_BASE) + bitFloor(y.e / LOG_BASE);
+          y.s *= x.s;
+          xcL = xc.length;
+          ycL = yc.length;
+          if (xcL < ycL) {
+            zc = xc;
+            xc = yc;
+            yc = zc;
+            i = xcL;
+            xcL = ycL;
+            ycL = i;
+          }
+          for (i = xcL + ycL, zc = []; i--; zc.push(0)) ;
+          base = BASE;
+          sqrtBase = SQRT_BASE;
+          for (i = ycL; --i >= 0; ) {
+            c = 0;
+            ylo = yc[i] % sqrtBase;
+            yhi = yc[i] / sqrtBase | 0;
+            for (k = xcL, j = i + k; j > i; ) {
+              xlo = xc[--k] % sqrtBase;
+              xhi = xc[k] / sqrtBase | 0;
+              m = yhi * xlo + xhi * ylo;
+              xlo = ylo * xlo + m % sqrtBase * sqrtBase + zc[j] + c;
+              c = (xlo / base | 0) + (m / sqrtBase | 0) + yhi * xhi;
+              zc[j--] = xlo % base;
+            }
+            zc[j] = c;
+          }
+          if (c) {
+            ++e;
+          } else {
+            zc.splice(0, 1);
+          }
+          return normalise(y, zc, e);
+        };
+        P.negated = function() {
+          var x = new BigNumber2(this);
+          x.s = -x.s || null;
+          return x;
+        };
+        P.plus = function(y, b) {
+          var t, x = this, a = x.s;
+          y = new BigNumber2(y, b);
+          b = y.s;
+          if (!a || !b) return new BigNumber2(NaN);
+          if (a != b) {
+            y.s = -b;
+            return x.minus(y);
+          }
+          var xe = x.e / LOG_BASE, ye = y.e / LOG_BASE, xc = x.c, yc = y.c;
+          if (!xe || !ye) {
+            if (!xc || !yc) return new BigNumber2(a / 0);
+            if (!xc[0] || !yc[0]) return yc[0] ? y : new BigNumber2(xc[0] ? x : a * 0);
+          }
+          xe = bitFloor(xe);
+          ye = bitFloor(ye);
+          xc = xc.slice();
+          if (a = xe - ye) {
+            if (a > 0) {
+              ye = xe;
+              t = yc;
+            } else {
+              a = -a;
+              t = xc;
+            }
+            t.reverse();
+            for (; a--; t.push(0)) ;
+            t.reverse();
+          }
+          a = xc.length;
+          b = yc.length;
+          if (a - b < 0) {
+            t = yc;
+            yc = xc;
+            xc = t;
+            b = a;
+          }
+          for (a = 0; b; ) {
+            a = (xc[--b] = xc[b] + yc[b] + a) / BASE | 0;
+            xc[b] = BASE === xc[b] ? 0 : xc[b] % BASE;
+          }
+          if (a) {
+            xc = [a].concat(xc);
+            ++ye;
+          }
+          return normalise(y, xc, ye);
+        };
+        P.precision = P.sd = function(sd, rm) {
+          var c, n, v, x = this;
+          if (sd != null && sd !== !!sd) {
+            intCheck(sd, 1, MAX);
+            if (rm == null) rm = ROUNDING_MODE;
+            else intCheck(rm, 0, 8);
+            return round(new BigNumber2(x), sd, rm);
+          }
+          if (!(c = x.c)) return null;
+          v = c.length - 1;
+          n = v * LOG_BASE + 1;
+          if (v = c[v]) {
+            for (; v % 10 == 0; v /= 10, n--) ;
+            for (v = c[0]; v >= 10; v /= 10, n++) ;
+          }
+          if (sd && x.e + 1 > n) n = x.e + 1;
+          return n;
+        };
+        P.shiftedBy = function(k) {
+          intCheck(k, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER);
+          return this.times("1e" + k);
+        };
+        P.squareRoot = P.sqrt = function() {
+          var m, n, r, rep, t, x = this, c = x.c, s = x.s, e = x.e, dp = DECIMAL_PLACES + 4, half = new BigNumber2("0.5");
+          if (s !== 1 || !c || !c[0]) {
+            return new BigNumber2(!s || s < 0 && (!c || c[0]) ? NaN : c ? x : 1 / 0);
+          }
+          s = Math.sqrt(+valueOf(x));
+          if (s == 0 || s == 1 / 0) {
+            n = coeffToString(c);
+            if ((n.length + e) % 2 == 0) n += "0";
+            s = Math.sqrt(+n);
+            e = bitFloor((e + 1) / 2) - (e < 0 || e % 2);
+            if (s == 1 / 0) {
+              n = "5e" + e;
+            } else {
+              n = s.toExponential();
+              n = n.slice(0, n.indexOf("e") + 1) + e;
+            }
+            r = new BigNumber2(n);
+          } else {
+            r = new BigNumber2(s + "");
+          }
+          if (r.c[0]) {
+            e = r.e;
+            s = e + dp;
+            if (s < 3) s = 0;
+            for (; ; ) {
+              t = r;
+              r = half.times(t.plus(div(x, t, dp, 1)));
+              if (coeffToString(t.c).slice(0, s) === (n = coeffToString(r.c)).slice(0, s)) {
+                if (r.e < e) --s;
+                n = n.slice(s - 3, s + 1);
+                if (n == "9999" || !rep && n == "4999") {
+                  if (!rep) {
+                    round(t, t.e + DECIMAL_PLACES + 2, 0);
+                    if (t.times(t).eq(x)) {
+                      r = t;
+                      break;
+                    }
+                  }
+                  dp += 4;
+                  s += 4;
+                  rep = 1;
+                } else {
+                  if (!+n || !+n.slice(1) && n.charAt(0) == "5") {
+                    round(r, r.e + DECIMAL_PLACES + 2, 1);
+                    m = !r.times(r).eq(x);
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          return round(r, r.e + DECIMAL_PLACES + 1, ROUNDING_MODE, m);
+        };
+        P.toExponential = function(dp, rm) {
+          if (dp != null) {
+            intCheck(dp, 0, MAX);
+            dp++;
+          }
+          return format(this, dp, rm, 1);
+        };
+        P.toFixed = function(dp, rm) {
+          if (dp != null) {
+            intCheck(dp, 0, MAX);
+            dp = dp + this.e + 1;
+          }
+          return format(this, dp, rm);
+        };
+        P.toFormat = function(dp, rm, format2) {
+          var str, x = this;
+          if (format2 == null) {
+            if (dp != null && rm && typeof rm == "object") {
+              format2 = rm;
+              rm = null;
+            } else if (dp && typeof dp == "object") {
+              format2 = dp;
+              dp = rm = null;
+            } else {
+              format2 = FORMAT;
+            }
+          } else if (typeof format2 != "object") {
+            throw Error(bignumberError + "Argument not an object: " + format2);
+          }
+          str = x.toFixed(dp, rm);
+          if (x.c) {
+            var i, arr = str.split("."), g1 = +format2.groupSize, g2 = +format2.secondaryGroupSize, groupSeparator = format2.groupSeparator || "", intPart = arr[0], fractionPart = arr[1], isNeg = x.s < 0, intDigits = isNeg ? intPart.slice(1) : intPart, len = intDigits.length;
+            if (g2) {
+              i = g1;
+              g1 = g2;
+              g2 = i;
+              len -= i;
+            }
+            if (g1 > 0 && len > 0) {
+              i = len % g1 || g1;
+              intPart = intDigits.substr(0, i);
+              for (; i < len; i += g1) intPart += groupSeparator + intDigits.substr(i, g1);
+              if (g2 > 0) intPart += groupSeparator + intDigits.slice(i);
+              if (isNeg) intPart = "-" + intPart;
+            }
+            str = fractionPart ? intPart + (format2.decimalSeparator || "") + ((g2 = +format2.fractionGroupSize) ? fractionPart.replace(
+              new RegExp("\\d{" + g2 + "}\\B", "g"),
+              "$&" + (format2.fractionGroupSeparator || "")
+            ) : fractionPart) : intPart;
+          }
+          return (format2.prefix || "") + str + (format2.suffix || "");
+        };
+        P.toFraction = function(md) {
+          var d, d0, d1, d2, e, exp, n, n0, n1, q, r, s, x = this, xc = x.c;
+          if (md != null) {
+            n = new BigNumber2(md);
+            if (!n.isInteger() && (n.c || n.s !== 1) || n.lt(ONE)) {
+              throw Error(bignumberError + "Argument " + (n.isInteger() ? "out of range: " : "not an integer: ") + valueOf(n));
+            }
+          }
+          if (!xc) return new BigNumber2(x);
+          d = new BigNumber2(ONE);
+          n1 = d0 = new BigNumber2(ONE);
+          d1 = n0 = new BigNumber2(ONE);
+          s = coeffToString(xc);
+          e = d.e = s.length - x.e - 1;
+          d.c[0] = POWS_TEN[(exp = e % LOG_BASE) < 0 ? LOG_BASE + exp : exp];
+          md = !md || n.comparedTo(d) > 0 ? e > 0 ? d : n1 : n;
+          exp = MAX_EXP;
+          MAX_EXP = 1 / 0;
+          n = new BigNumber2(s);
+          n0.c[0] = 0;
+          for (; ; ) {
+            q = div(n, d, 0, 1);
+            d2 = d0.plus(q.times(d1));
+            if (d2.comparedTo(md) == 1) break;
+            d0 = d1;
+            d1 = d2;
+            n1 = n0.plus(q.times(d2 = n1));
+            n0 = d2;
+            d = n.minus(q.times(d2 = d));
+            n = d2;
+          }
+          d2 = div(md.minus(d0), d1, 0, 1);
+          n0 = n0.plus(d2.times(n1));
+          d0 = d0.plus(d2.times(d1));
+          n0.s = n1.s = x.s;
+          e = e * 2;
+          r = div(n1, d1, e, ROUNDING_MODE).minus(x).abs().comparedTo(
+            div(n0, d0, e, ROUNDING_MODE).minus(x).abs()
+          ) < 1 ? [n1, d1] : [n0, d0];
+          MAX_EXP = exp;
+          return r;
+        };
+        P.toNumber = function() {
+          return +valueOf(this);
+        };
+        P.toPrecision = function(sd, rm) {
+          if (sd != null) intCheck(sd, 1, MAX);
+          return format(this, sd, rm, 2);
+        };
+        P.toString = function(b) {
+          var str, n = this, s = n.s, e = n.e;
+          if (e === null) {
+            if (s) {
+              str = "Infinity";
+              if (s < 0) str = "-" + str;
+            } else {
+              str = "NaN";
+            }
+          } else {
+            if (b == null) {
+              str = e <= TO_EXP_NEG || e >= TO_EXP_POS ? toExponential(coeffToString(n.c), e) : toFixedPoint(coeffToString(n.c), e, "0");
+            } else if (b === 10 && alphabetHasNormalDecimalDigits) {
+              n = round(new BigNumber2(n), DECIMAL_PLACES + e + 1, ROUNDING_MODE);
+              str = toFixedPoint(coeffToString(n.c), n.e, "0");
+            } else {
+              intCheck(b, 2, ALPHABET.length, "Base");
+              str = convertBase(toFixedPoint(coeffToString(n.c), e, "0"), 10, b, s, true);
+            }
+            if (s < 0 && n.c[0]) str = "-" + str;
+          }
+          return str;
+        };
+        P.valueOf = P.toJSON = function() {
+          return valueOf(this);
+        };
+        P._isBigNumber = true;
+        if (configObject != null) BigNumber2.set(configObject);
+        return BigNumber2;
+      }
+      function bitFloor(n) {
+        var i = n | 0;
+        return n > 0 || n === i ? i : i - 1;
+      }
+      function coeffToString(a) {
+        var s, z, i = 1, j = a.length, r = a[0] + "";
+        for (; i < j; ) {
+          s = a[i++] + "";
+          z = LOG_BASE - s.length;
+          for (; z--; s = "0" + s) ;
+          r += s;
+        }
+        for (j = r.length; r.charCodeAt(--j) === 48; ) ;
+        return r.slice(0, j + 1 || 1);
+      }
+      function compare(x, y) {
+        var a, b, xc = x.c, yc = y.c, i = x.s, j = y.s, k = x.e, l = y.e;
+        if (!i || !j) return null;
+        a = xc && !xc[0];
+        b = yc && !yc[0];
+        if (a || b) return a ? b ? 0 : -j : i;
+        if (i != j) return i;
+        a = i < 0;
+        b = k == l;
+        if (!xc || !yc) return b ? 0 : !xc ^ a ? 1 : -1;
+        if (!b) return k > l ^ a ? 1 : -1;
+        j = (k = xc.length) < (l = yc.length) ? k : l;
+        for (i = 0; i < j; i++) if (xc[i] != yc[i]) return xc[i] > yc[i] ^ a ? 1 : -1;
+        return k == l ? 0 : k > l ^ a ? 1 : -1;
+      }
+      function intCheck(n, min, max, name) {
+        if (n < min || n > max || n !== mathfloor(n)) {
+          throw Error(bignumberError + (name || "Argument") + (typeof n == "number" ? n < min || n > max ? " out of range: " : " not an integer: " : " not a primitive number: ") + String(n));
+        }
+      }
+      function isOdd(n) {
+        var k = n.c.length - 1;
+        return bitFloor(n.e / LOG_BASE) == k && n.c[k] % 2 != 0;
+      }
+      function toExponential(str, e) {
+        return (str.length > 1 ? str.charAt(0) + "." + str.slice(1) : str) + (e < 0 ? "e" : "e+") + e;
+      }
+      function toFixedPoint(str, e, z) {
+        var len, zs;
+        if (e < 0) {
+          for (zs = z + "."; ++e; zs += z) ;
+          str = zs + str;
+        } else {
+          len = str.length;
+          if (++e > len) {
+            for (zs = z, e -= len; --e; zs += z) ;
+            str += zs;
+          } else if (e < len) {
+            str = str.slice(0, e) + "." + str.slice(e);
+          }
+        }
+        return str;
+      }
+      BigNumber = clone();
+      BigNumber["default"] = BigNumber.BigNumber = BigNumber;
+      if (typeof define == "function" && define.amd) {
+        define(function() {
+          return BigNumber;
+        });
+      } else if (typeof module != "undefined" && module.exports) {
+        module.exports = BigNumber;
+      } else {
+        if (!globalObject) {
+          globalObject = typeof self != "undefined" && self ? self : window;
+        }
+        globalObject.BigNumber = BigNumber;
+      }
+    })(exports);
+  }
+});
+var require_stringify = __commonJS({
+  "node_modules/json-bigint/lib/stringify.js"(exports, module) {
+    var BigNumber = require_bignumber();
+    var JSON2 = module.exports;
+    (function() {
+      "use strict";
+      function f(n) {
+        return n < 10 ? "0" + n : n;
+      }
+      var cx = /[\u0000\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff]/g, escapable = /[\\\"\x00-\x1f\x7f-\x9f\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff]/g, gap, indent, meta = {
+        // table of character substitutions
+        "\b": "\\b",
+        "	": "\\t",
+        "\n": "\\n",
+        "\f": "\\f",
+        "\r": "\\r",
+        '"': '\\"',
+        "\\": "\\\\"
+      }, rep;
+      function quote(string) {
+        escapable.lastIndex = 0;
+        return escapable.test(string) ? '"' + string.replace(escapable, function(a) {
+          var c = meta[a];
+          return typeof c === "string" ? c : "\\u" + ("0000" + a.charCodeAt(0).toString(16)).slice(-4);
+        }) + '"' : '"' + string + '"';
+      }
+      function str(key, holder) {
+        var i, k, v, length, mind = gap, partial, value = holder[key], isBigNumber = value != null && (value instanceof BigNumber || BigNumber.isBigNumber(value));
+        if (value && typeof value === "object" && typeof value.toJSON === "function") {
+          value = value.toJSON(key);
+        }
+        if (typeof rep === "function") {
+          value = rep.call(holder, key, value);
+        }
+        switch (typeof value) {
+          case "string":
+            if (isBigNumber) {
+              return value;
+            } else {
+              return quote(value);
+            }
+          case "number":
+            return isFinite(value) ? String(value) : "null";
+          case "boolean":
+          case "null":
+          case "bigint":
+            return String(value);
+          // If the type is 'object', we might be dealing with an object or an array or
+          // null.
+          case "object":
+            if (!value) {
+              return "null";
+            }
+            gap += indent;
+            partial = [];
+            if (Object.prototype.toString.apply(value) === "[object Array]") {
+              length = value.length;
+              for (i = 0; i < length; i += 1) {
+                partial[i] = str(i, value) || "null";
+              }
+              v = partial.length === 0 ? "[]" : gap ? "[\n" + gap + partial.join(",\n" + gap) + "\n" + mind + "]" : "[" + partial.join(",") + "]";
+              gap = mind;
+              return v;
+            }
+            if (rep && typeof rep === "object") {
+              length = rep.length;
+              for (i = 0; i < length; i += 1) {
+                if (typeof rep[i] === "string") {
+                  k = rep[i];
+                  v = str(k, value);
+                  if (v) {
+                    partial.push(quote(k) + (gap ? ": " : ":") + v);
+                  }
+                }
+              }
+            } else {
+              Object.keys(value).forEach(function(k2) {
+                var v2 = str(k2, value);
+                if (v2) {
+                  partial.push(quote(k2) + (gap ? ": " : ":") + v2);
+                }
+              });
+            }
+            v = partial.length === 0 ? "{}" : gap ? "{\n" + gap + partial.join(",\n" + gap) + "\n" + mind + "}" : "{" + partial.join(",") + "}";
+            gap = mind;
+            return v;
+        }
+      }
+      if (typeof JSON2.stringify !== "function") {
+        JSON2.stringify = function(value, replacer, space) {
+          var i;
+          gap = "";
+          indent = "";
+          if (typeof space === "number") {
+            for (i = 0; i < space; i += 1) {
+              indent += " ";
+            }
+          } else if (typeof space === "string") {
+            indent = space;
+          }
+          rep = replacer;
+          if (replacer && typeof replacer !== "function" && (typeof replacer !== "object" || typeof replacer.length !== "number")) {
+            throw new Error("JSON.stringify");
+          }
+          return str("", { "": value });
+        };
+      }
+    })();
+  }
+});
+var require_parse = __commonJS({
+  "node_modules/json-bigint/lib/parse.js"(exports, module) {
+    var BigNumber = null;
+    var suspectProtoRx = /(?:_|\\u005[Ff])(?:_|\\u005[Ff])(?:p|\\u0070)(?:r|\\u0072)(?:o|\\u006[Ff])(?:t|\\u0074)(?:o|\\u006[Ff])(?:_|\\u005[Ff])(?:_|\\u005[Ff])/;
+    var suspectConstructorRx = /(?:c|\\u0063)(?:o|\\u006[Ff])(?:n|\\u006[Ee])(?:s|\\u0073)(?:t|\\u0074)(?:r|\\u0072)(?:u|\\u0075)(?:c|\\u0063)(?:t|\\u0074)(?:o|\\u006[Ff])(?:r|\\u0072)/;
+    var json_parse = function(options) {
+      "use strict";
+      var _options = {
+        strict: false,
+        // not being strict means do not generate syntax errors for "duplicate key"
+        storeAsString: false,
+        // toggles whether the values should be stored as BigNumber (default) or a string
+        alwaysParseAsBig: false,
+        // toggles whether all numbers should be Big
+        useNativeBigInt: false,
+        // toggles whether to use native BigInt instead of bignumber.js
+        protoAction: "error",
+        constructorAction: "error"
+      };
+      if (options !== void 0 && options !== null) {
+        if (options.strict === true) {
+          _options.strict = true;
+        }
+        if (options.storeAsString === true) {
+          _options.storeAsString = true;
+        }
+        _options.alwaysParseAsBig = options.alwaysParseAsBig === true ? options.alwaysParseAsBig : false;
+        _options.useNativeBigInt = options.useNativeBigInt === true ? options.useNativeBigInt : false;
+        if (typeof options.constructorAction !== "undefined") {
+          if (options.constructorAction === "error" || options.constructorAction === "ignore" || options.constructorAction === "preserve") {
+            _options.constructorAction = options.constructorAction;
+          } else {
+            throw new Error(
+              `Incorrect value for constructorAction option, must be "error", "ignore" or undefined but passed ${options.constructorAction}`
+            );
+          }
+        }
+        if (typeof options.protoAction !== "undefined") {
+          if (options.protoAction === "error" || options.protoAction === "ignore" || options.protoAction === "preserve") {
+            _options.protoAction = options.protoAction;
+          } else {
+            throw new Error(
+              `Incorrect value for protoAction option, must be "error", "ignore" or undefined but passed ${options.protoAction}`
+            );
+          }
+        }
+      }
+      var at, ch, escapee = {
+        '"': '"',
+        "\\": "\\",
+        "/": "/",
+        b: "\b",
+        f: "\f",
+        n: "\n",
+        r: "\r",
+        t: "	"
+      }, text2, error = function(m) {
+        throw {
+          name: "SyntaxError",
+          message: m,
+          at,
+          text: text2
+        };
+      }, next = function(c) {
+        if (c && c !== ch) {
+          error("Expected '" + c + "' instead of '" + ch + "'");
+        }
+        ch = text2.charAt(at);
+        at += 1;
+        return ch;
+      }, number = function() {
+        var number2, string2 = "";
+        if (ch === "-") {
+          string2 = "-";
+          next("-");
+        }
+        while (ch >= "0" && ch <= "9") {
+          string2 += ch;
+          next();
+        }
+        if (ch === ".") {
+          string2 += ".";
+          while (next() && ch >= "0" && ch <= "9") {
+            string2 += ch;
+          }
+        }
+        if (ch === "e" || ch === "E") {
+          string2 += ch;
+          next();
+          if (ch === "-" || ch === "+") {
+            string2 += ch;
+            next();
+          }
+          while (ch >= "0" && ch <= "9") {
+            string2 += ch;
+            next();
+          }
+        }
+        number2 = +string2;
+        if (!isFinite(number2)) {
+          error("Bad number");
+        } else {
+          if (BigNumber == null) BigNumber = require_bignumber();
+          if (string2.length > 15)
+            return _options.storeAsString ? string2 : _options.useNativeBigInt ? BigInt(string2) : new BigNumber(string2);
+          else
+            return !_options.alwaysParseAsBig ? number2 : _options.useNativeBigInt ? BigInt(number2) : new BigNumber(number2);
+        }
+      }, string = function() {
+        var hex, i, string2 = "", uffff;
+        if (ch === '"') {
+          var startAt = at;
+          while (next()) {
+            if (ch === '"') {
+              if (at - 1 > startAt) string2 += text2.substring(startAt, at - 1);
+              next();
+              return string2;
+            }
+            if (ch === "\\") {
+              if (at - 1 > startAt) string2 += text2.substring(startAt, at - 1);
+              next();
+              if (ch === "u") {
+                uffff = 0;
+                for (i = 0; i < 4; i += 1) {
+                  hex = parseInt(next(), 16);
+                  if (!isFinite(hex)) {
+                    break;
+                  }
+                  uffff = uffff * 16 + hex;
+                }
+                string2 += String.fromCharCode(uffff);
+              } else if (typeof escapee[ch] === "string") {
+                string2 += escapee[ch];
+              } else {
+                break;
+              }
+              startAt = at;
+            }
+          }
+        }
+        error("Bad string");
+      }, white = function() {
+        while (ch && ch <= " ") {
+          next();
+        }
+      }, word = function() {
+        switch (ch) {
+          case "t":
+            next("t");
+            next("r");
+            next("u");
+            next("e");
+            return true;
+          case "f":
+            next("f");
+            next("a");
+            next("l");
+            next("s");
+            next("e");
+            return false;
+          case "n":
+            next("n");
+            next("u");
+            next("l");
+            next("l");
+            return null;
+        }
+        error("Unexpected '" + ch + "'");
+      }, value, array = function() {
+        var array2 = [];
+        if (ch === "[") {
+          next("[");
+          white();
+          if (ch === "]") {
+            next("]");
+            return array2;
+          }
+          while (ch) {
+            array2.push(value());
+            white();
+            if (ch === "]") {
+              next("]");
+              return array2;
+            }
+            next(",");
+            white();
+          }
+        }
+        error("Bad array");
+      }, object2 = function() {
+        var key, object3 = Object.create(null);
+        if (ch === "{") {
+          next("{");
+          white();
+          if (ch === "}") {
+            next("}");
+            return object3;
+          }
+          while (ch) {
+            key = string();
+            white();
+            next(":");
+            if (_options.strict === true && Object.hasOwnProperty.call(object3, key)) {
+              error('Duplicate key "' + key + '"');
+            }
+            if (suspectProtoRx.test(key) === true) {
+              if (_options.protoAction === "error") {
+                error("Object contains forbidden prototype property");
+              } else if (_options.protoAction === "ignore") {
+                value();
+              } else {
+                object3[key] = value();
+              }
+            } else if (suspectConstructorRx.test(key) === true) {
+              if (_options.constructorAction === "error") {
+                error("Object contains forbidden constructor property");
+              } else if (_options.constructorAction === "ignore") {
+                value();
+              } else {
+                object3[key] = value();
+              }
+            } else {
+              object3[key] = value();
+            }
+            white();
+            if (ch === "}") {
+              next("}");
+              return object3;
+            }
+            next(",");
+            white();
+          }
+        }
+        error("Bad object");
+      };
+      value = function() {
+        white();
+        switch (ch) {
+          case "{":
+            return object2();
+          case "[":
+            return array();
+          case '"':
+            return string();
+          case "-":
+            return number();
+          default:
+            return ch >= "0" && ch <= "9" ? number() : word();
+        }
+      };
+      return function(source, reviver) {
+        var result;
+        text2 = source + "";
+        at = 0;
+        ch = " ";
+        result = value();
+        white();
+        if (ch) {
+          error("Syntax error");
+        }
+        return typeof reviver === "function" ? (function walk(holder, key) {
+          var k, v, value2 = holder[key];
+          if (value2 && typeof value2 === "object") {
+            Object.keys(value2).forEach(function(k2) {
+              v = walk(value2, k2);
+              if (v !== void 0) {
+                value2[k2] = v;
+              } else {
+                delete value2[k2];
+              }
+            });
+          }
+          return reviver.call(holder, key, value2);
+        })({ "": result }, "") : result;
+      };
+    };
+    module.exports = json_parse;
+  }
+});
+var require_json_bigint = __commonJS({
+  "node_modules/json-bigint/index.js"(exports, module) {
+    var json_stringify = require_stringify().stringify;
+    var json_parse = require_parse();
+    module.exports = function(options) {
+      return {
+        parse: json_parse(options),
+        stringify: json_stringify
+      };
+    };
+    module.exports.parse = json_parse();
+    module.exports.stringify = json_stringify;
+  }
+});
+var import_json_bigint = __toESM(require_json_bigint(), 1);
+const crypto3 = (() => { const m = __requireShim("node:crypto"); return m && m.default ? m.default : m; })();
 const _axios = (() => { const m = __requireShim("axios"); return m && m.default ? m.default : m; })();
 const https = (() => { const m = __requireShim("https"); return m && m.default ? m.default : m; })();
 const http = (() => { const m = __requireShim("http"); return m && m.default ? m.default : m; })();
@@ -532,5906 +2316,931 @@ var req = _axios.create({
   proxy: false
 });
 var req_default = req;
-var astralIdentifierCodes = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 31, 4, 33, 15, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 7, 0, 259, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 481, 1, 61, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 12, 2, 9, 1, 3, 0, 33, 1, 1357, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239];
-var astralIdentifierStartCodes = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 13, 65, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 18, 21, 18, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 18, 0, 182, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 22, 0, 239, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 111, 6, 206, 13, 310, 2314, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7386, 37, 33, 96, 114, 14, 913, 15, 50, 7710, 3, 2, 6, 2, 1, 2, 296, 10, 0, 30, 2, 3, 0, 15, 4, 8, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 340, 2, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 129, 15, 6, 55, 50, 49, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4382, 2, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489, 39815, 11327];
-var nonASCIIidentifierChars = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄ-׉ؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୓-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫰ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･";
-var nonASCIIidentifierStartChars = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆ՘ՙՠ-ֈ֋֌א-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿ₏-₟ℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-꟝꟢꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩ꭬꭭ꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ";
-var reservedWords = {
-  3: "abstract boolean byte char class double enum export extends final float goto implements import int interface long native package private protected public short static super synchronized throws transient volatile",
-  5: "class enum extends super const export enum",
-  strict: "implements interface let package private protected public static yield",
-  strictBind: "eval arguments"
-};
-var ecma5AndLessKeywords = "break case catch continue debugger default do else finally for function if return switch throw try var while with null true false instanceof typeof void delete new in this";
-var keywords$1 = {
-  5: ecma5AndLessKeywords,
-  "5module": ecma5AndLessKeywords + " export  const class extends export import super"
-};
-var keywordRelationalOperator = /^in(stanceof)?$/;
-var nonASCIIidentifierStart = new RegExp("[" + nonASCIIidentifierStartChars + "]");
-var nonASCIIidentifier = new RegExp("[" + nonASCIIidentifierStartChars + nonASCIIidentifierChars + "]");
-function isInAstralSet(code, set) {
-  var pos = 65536;
-  for (var i2 = 0; i2 < set.length; i2 += 2) {
-    pos += set[i2];
-    if (pos > code) {
-      return false;
-    }
-    pos += set[i2 + 1];
-    if (pos >= code) {
-      return true;
-    }
-  }
-  return false;
-}
-function isIdentifierStart(code, astral) {
-  if (code < 65) {
-    return code === 36;
-  }
-  if (code < 91) {
-    return true;
-  }
-  if (code < 97) {
-    return code === 95;
-  }
-  if (code < 123) {
-    return true;
-  }
-  if (code <= 65535) {
-    return code >= 170 && nonASCIIidentifierStart.test(String.fromCharCode(code));
-  }
-  if (astral === false) {
-    return false;
-  }
-  return isInAstralSet(code, astralIdentifierStartCodes);
-}
-function isIdentifierChar(code, astral) {
-  if (code < 48) {
-    return code === 36;
-  }
-  if (code < 58) {
-    return true;
-  }
-  if (code < 65) {
-    return false;
-  }
-  if (code < 91) {
-    return true;
-  }
-  if (code < 97) {
-    return code === 95;
-  }
-  if (code < 123) {
-    return true;
-  }
-  if (code <= 65535) {
-    return code >= 170 && nonASCIIidentifier.test(String.fromCharCode(code));
-  }
-  if (astral === false) {
-    return false;
-  }
-  return isInAstralSet(code, astralIdentifierStartCodes) || isInAstralSet(code, astralIdentifierCodes);
-}
-var TokenType = function TokenType2(label2, conf) {
-  if (conf === void 0) conf = {};
-  this.label = label2;
-  this.keyword = conf.keyword;
-  this.beforeExpr = !!conf.beforeExpr;
-  this.startsExpr = !!conf.startsExpr;
-  this.isLoop = !!conf.isLoop;
-  this.isAssign = !!conf.isAssign;
-  this.prefix = !!conf.prefix;
-  this.postfix = !!conf.postfix;
-  this.binop = conf.binop || null;
-  this.updateContext = null;
-};
-function binop(name, prec) {
-  return new TokenType(name, { beforeExpr: true, binop: prec });
-}
-var beforeExpr = { beforeExpr: true };
-var startsExpr = { startsExpr: true };
-var keywords = {};
-function kw(name, options) {
-  if (options === void 0) options = {};
-  options.keyword = name;
-  return keywords[name] = new TokenType(name, options);
-}
-var types$1 = {
-  num: new TokenType("num", startsExpr),
-  regexp: new TokenType("regexp", startsExpr),
-  string: new TokenType("string", startsExpr),
-  name: new TokenType("name", startsExpr),
-  privateId: new TokenType("privateId", startsExpr),
-  eof: new TokenType("eof"),
-  // Punctuation token types.
-  bracketL: new TokenType("[", { beforeExpr: true, startsExpr: true }),
-  bracketR: new TokenType("]"),
-  braceL: new TokenType("{", { beforeExpr: true, startsExpr: true }),
-  braceR: new TokenType("}"),
-  parenL: new TokenType("(", { beforeExpr: true, startsExpr: true }),
-  parenR: new TokenType(")"),
-  comma: new TokenType(",", beforeExpr),
-  semi: new TokenType(";", beforeExpr),
-  colon: new TokenType(":", beforeExpr),
-  dot: new TokenType("."),
-  question: new TokenType("?", beforeExpr),
-  questionDot: new TokenType("?."),
-  arrow: new TokenType("=>", beforeExpr),
-  template: new TokenType("template"),
-  invalidTemplate: new TokenType("invalidTemplate"),
-  ellipsis: new TokenType("...", beforeExpr),
-  backQuote: new TokenType("`", startsExpr),
-  dollarBraceL: new TokenType("${", { beforeExpr: true, startsExpr: true }),
-  // Operators. These carry several kinds of properties to help the
-  // parser use them properly (the presence of these properties is
-  // what categorizes them as operators).
-  //
-  // `binop`, when present, specifies that this operator is a binary
-  // operator, and will refer to its precedence.
-  //
-  // `prefix` and `postfix` mark the operator as a prefix or postfix
-  // unary operator.
-  //
-  // `isAssign` marks all of `=`, `+=`, `-=` etcetera, which act as
-  // binary operators with a very low precedence, that should result
-  // in AssignmentExpression nodes.
-  eq: new TokenType("=", { beforeExpr: true, isAssign: true }),
-  assign: new TokenType("_=", { beforeExpr: true, isAssign: true }),
-  incDec: new TokenType("++/--", { prefix: true, postfix: true, startsExpr: true }),
-  prefix: new TokenType("!/~", { beforeExpr: true, prefix: true, startsExpr: true }),
-  logicalOR: binop("||", 1),
-  logicalAND: binop("&&", 2),
-  bitwiseOR: binop("|", 3),
-  bitwiseXOR: binop("^", 4),
-  bitwiseAND: binop("&", 5),
-  equality: binop("==/!=/===/!==", 6),
-  relational: binop("</>/<=/>=", 7),
-  bitShift: binop("<</>>/>>>", 8),
-  plusMin: new TokenType("+/-", { beforeExpr: true, binop: 9, prefix: true, startsExpr: true }),
-  modulo: binop("%", 10),
-  star: binop("*", 10),
-  slash: binop("/", 10),
-  starstar: new TokenType("**", { beforeExpr: true }),
-  coalesce: binop("??", 1),
-  // Keyword token types.
-  _break: kw("break"),
-  _case: kw("case", beforeExpr),
-  _catch: kw("catch"),
-  _continue: kw("continue"),
-  _debugger: kw("debugger"),
-  _default: kw("default", beforeExpr),
-  _do: kw("do", { isLoop: true, beforeExpr: true }),
-  _else: kw("else", beforeExpr),
-  _finally: kw("finally"),
-  _for: kw("for", { isLoop: true }),
-  _function: kw("function", startsExpr),
-  _if: kw("if"),
-  _return: kw("return", beforeExpr),
-  _switch: kw("switch"),
-  _throw: kw("throw", beforeExpr),
-  _try: kw("try"),
-  _var: kw("var"),
-  _const: kw("const"),
-  _while: kw("while", { isLoop: true }),
-  _with: kw("with"),
-  _new: kw("new", { beforeExpr: true, startsExpr: true }),
-  _this: kw("this", startsExpr),
-  _super: kw("super", startsExpr),
-  _class: kw("class", startsExpr),
-  _extends: kw("extends", beforeExpr),
-  _export: kw("export"),
-  _import: kw("null", startsExpr),
-  _true: kw("true", startsExpr),
-  _false: kw("false", startsExpr),
-  _in: kw("in", { beforeExpr: true, binop: 7 }),
-  _instanceof: kw("instanceof", { beforeExpr: true, binop: 7 }),
-  _typeof: kw("typeof", { beforeExpr: true, prefix: true, startsExpr: true }),
-  _void: kw("void", { beforeExpr: true, prefix: true, startsExpr: true }),
-  _delete: kw("delete", { beforeExpr: true, prefix: true, startsExpr: true })
-};
-var lineBreak = /\r\n?|\n|\u2028|\u2029/;
-var lineBreakG = new RegExp(lineBreak.source, "g");
-function isNewLine(code) {
-  return code === 10 || code === 13 || code === 8232 || code === 8233;
-}
-function nextLineBreak(code, from, end) {
-  if (end === void 0) end = code.length;
-  for (var i2 = from; i2 < end; i2++) {
-    var next = code.charCodeAt(i2);
-    if (isNewLine(next)) {
-      return i2 < end - 1 && next === 13 && code.charCodeAt(i2 + 1) === 10 ? i2 + 2 : i2 + 1;
-    }
-  }
-  return -1;
-}
-var nonASCIIwhitespace = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/;
-var skipWhiteSpace = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g;
-var ref = Object.prototype;
-var hasOwnProperty = ref.hasOwnProperty;
-var toString = ref.toString;
-var hasOwn = Object.hasOwn || (function(obj, propName) {
-  return hasOwnProperty.call(obj, propName);
-});
-var isArray = Array.isArray || (function(obj) {
-  return toString.call(obj) === "[object Array]";
-});
-var regexpCache = Object.create(null);
-function wordsRegexp(words) {
-  return regexpCache[words] || (regexpCache[words] = new RegExp("^(?:" + words.replace(/ /g, "|") + ")$"));
-}
-function codePointToString(code) {
-  if (code <= 65535) {
-    return String.fromCharCode(code);
-  }
-  code -= 65536;
-  return String.fromCharCode((code >> 10) + 55296, (code & 1023) + 56320);
-}
-var loneSurrogate = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/;
-var Position = function Position2(line, col) {
-  this.line = line;
-  this.column = col;
-};
-Position.prototype.offset = function offset(n) {
-  return new Position(this.line, this.column + n);
-};
-var SourceLocation = function SourceLocation2(p, start, end) {
-  this.start = start;
-  this.end = end;
-  if (p.sourceFile !== null) {
-    this.source = p.sourceFile;
-  }
-};
-function getLineInfo(input, offset2) {
-  for (var line = 1, cur = 0; ; ) {
-    var nextBreak = nextLineBreak(input, cur, offset2);
-    if (nextBreak < 0) {
-      return new Position(line, offset2 - cur);
-    }
-    ++line;
-    cur = nextBreak;
-  }
-}
-var defaultOptions = {
-  // `ecmaVersion` indicates the ECMAScript version to parse. Must be
-  // either 3, 5, 6 (or 2015), 7 (2016), 8 (2017), 9 (2018), 10
-  // (2019), 11 (2020), 12 (2021), 13 (2022), 14 (2023), or `"latest"`
-  // (the latest version the library supports). This influences
-  // support for strict mode, the set of reserved words, and support
-  // for new syntax features.
-  ecmaVersion: null,
-  // `sourceType` indicates the mode the code should be parsed in.
-  // Can be either `"script"`, `"module"` or `"commonjs"`. This influences global
-  // strict mode and parsing of `import` and `export` declarations.
-  sourceType: "script",
-  // When set to true, enable strict parsing mode even if `sourceType`
-  // is `"script"`.
-  strict: false,
-  // `onInsertedSemicolon` can be a callback that will be called when
-  // a semicolon is automatically inserted. It will be passed the
-  // position of the inserted semicolon as an offset, and if
-  // `locations` is enabled, it is given the location as a `{line,
-  // column}` object as second argument.
-  onInsertedSemicolon: null,
-  // `onTrailingComma` is similar to `onInsertedSemicolon`, but for
-  // trailing commas.
-  onTrailingComma: null,
-  // By default, reserved words are only enforced if ecmaVersion >= 5.
-  // Set `allowReserved` to a boolean value to explicitly turn this on
-  // an off. When this option has the value "never", reserved words
-  // and keywords can also not be used as property names.
-  allowReserved: null,
-  // When enabled, a return at the top level is not considered an
-  // error.
-  allowReturnOutsideFunction: false,
-  // When enabled, import/export statements are not constrained to
-  // appearing at the top of the program, and an import.meta expression
-  // in a script isn't considered an error.
-  allowImportExportEverywhere: false,
-  // By default, await identifiers are allowed to appear at the top-level scope only if ecmaVersion >= 2022.
-  // When enabled, await identifiers are allowed to appear at the top-level scope,
-  // but they are still not allowed in non-async functions.
-  allowAwaitOutsideFunction: null,
-  // When enabled, super identifiers are not constrained to
-  // appearing in methods and do not raise an error when they appear elsewhere.
-  allowSuperOutsideMethod: null,
-  // When enabled, hashbang directive in the beginning of file is
-  // allowed and treated as a line comment. Enabled by default when
-  // `ecmaVersion` >= 2023.
-  allowHashBang: false,
-  // By default, the parser will verify that private properties are
-  // only used in places where they are valid and have been declared.
-  // Set this to false to turn such checks off.
-  checkPrivateFields: true,
-  // When `locations` is on, `loc` properties holding objects with
-  // `start` and `end` properties in `{line, column}` form (with
-  // line being 1-based and column 0-based) will be attached to the
-  // nodes.
-  locations: false,
-  // Pass an optional `{line, column}` object to use for the start of
-  // the parse. This is mostly useful when using `parseExpressionAt`
-  // with `locations: true`, to prevent the parser from having to
-  // determine the line position at the start position.
-  startLocation: null,
-  // A function can be passed as `onToken` option, which will
-  // cause Acorn to call that function with object in the same
-  // format as tokens returned from `tokenizer().getToken()`. Note
-  // that you are not allowed to call the parser from the
-  // callback—that will corrupt its internal state.
-  onToken: null,
-  // A function can be passed as `onComment` option, which will
-  // cause Acorn to call that function with `(block, text, start,
-  // end)` parameters whenever a comment is skipped. `block` is a
-  // boolean indicating whether this is a block (`/* */`) comment,
-  // `text` is the content of the comment, and `start` and `end` are
-  // character offsets that denote the start and end of the comment.
-  // When the `locations` option is on, two more parameters are
-  // passed, the full `{line, column}` locations of the start and
-  // end of the comments. Note that you are not allowed to call the
-  // parser from the callback—that will corrupt its internal state.
-  // When this option has an array as value, objects representing the
-  // comments are pushed to it.
-  onComment: null,
-  // Nodes have their start and end characters offsets recorded in
-  // `start` and `end` properties (directly on the node, rather than
-  // the `loc` object, which holds line/column data. To also add a
-  // [semi-standardized][range] `range` property holding a `[start,
-  // end]` array with the same numbers, set the `ranges` option to
-  // `true`.
-  //
-  // [range]: https://bugzilla.mozilla.org/show_bug.cgi?id=745678
-  ranges: false,
-  // It is possible to parse multiple files into a single AST by
-  // passing the tree produced by parsing the first file as
-  // `program` option in subsequent parses. This will add the
-  // toplevel forms of the parsed file to the `Program` (top) node
-  // of an existing parse tree.
-  program: null,
-  // When `locations` is on, you can pass this to record the source
-  // file in every node's `loc` object.
-  sourceFile: null,
-  // This value, if given, is stored in every node, whether
-  // `locations` is on or off.
-  directSourceFile: null,
-  // When enabled, parenthesized expressions are represented by
-  // (non-standard) ParenthesizedExpression nodes
-  preserveParens: false
-};
-var warnedAboutEcmaVersion = false;
-function getOptions(opts) {
-  var options = {};
-  for (var opt in defaultOptions) {
-    options[opt] = opts && hasOwn(opts, opt) ? opts[opt] : defaultOptions[opt];
-  }
-  if (options.ecmaVersion === "latest") {
-    options.ecmaVersion = 1e8;
-  } else if (options.ecmaVersion == null) {
-    if (!warnedAboutEcmaVersion && typeof console === "object" && console.warn) {
-      warnedAboutEcmaVersion = true;
-      console.warn("Since Acorn 8.0.0, options.ecmaVersion is required.\nDefaulting to 2020, but this will stop working in the future.");
-    }
-    options.ecmaVersion = 11;
-  } else if (options.ecmaVersion >= 2015) {
-    options.ecmaVersion -= 2009;
-  }
-  if (options.allowReserved == null) {
-    options.allowReserved = options.ecmaVersion < 5;
-  }
-  if (!opts || opts.allowHashBang == null) {
-    options.allowHashBang = options.ecmaVersion >= 14;
-  }
-  if (isArray(options.onToken)) {
-    var tokens = options.onToken;
-    options.onToken = function(token) {
-      return tokens.push(token);
-    };
-  }
-  if (isArray(options.onComment)) {
-    options.onComment = pushComment(options, options.onComment);
-  }
-  if (options.sourceType === "commonjs" && options.allowAwaitOutsideFunction) {
-    throw new Error("Cannot use allowAwaitOutsideFunction with sourceType: commonjs");
-  }
-  return options;
-}
-function pushComment(options, array) {
-  return function(block, text2, start, end, startLoc, endLoc) {
-    var comment = {
-      type: block ? "Block" : "Line",
-      value: text2,
-      start,
-      end
-    };
-    if (options.locations) {
-      comment.loc = new SourceLocation(this, startLoc, endLoc);
-    }
-    if (options.ranges) {
-      comment.range = [start, end];
-    }
-    array.push(comment);
-  };
-}
-var SCOPE_TOP = 1;
-var SCOPE_FUNCTION = 2;
-var SCOPE_ASYNC = 4;
-var SCOPE_GENERATOR = 8;
-var SCOPE_ARROW = 16;
-var SCOPE_SIMPLE_CATCH = 32;
-var SCOPE_SUPER = 64;
-var SCOPE_DIRECT_SUPER = 128;
-var SCOPE_CLASS_STATIC_BLOCK = 256;
-var SCOPE_CLASS_FIELD_INIT = 512;
-var SCOPE_SWITCH = 1024;
-var SCOPE_VAR = SCOPE_TOP | SCOPE_FUNCTION | SCOPE_CLASS_STATIC_BLOCK;
-function functionFlags(async, generator) {
-  return SCOPE_FUNCTION | (async ? SCOPE_ASYNC : 0) | (generator ? SCOPE_GENERATOR : 0);
-}
-var BIND_NONE = 0;
-var BIND_VAR = 1;
-var BIND_LEXICAL = 2;
-var BIND_FUNCTION = 3;
-var BIND_SIMPLE_CATCH = 4;
-var BIND_OUTSIDE = 5;
-var Parser = function Parser2(options, input, startPos) {
-  this.options = options = getOptions(options);
-  this.sourceFile = options.sourceFile;
-  this.keywords = wordsRegexp(keywords$1[options.ecmaVersion >= 6 ? 6 : options.sourceType === "module" ? "5module" : 5]);
-  var reserved = "";
-  if (options.allowReserved !== true) {
-    reserved = reservedWords[options.ecmaVersion >= 6 ? 6 : options.ecmaVersion === 5 ? 5 : 3];
-    if (options.sourceType === "module") {
-      reserved += " await";
-    }
-  }
-  this.reservedWords = wordsRegexp(reserved);
-  var reservedStrict = (reserved ? reserved + " " : "") + reservedWords.strict;
-  this.reservedWordsStrict = wordsRegexp(reservedStrict);
-  this.reservedWordsStrictBind = wordsRegexp(reservedStrict + " " + reservedWords.strictBind);
-  this.input = String(input);
-  this.containsEsc = false;
-  this.pos = startPos || 0;
-  this.curLine = 1;
-  if (options.startLocation) {
-    this.lineStart = this.pos - options.startLocation.column;
-    this.curLine = options.startLocation.line;
-  } else if (startPos) {
-    this.lineStart = this.input.lastIndexOf("\n", startPos - 1) + 1;
-    if (this.options.locations) {
-      this.curLine = this.input.slice(0, this.lineStart).split(lineBreak).length;
-    }
-  } else {
-    this.lineStart = 0;
-  }
-  this.type = types$1.eof;
-  this.value = null;
-  this.start = this.end = this.pos;
-  this.startLoc = this.endLoc = this.curPosition();
-  this.lastTokEndLoc = this.lastTokStartLoc = null;
-  this.lastTokStart = this.lastTokEnd = this.pos;
-  this.context = this.initialContext();
-  this.exprAllowed = true;
-  this.inModule = options.sourceType === "module";
-  this.strict = this.inModule || options.strict === true || this.strictDirective(this.pos);
-  this.potentialArrowAt = -1;
-  this.potentialArrowInForAwait = false;
-  this.yieldPos = this.awaitPos = this.awaitIdentPos = 0;
-  this.labels = [];
-  this.undefinedExports = Object.create(null);
-  if (this.pos === 0 && options.allowHashBang && this.input.slice(0, 2) === "#!") {
-    this.skipLineComment(2);
-  }
-  this.scopeStack = [];
-  this.enterScope(
-    this.options.sourceType === "commonjs" ? SCOPE_FUNCTION : SCOPE_TOP
-  );
-  this.regexpState = null;
-  this.privateNameStack = [];
-};
-var prototypeAccessors = { inFunction: { configurable: true }, inGenerator: { configurable: true }, inAsync: { configurable: true }, canAwait: { configurable: true }, allowReturn: { configurable: true }, allowSuper: { configurable: true }, allowDirectSuper: { configurable: true }, treatFunctionsAsVar: { configurable: true }, allowNewDotTarget: { configurable: true }, allowUsing: { configurable: true }, inClassStaticBlock: { configurable: true } };
-Parser.prototype.parse = function parse() {
-  var this$1$1 = this;
-  var node = this.options.program || this.startNode();
-  this.nextToken();
-  return this.catchStackOverflow(function() {
-    return this$1$1.parseTopLevel(node);
-  });
-};
-prototypeAccessors.inFunction.get = function() {
-  return (this.currentVarScope().flags & SCOPE_FUNCTION) > 0;
-};
-prototypeAccessors.inGenerator.get = function() {
-  return (this.currentVarScope().flags & SCOPE_GENERATOR) > 0;
-};
-prototypeAccessors.inAsync.get = function() {
-  return (this.currentVarScope().flags & SCOPE_ASYNC) > 0;
-};
-prototypeAccessors.canAwait.get = function() {
-  for (var i2 = this.scopeStack.length - 1; i2 >= 0; i2--) {
-    var ref2 = this.scopeStack[i2];
-    var flags = ref2.flags;
-    if (flags & (SCOPE_CLASS_STATIC_BLOCK | SCOPE_CLASS_FIELD_INIT)) {
-      return false;
-    }
-    if (flags & SCOPE_FUNCTION) {
-      return (flags & SCOPE_ASYNC) > 0;
-    }
-  }
-  return this.inModule && this.options.ecmaVersion >= 13 || this.options.allowAwaitOutsideFunction;
-};
-prototypeAccessors.allowReturn.get = function() {
-  if (this.inFunction) {
-    return true;
-  }
-  if (this.options.allowReturnOutsideFunction && this.currentVarScope().flags & SCOPE_TOP) {
-    return true;
-  }
-  return false;
-};
-prototypeAccessors.allowSuper.get = function() {
-  var ref2 = this.currentThisScope();
-  var flags = ref2.flags;
-  return (flags & SCOPE_SUPER) > 0 || this.options.allowSuperOutsideMethod;
-};
-prototypeAccessors.allowDirectSuper.get = function() {
-  return (this.currentThisScope().flags & SCOPE_DIRECT_SUPER) > 0;
-};
-prototypeAccessors.treatFunctionsAsVar.get = function() {
-  return this.treatFunctionsAsVarInScope(this.currentScope());
-};
-prototypeAccessors.allowNewDotTarget.get = function() {
-  for (var i2 = this.scopeStack.length - 1; i2 >= 0; i2--) {
-    var ref2 = this.scopeStack[i2];
-    var flags = ref2.flags;
-    if (flags & (SCOPE_CLASS_STATIC_BLOCK | SCOPE_CLASS_FIELD_INIT) || flags & SCOPE_FUNCTION && !(flags & SCOPE_ARROW)) {
-      return true;
-    }
-  }
-  return false;
-};
-prototypeAccessors.allowUsing.get = function() {
-  var ref2 = this.currentScope();
-  var flags = ref2.flags;
-  if (flags & SCOPE_SWITCH) {
-    return false;
-  }
-  if (!this.inModule && flags & SCOPE_TOP) {
-    return false;
-  }
-  return true;
-};
-prototypeAccessors.inClassStaticBlock.get = function() {
-  return (this.currentVarScope().flags & SCOPE_CLASS_STATIC_BLOCK) > 0;
-};
-Parser.extend = function extend() {
-  var plugins = [], len = arguments.length;
-  while (len--) plugins[len] = arguments[len];
-  var cls = this;
-  for (var i2 = 0; i2 < plugins.length; i2++) {
-    cls = plugins[i2](cls);
-  }
-  return cls;
-};
-Parser.parse = function parse2(input, options) {
-  return new this(options, input).parse();
-};
-Parser.parseExpressionAt = function parseExpressionAt(input, pos, options) {
-  var parser = new this(options, input, pos);
-  parser.nextToken();
-  return parser.parseExpression();
-};
-Parser.tokenizer = function tokenizer(input, options) {
-  return new this(options, input);
-};
-Object.defineProperties(Parser.prototype, prototypeAccessors);
-var pp$9 = Parser.prototype;
-var literal = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
-pp$9.strictDirective = function(start) {
-  if (this.options.ecmaVersion < 5) {
-    return false;
-  }
-  for (; ; ) {
-    skipWhiteSpace.lastIndex = start;
-    start += skipWhiteSpace.exec(this.input)[0].length;
-    var match = literal.exec(this.input.slice(start));
-    if (!match) {
-      return false;
-    }
-    if ((match[1] || match[2]) === "use strict") {
-      skipWhiteSpace.lastIndex = start + match[0].length;
-      var spaceAfter = skipWhiteSpace.exec(this.input), end = spaceAfter.index + spaceAfter[0].length;
-      var next = this.input.charAt(end);
-      return next === ";" || next === "}" || lineBreak.test(spaceAfter[0]) && !(/[(`.[+\-/*%<>=,?^&]/.test(next) || next === "!" && this.input.charAt(end + 1) === "=" || next === "i" && keywordOpAt(this, end));
-    }
-    start += match[0].length;
-    skipWhiteSpace.lastIndex = start;
-    start += skipWhiteSpace.exec(this.input)[0].length;
-    if (this.input[start] === ";") {
-      start++;
-    }
-  }
-};
-function keywordOpAt(parser, pos) {
-  var end = pos + 1, stop = Math.min(parser.input.length, pos + 11);
-  while (end < stop) {
-    var ch = parser.fullCharCodeAt(end);
-    if (!isIdentifierChar(ch, true)) {
-      break;
-    }
-    end += ch <= 65535 ? 1 : 2;
-  }
-  return end === pos + 2 && parser.input.slice(pos, end) === "in" || end === pos + 10 && parser.input.slice(pos, end) === "instanceof";
-}
-pp$9.eat = function(type) {
-  if (this.type === type) {
-    this.next();
-    return true;
-  } else {
-    return false;
-  }
-};
-pp$9.isContextual = function(name) {
-  return this.type === types$1.name && this.value === name && !this.containsEsc;
-};
-pp$9.eatContextual = function(name) {
-  if (!this.isContextual(name)) {
-    return false;
-  }
-  this.next();
-  return true;
-};
-pp$9.catchStackOverflow = function(f) {
-  try {
-    return f();
-  } catch (e) {
-    if (e instanceof Error && (/\bstack\b.*\b(exceeded|overflow)\b/i.test(e.message) || /\btoo much recursion\b/i.test(e.message))) {
-      this.raise(this.start, "Not enough stack space to parse input");
-    } else {
-      throw e;
-    }
-  }
-};
-pp$9.expectContextual = function(name) {
-  if (!this.eatContextual(name)) {
-    this.unexpected();
-  }
-};
-pp$9.canInsertSemicolon = function() {
-  return this.type === types$1.eof || this.type === types$1.braceR || lineBreak.test(this.input.slice(this.lastTokEnd, this.start));
-};
-pp$9.insertSemicolon = function() {
-  if (this.canInsertSemicolon()) {
-    if (this.options.onInsertedSemicolon) {
-      this.options.onInsertedSemicolon(this.lastTokEnd, this.lastTokEndLoc);
-    }
-    return true;
-  }
-};
-pp$9.semicolon = function() {
-  if (!this.eat(types$1.semi) && !this.insertSemicolon()) {
-    this.unexpected();
-  }
-};
-pp$9.afterTrailingComma = function(tokType, notNext) {
-  if (this.type === tokType) {
-    if (this.options.onTrailingComma) {
-      this.options.onTrailingComma(this.lastTokStart, this.lastTokStartLoc);
-    }
-    if (!notNext) {
-      this.next();
-    }
-    return true;
-  }
-};
-pp$9.expect = function(type) {
-  this.eat(type) || this.unexpected();
-};
-pp$9.unexpected = function(pos) {
-  this.raise(pos != null ? pos : this.start, "Unexpected token");
-};
-var DestructuringErrors = function DestructuringErrors2() {
-  this.shorthandAssign = this.trailingComma = this.parenthesizedAssign = this.parenthesizedBind = this.doubleProto = -1;
-};
-pp$9.checkPatternErrors = function(refDestructuringErrors, isAssign) {
-  if (!refDestructuringErrors) {
-    return;
-  }
-  if (refDestructuringErrors.trailingComma > -1) {
-    this.raiseRecoverable(refDestructuringErrors.trailingComma, "Comma is not permitted after the rest element");
-  }
-  var parens = isAssign ? refDestructuringErrors.parenthesizedAssign : refDestructuringErrors.parenthesizedBind;
-  if (parens > -1) {
-    this.raiseRecoverable(parens, isAssign ? "Assigning to rvalue" : "Parenthesized pattern");
-  }
-};
-pp$9.checkExpressionErrors = function(refDestructuringErrors, andThrow) {
-  if (!refDestructuringErrors) {
-    return false;
-  }
-  var shorthandAssign = refDestructuringErrors.shorthandAssign;
-  var doubleProto = refDestructuringErrors.doubleProto;
-  if (!andThrow) {
-    return shorthandAssign >= 0 || doubleProto >= 0;
-  }
-  if (shorthandAssign >= 0) {
-    this.raise(shorthandAssign, "Shorthand property assignments are valid only in destructuring patterns");
-  }
-  if (doubleProto >= 0) {
-    this.raiseRecoverable(doubleProto, "Redefinition of __proto__ property");
-  }
-};
-pp$9.checkYieldAwaitInDefaultParams = function() {
-  if (this.yieldPos && (!this.awaitPos || this.yieldPos < this.awaitPos)) {
-    this.raise(this.yieldPos, "Yield expression cannot be a default value");
-  }
-  if (this.awaitPos) {
-    this.raise(this.awaitPos, "Await expression cannot be a default value");
-  }
-};
-pp$9.isSimpleAssignTarget = function(expr) {
-  if (expr.type === "ParenthesizedExpression") {
-    return this.isSimpleAssignTarget(expr.expression);
-  }
-  return expr.type === "Identifier" || expr.type === "MemberExpression";
-};
-var pp$8 = Parser.prototype;
-pp$8.parseTopLevel = function(node) {
-  var exports$1 = Object.create(null);
-  if (!node.body) {
-    node.body = [];
-  }
-  while (this.type !== types$1.eof) {
-    var stmt = this.parseStatement(null, true, exports$1);
-    node.body.push(stmt);
-  }
-  if (this.inModule) {
-    for (var i2 = 0, list2 = Object.keys(this.undefinedExports); i2 < list2.length; i2 += 1) {
-      var name = list2[i2];
-      this.raiseRecoverable(this.undefinedExports[name].start, "Export '" + name + "' is not defined");
-    }
-  }
-  this.adaptDirectivePrologue(node.body);
-  this.next();
-  node.sourceType = this.options.sourceType === "commonjs" ? "script" : this.options.sourceType;
-  return this.finishNode(node, "Program");
-};
-var loopLabel = { kind: "loop" };
-var switchLabel = { kind: "switch" };
-pp$8.isLet = function(context) {
-  if (this.options.ecmaVersion < 6 || !this.isContextual("let")) {
-    return false;
-  }
-  skipWhiteSpace.lastIndex = this.pos;
-  var skip = skipWhiteSpace.exec(this.input);
-  var next = this.pos + skip[0].length, nextCh = this.fullCharCodeAt(next);
-  if (nextCh === 91 || nextCh === 92) {
-    return true;
-  }
-  if (context) {
-    return false;
-  }
-  if (nextCh === 123) {
-    return true;
-  }
-  if (isIdentifierStart(nextCh)) {
-    var start = next;
-    do {
-      next += nextCh <= 65535 ? 1 : 2;
-    } while (isIdentifierChar(nextCh = this.fullCharCodeAt(next)));
-    if (nextCh === 92) {
-      return true;
-    }
-    var ident = this.input.slice(start, next);
-    if (!keywordRelationalOperator.test(ident)) {
-      return true;
-    }
-  }
-  return false;
-};
-pp$8.isAsyncFunction = function() {
-  if (this.options.ecmaVersion < 8 || !this.isContextual("async")) {
-    return false;
-  }
-  skipWhiteSpace.lastIndex = this.pos;
-  var skip = skipWhiteSpace.exec(this.input);
-  var next = this.pos + skip[0].length, after;
-  return !lineBreak.test(this.input.slice(this.pos, next)) && this.input.slice(next, next + 8) === "function" && (next + 8 === this.input.length || !(isIdentifierChar(after = this.fullCharCodeAt(next + 8)) || after === 92));
-};
-pp$8.isUsingKeyword = function(isAwaitUsing, isFor) {
-  if (this.options.ecmaVersion < 17 || !this.isContextual(isAwaitUsing ? "await" : "using")) {
-    return false;
-  }
-  skipWhiteSpace.lastIndex = this.pos;
-  var skip = skipWhiteSpace.exec(this.input);
-  var next = this.pos + skip[0].length;
-  if (lineBreak.test(this.input.slice(this.pos, next))) {
-    return false;
-  }
-  if (isAwaitUsing) {
-    var usingEndPos = next + 5, after;
-    if (this.input.slice(next, usingEndPos) !== "using" || usingEndPos === this.input.length || isIdentifierChar(after = this.fullCharCodeAt(usingEndPos)) || after === 92) {
-      return false;
-    }
-    skipWhiteSpace.lastIndex = usingEndPos;
-    var skipAfterUsing = skipWhiteSpace.exec(this.input);
-    next = usingEndPos + skipAfterUsing[0].length;
-    if (skipAfterUsing && lineBreak.test(this.input.slice(usingEndPos, next))) {
-      return false;
-    }
-  }
-  var ch = this.fullCharCodeAt(next);
-  if (!isIdentifierStart(ch) && ch !== 92) {
-    return false;
-  }
-  var idStart = next;
-  do {
-    next += ch <= 65535 ? 1 : 2;
-  } while (isIdentifierChar(ch = this.fullCharCodeAt(next)));
-  if (ch === 92) {
-    return true;
-  }
-  var id = this.input.slice(idStart, next);
-  if (keywordRelationalOperator.test(id)) {
-    return false;
-  }
-  if (isFor && !isAwaitUsing && id === "of") {
-    skipWhiteSpace.lastIndex = next;
-    var skipAfterOf = skipWhiteSpace.exec(this.input);
-    next = next + skipAfterOf[0].length;
-    if (this.input.charCodeAt(next) !== 61 || // Check for ==, === and => operators
-    (ch = this.input.charCodeAt(next + 1)) === 61 || ch === 62) {
-      return false;
-    }
-  }
-  return true;
-};
-pp$8.isAwaitUsing = function(isFor) {
-  return this.isUsingKeyword(true, isFor);
-};
-pp$8.isUsing = function(isFor) {
-  return this.isUsingKeyword(false, isFor);
-};
-pp$8.parseStatement = function(context, topLevel, exports$1) {
-  var starttype = this.type, node = this.startNode(), kind;
-  if (this.isLet(context)) {
-    starttype = types$1._var;
-    kind = "let";
-  }
-  switch (starttype) {
-    case types$1._break:
-    case types$1._continue:
-      return this.parseBreakContinueStatement(node, starttype.keyword);
-    case types$1._debugger:
-      return this.parseDebuggerStatement(node);
-    case types$1._do:
-      return this.parseDoStatement(node);
-    case types$1._for:
-      return this.parseForStatement(node);
-    case types$1._function:
-      if (context && (this.strict || context !== "if" && context !== "label") && this.options.ecmaVersion >= 6) {
-        this.unexpected();
-      }
-      return this.parseFunctionStatement(node, false, !context);
-    case types$1._class:
-      if (context) {
-        this.unexpected();
-      }
-      return this.parseClass(node, true);
-    case types$1._if:
-      return this.parseIfStatement(node);
-    case types$1._return:
-      return this.parseReturnStatement(node);
-    case types$1._switch:
-      return this.parseSwitchStatement(node);
-    case types$1._throw:
-      return this.parseThrowStatement(node);
-    case types$1._try:
-      return this.parseTryStatement(node);
-    case types$1._const:
-    case types$1._var:
-      kind = kind || this.value;
-      if (context && kind !== "var") {
-        this.unexpected();
-      }
-      return this.parseVarStatement(node, kind);
-    case types$1._while:
-      return this.parseWhileStatement(node);
-    case types$1._with:
-      return this.parseWithStatement(node);
-    case types$1.braceL:
-      return this.parseBlock(true, node);
-    case types$1.semi:
-      return this.parseEmptyStatement(node);
-    case types$1._export:
-    case types$1._import:
-      if (this.options.ecmaVersion > 10 && starttype === types$1._import) {
-        skipWhiteSpace.lastIndex = this.pos;
-        var skip = skipWhiteSpace.exec(this.input);
-        var next = this.pos + skip[0].length, nextCh = this.input.charCodeAt(next);
-        if (nextCh === 40 || nextCh === 46) {
-          return this.parseExpressionStatement(node, this.parseExpression());
-        }
-      }
-      if (!this.options.allowImportExportEverywhere) {
-        if (!topLevel) {
-          this.raise(this.start, "'export' may only appear at the top level");
-        }
-        if (!this.inModule) {
-          this.raise(this.start, "'export' may appear only with 'sourceType: module'");
-        }
-      }
-      return starttype === types$1._import ? this.parseImport(node) : this.parseExport(node, exports$1);
-    // If the statement does not start with a statement keyword or a
-    // brace, it's an ExpressionStatement or LabeledStatement. We
-    // simply start parsing an expression, and afterwards, if the
-    // next token is a colon and the expression was a simple
-    // Identifier node, we switch to interpreting it as a label.
-    default:
-      if (this.isAsyncFunction()) {
-        if (context) {
-          this.unexpected();
-        }
-        this.next();
-        return this.parseFunctionStatement(node, true, !context);
-      }
-      var usingKind = this.isAwaitUsing(false) ? "await using" : this.isUsing(false) ? "using" : null;
-      if (usingKind) {
-        if (!this.allowUsing) {
-          this.raise(this.start, "Using declaration cannot appear in the top level when source type is `script` or in the bare case statement");
-        }
-        if (context) {
-          this.raise(this.start, "Using declaration is not allowed in single-statement positions");
-        }
-        if (usingKind === "await using") {
-          if (!this.canAwait) {
-            this.raise(this.start, "Await using cannot appear outside of async function");
-          }
-          this.next();
-        }
-        this.next();
-        this.parseVar(node, false, usingKind);
-        this.semicolon();
-        return this.finishNode(node, "VariableDeclaration");
-      }
-      var maybeName = this.value, expr = this.parseExpression();
-      if (starttype === types$1.name && expr.type === "Identifier" && this.eat(types$1.colon)) {
-        return this.parseLabeledStatement(node, maybeName, expr, context);
-      } else {
-        return this.parseExpressionStatement(node, expr);
-      }
-  }
-};
-pp$8.parseBreakContinueStatement = function(node, keyword) {
-  var isBreak = keyword === "break";
-  this.next();
-  if (this.eat(types$1.semi) || this.insertSemicolon()) {
-    node.label = null;
-  } else if (this.type !== types$1.name) {
-    this.unexpected();
-  } else {
-    node.label = this.parseIdent();
-    this.semicolon();
-  }
-  var i2 = 0;
-  for (; i2 < this.labels.length; ++i2) {
-    var lab = this.labels[i2];
-    if (node.label == null || lab.name === node.label.name) {
-      if (lab.kind != null && (isBreak || lab.kind === "loop")) {
-        break;
-      }
-      if (node.label && isBreak) {
-        break;
-      }
-    }
-  }
-  if (i2 === this.labels.length) {
-    this.raise(node.start, "Unsyntactic " + keyword);
-  }
-  return this.finishNode(node, isBreak ? "BreakStatement" : "ContinueStatement");
-};
-pp$8.parseDebuggerStatement = function(node) {
-  this.next();
-  this.semicolon();
-  return this.finishNode(node, "DebuggerStatement");
-};
-pp$8.parseDoStatement = function(node) {
-  this.next();
-  this.labels.push(loopLabel);
-  node.body = this.parseStatement("do");
-  this.labels.pop();
-  this.expect(types$1._while);
-  node.test = this.parseParenExpression();
-  if (this.options.ecmaVersion >= 6) {
-    this.eat(types$1.semi);
-  } else {
-    this.semicolon();
-  }
-  return this.finishNode(node, "DoWhileStatement");
-};
-pp$8.parseForStatement = function(node) {
-  this.next();
-  var awaitAt = this.options.ecmaVersion >= 9 && this.canAwait && this.eatContextual("await") ? this.lastTokStart : -1;
-  this.labels.push(loopLabel);
-  this.enterScope(0);
-  this.expect(types$1.parenL);
-  if (this.type === types$1.semi) {
-    if (awaitAt > -1) {
-      this.unexpected(awaitAt);
-    }
-    return this.parseFor(node, null);
-  }
-  var isLet = this.isLet();
-  if (this.type === types$1._var || this.type === types$1._const || isLet) {
-    var init$1 = this.startNode(), kind = isLet ? "let" : this.value;
-    this.next();
-    this.parseVar(init$1, true, kind);
-    this.finishNode(init$1, "VariableDeclaration");
-    return this.parseForAfterInit(node, init$1, awaitAt);
-  }
-  var startsWithLet = this.isContextual("let"), isForOf = false;
-  var usingKind = this.isUsing(true) ? "using" : this.isAwaitUsing(true) ? "await using" : null;
-  if (usingKind) {
-    var init$2 = this.startNode();
-    this.next();
-    if (usingKind === "await using") {
-      if (!this.canAwait) {
-        this.raise(this.start, "Await using cannot appear outside of async function");
-      }
-      this.next();
-    }
-    this.parseVar(init$2, true, usingKind);
-    this.finishNode(init$2, "VariableDeclaration");
-    return this.parseForAfterInit(node, init$2, awaitAt);
-  }
-  var containsEsc = this.containsEsc;
-  var refDestructuringErrors = new DestructuringErrors();
-  var initPos = this.start;
-  var init = awaitAt > -1 ? this.parseExprSubscripts(refDestructuringErrors, "await") : this.parseExpression(true, refDestructuringErrors);
-  if (this.type === types$1._in || (isForOf = this.options.ecmaVersion >= 6 && this.isContextual("of"))) {
-    if (awaitAt > -1) {
-      if (this.type === types$1._in) {
-        this.unexpected(awaitAt);
-      }
-      node.await = true;
-    } else if (isForOf && this.options.ecmaVersion >= 8) {
-      if (init.start === initPos && !containsEsc && init.type === "Identifier" && init.name === "async") {
-        this.unexpected();
-      } else if (this.options.ecmaVersion >= 9) {
-        node.await = false;
-      }
-    }
-    if (startsWithLet && isForOf) {
-      this.raise(init.start, "The left-hand side of a for-of loop may not start with 'let'.");
-    }
-    this.toAssignable(init, false, refDestructuringErrors);
-    this.checkLValPattern(init);
-    return this.parseForIn(node, init);
-  } else {
-    this.checkExpressionErrors(refDestructuringErrors, true);
-  }
-  if (awaitAt > -1) {
-    this.unexpected(awaitAt);
-  }
-  return this.parseFor(node, init);
-};
-pp$8.parseForAfterInit = function(node, init, awaitAt) {
-  if ((this.type === types$1._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) && init.declarations.length === 1) {
-    if (this.type === types$1._in) {
-      if ((init.kind === "using" || init.kind === "await using") && !init.declarations[0].init) {
-        this.raise(this.start, "Using declaration is not allowed in for-in loops");
-      }
-      if (this.options.ecmaVersion >= 9 && awaitAt > -1) {
-        this.unexpected(awaitAt);
-      }
-    } else if (this.options.ecmaVersion >= 9) {
-      node.await = awaitAt > -1;
-    }
-    return this.parseForIn(node, init);
-  }
-  if (awaitAt > -1) {
-    this.unexpected(awaitAt);
-  }
-  return this.parseFor(node, init);
-};
-pp$8.parseFunctionStatement = function(node, isAsync, declarationPosition) {
-  this.next();
-  return this.parseFunction(node, FUNC_STATEMENT | (declarationPosition ? 0 : FUNC_HANGING_STATEMENT), false, isAsync);
-};
-pp$8.parseIfStatement = function(node) {
-  this.next();
-  node.test = this.parseParenExpression();
-  node.consequent = this.parseStatement("if");
-  node.alternate = this.eat(types$1._else) ? this.parseStatement("if") : null;
-  return this.finishNode(node, "IfStatement");
-};
-pp$8.parseReturnStatement = function(node) {
-  if (!this.allowReturn) {
-    this.raise(this.start, "'return' outside of function");
-  }
-  this.next();
-  if (this.eat(types$1.semi) || this.insertSemicolon()) {
-    node.argument = null;
-  } else {
-    node.argument = this.parseExpression();
-    this.semicolon();
-  }
-  return this.finishNode(node, "ReturnStatement");
-};
-pp$8.parseSwitchStatement = function(node) {
-  this.next();
-  node.discriminant = this.parseParenExpression();
-  node.cases = [];
-  this.expect(types$1.braceL);
-  this.labels.push(switchLabel);
-  this.enterScope(SCOPE_SWITCH);
-  var cur;
-  for (var sawDefault = false; this.type !== types$1.braceR; ) {
-    if (this.type === types$1._case || this.type === types$1._default) {
-      var isCase = this.type === types$1._case;
-      if (cur) {
-        this.finishNode(cur, "SwitchCase");
-      }
-      node.cases.push(cur = this.startNode());
-      cur.consequent = [];
-      this.next();
-      if (isCase) {
-        cur.test = this.parseExpression();
-      } else {
-        if (sawDefault) {
-          this.raiseRecoverable(this.lastTokStart, "Multiple default clauses");
-        }
-        sawDefault = true;
-        cur.test = null;
-      }
-      this.expect(types$1.colon);
-    } else {
-      if (!cur) {
-        this.unexpected();
-      }
-      cur.consequent.push(this.parseStatement(null));
-    }
-  }
-  this.exitScope();
-  if (cur) {
-    this.finishNode(cur, "SwitchCase");
-  }
-  this.next();
-  this.labels.pop();
-  return this.finishNode(node, "SwitchStatement");
-};
-pp$8.parseThrowStatement = function(node) {
-  this.next();
-  if (lineBreak.test(this.input.slice(this.lastTokEnd, this.start))) {
-    this.raise(this.lastTokEnd, "Illegal newline after throw");
-  }
-  node.argument = this.parseExpression();
-  this.semicolon();
-  return this.finishNode(node, "ThrowStatement");
-};
-var empty$1 = [];
-pp$8.parseCatchClauseParam = function() {
-  var param = this.parseBindingAtom();
-  var simple = param.type === "Identifier";
-  this.enterScope(simple ? SCOPE_SIMPLE_CATCH : 0);
-  this.checkLValPattern(param, simple ? BIND_SIMPLE_CATCH : BIND_LEXICAL);
-  this.expect(types$1.parenR);
-  return param;
-};
-pp$8.parseTryStatement = function(node) {
-  this.next();
-  node.block = this.parseBlock();
-  node.handler = null;
-  if (this.type === types$1._catch) {
-    var clause = this.startNode();
-    this.next();
-    if (this.eat(types$1.parenL)) {
-      clause.param = this.parseCatchClauseParam();
-    } else {
-      if (this.options.ecmaVersion < 10) {
-        this.unexpected();
-      }
-      clause.param = null;
-      this.enterScope(0);
-    }
-    clause.body = this.parseBlock(false);
-    this.exitScope();
-    node.handler = this.finishNode(clause, "CatchClause");
-  }
-  node.finalizer = this.eat(types$1._finally) ? this.parseBlock() : null;
-  if (!node.handler && !node.finalizer) {
-    this.raise(node.start, "Missing catch or finally clause");
-  }
-  return this.finishNode(node, "TryStatement");
-};
-pp$8.parseVarStatement = function(node, kind, allowMissingInitializer) {
-  this.next();
-  this.parseVar(node, false, kind, allowMissingInitializer);
-  this.semicolon();
-  return this.finishNode(node, "VariableDeclaration");
-};
-pp$8.parseWhileStatement = function(node) {
-  this.next();
-  node.test = this.parseParenExpression();
-  this.labels.push(loopLabel);
-  node.body = this.parseStatement("while");
-  this.labels.pop();
-  return this.finishNode(node, "WhileStatement");
-};
-pp$8.parseWithStatement = function(node) {
-  if (this.strict) {
-    this.raise(this.start, "'with' in strict mode");
-  }
-  this.next();
-  node.object = this.parseParenExpression();
-  node.body = this.parseStatement("with");
-  return this.finishNode(node, "WithStatement");
-};
-pp$8.parseEmptyStatement = function(node) {
-  this.next();
-  return this.finishNode(node, "EmptyStatement");
-};
-pp$8.parseLabeledStatement = function(node, maybeName, expr, context) {
-  for (var i$1 = 0, list2 = this.labels; i$1 < list2.length; i$1 += 1) {
-    var label2 = list2[i$1];
-    if (label2.name === maybeName) {
-      this.raise(expr.start, "Label '" + maybeName + "' is already declared");
-    }
-  }
-  var kind = this.type.isLoop ? "loop" : this.type === types$1._switch ? "switch" : null;
-  for (var i2 = this.labels.length - 1; i2 >= 0; i2--) {
-    var label$1 = this.labels[i2];
-    if (label$1.statementStart === node.start) {
-      label$1.statementStart = this.start;
-      label$1.kind = kind;
-    } else {
-      break;
-    }
-  }
-  this.labels.push({ name: maybeName, kind, statementStart: this.start });
-  node.body = this.parseStatement(context ? context.indexOf("label") === -1 ? context + "label" : context : "label");
-  this.labels.pop();
-  node.label = expr;
-  return this.finishNode(node, "LabeledStatement");
-};
-pp$8.parseExpressionStatement = function(node, expr) {
-  node.expression = expr;
-  this.semicolon();
-  return this.finishNode(node, "ExpressionStatement");
-};
-pp$8.parseBlock = function(createNewLexicalScope, node, exitStrict) {
-  if (createNewLexicalScope === void 0) createNewLexicalScope = true;
-  if (node === void 0) node = this.startNode();
-  node.body = [];
-  this.expect(types$1.braceL);
-  if (createNewLexicalScope) {
-    this.enterScope(0);
-  }
-  while (this.type !== types$1.braceR) {
-    var stmt = this.parseStatement(null);
-    node.body.push(stmt);
-  }
-  if (exitStrict) {
-    this.strict = false;
-  }
-  this.next();
-  if (createNewLexicalScope) {
-    this.exitScope();
-  }
-  return this.finishNode(node, "BlockStatement");
-};
-pp$8.parseFor = function(node, init) {
-  node.init = init;
-  this.expect(types$1.semi);
-  node.test = this.type === types$1.semi ? null : this.parseExpression();
-  this.expect(types$1.semi);
-  node.update = this.type === types$1.parenR ? null : this.parseExpression();
-  this.expect(types$1.parenR);
-  node.body = this.parseStatement("for");
-  this.exitScope();
-  this.labels.pop();
-  return this.finishNode(node, "ForStatement");
-};
-pp$8.parseForIn = function(node, init) {
-  var isForIn = this.type === types$1._in;
-  this.next();
-  if (init.type === "VariableDeclaration" && init.declarations[0].init != null && (!isForIn || this.options.ecmaVersion < 8 || this.strict || init.kind !== "var" || init.declarations[0].id.type !== "Identifier")) {
-    this.raise(
-      init.start,
-      (isForIn ? "for-in" : "for-of") + " loop variable declaration may not have an initializer"
-    );
-  }
-  node.left = init;
-  node.right = isForIn ? this.parseExpression() : this.parseMaybeAssign();
-  this.expect(types$1.parenR);
-  node.body = this.parseStatement("for");
-  this.exitScope();
-  this.labels.pop();
-  return this.finishNode(node, isForIn ? "ForInStatement" : "ForOfStatement");
-};
-pp$8.parseVar = function(node, isFor, kind, allowMissingInitializer) {
-  node.declarations = [];
-  node.kind = kind;
-  for (; ; ) {
-    var decl = this.startNode();
-    this.parseVarId(decl, kind);
-    if (this.eat(types$1.eq)) {
-      decl.init = this.parseMaybeAssign(isFor);
-    } else if (!allowMissingInitializer && kind === "const" && !(this.type === types$1._in || this.options.ecmaVersion >= 6 && this.isContextual("of"))) {
-      this.unexpected();
-    } else if (!allowMissingInitializer && (kind === "using" || kind === "await using") && this.options.ecmaVersion >= 17 && this.type !== types$1._in && !this.isContextual("of")) {
-      this.raise(this.lastTokEnd, "Missing initializer in " + kind + " declaration");
-    } else if (!allowMissingInitializer && decl.id.type !== "Identifier" && !(isFor && (this.type === types$1._in || this.isContextual("of")))) {
-      this.raise(this.lastTokEnd, "Complex binding patterns require an initialization value");
-    } else {
-      decl.init = null;
-    }
-    node.declarations.push(this.finishNode(decl, "VariableDeclarator"));
-    if (!this.eat(types$1.comma)) {
-      break;
-    }
-  }
-  return node;
-};
-pp$8.parseVarId = function(decl, kind) {
-  decl.id = kind === "using" || kind === "await using" ? this.parseIdent() : this.parseBindingAtom();
-  this.checkLValPattern(decl.id, kind === "var" ? BIND_VAR : BIND_LEXICAL, false);
-};
-var FUNC_STATEMENT = 1;
-var FUNC_HANGING_STATEMENT = 2;
-var FUNC_NULLABLE_ID = 4;
-pp$8.parseFunction = function(node, statement, allowExpressionBody, isAsync, forInit) {
-  this.initFunction(node);
-  if (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !isAsync) {
-    if (this.type === types$1.star && statement & FUNC_HANGING_STATEMENT) {
-      this.unexpected();
-    }
-    node.generator = this.eat(types$1.star);
-  }
-  if (this.options.ecmaVersion >= 8) {
-    node.async = !!isAsync;
-  }
-  if (statement & FUNC_STATEMENT) {
-    node.id = statement & FUNC_NULLABLE_ID && this.type !== types$1.name ? null : this.parseIdent();
-    if (node.id && !(statement & FUNC_HANGING_STATEMENT)) {
-      this.checkLValSimple(node.id, this.strict || node.generator || node.async ? this.treatFunctionsAsVar ? BIND_VAR : BIND_LEXICAL : BIND_FUNCTION);
-    }
-  }
-  var oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, oldAwaitIdentPos = this.awaitIdentPos;
-  this.yieldPos = 0;
-  this.awaitPos = 0;
-  this.awaitIdentPos = 0;
-  this.enterScope(functionFlags(node.async, node.generator));
-  if (!(statement & FUNC_STATEMENT)) {
-    node.id = this.type === types$1.name ? this.parseIdent() : null;
-  }
-  this.parseFunctionParams(node);
-  this.parseFunctionBody(node, allowExpressionBody, false, forInit);
-  this.yieldPos = oldYieldPos;
-  this.awaitPos = oldAwaitPos;
-  this.awaitIdentPos = oldAwaitIdentPos;
-  return this.finishNode(node, statement & FUNC_STATEMENT ? "FunctionDeclaration" : "FunctionExpression");
-};
-pp$8.parseFunctionParams = function(node) {
-  this.expect(types$1.parenL);
-  node.params = this.parseBindingList(types$1.parenR, false, this.options.ecmaVersion >= 8);
-  this.checkYieldAwaitInDefaultParams();
-};
-pp$8.parseClass = function(node, isStatement) {
-  this.next();
-  var oldStrict = this.strict;
-  this.strict = true;
-  this.parseClassId(node, isStatement);
-  this.parseClassSuper(node);
-  var privateNameMap = this.enterClassBody();
-  var classBody = this.startNode();
-  var hadConstructor = false;
-  classBody.body = [];
-  this.expect(types$1.braceL);
-  while (this.type !== types$1.braceR) {
-    var element = this.parseClassElement(node.superClass !== null);
-    if (element) {
-      classBody.body.push(element);
-      if (element.type === "MethodDefinition" && element.kind === "constructor") {
-        if (hadConstructor) {
-          this.raiseRecoverable(element.start, "Duplicate constructor in the same class");
-        }
-        hadConstructor = true;
-      } else if (element.key && element.key.type === "PrivateIdentifier" && isPrivateNameConflicted(privateNameMap, element)) {
-        this.raiseRecoverable(element.key.start, "Identifier '#" + element.key.name + "' has already been declared");
-      }
-    }
-  }
-  this.strict = oldStrict;
-  this.next();
-  node.body = this.finishNode(classBody, "ClassBody");
-  this.exitClassBody();
-  return this.finishNode(node, isStatement ? "ClassDeclaration" : "ClassExpression");
-};
-pp$8.parseClassElement = function(constructorAllowsSuper) {
-  if (this.eat(types$1.semi)) {
-    return null;
-  }
-  var ecmaVersion2 = this.options.ecmaVersion;
-  var node = this.startNode();
-  var keyName = "";
-  var isGenerator = false;
-  var isAsync = false;
-  var kind = "method";
-  var isStatic = false;
-  if (this.eatContextual("static")) {
-    if (ecmaVersion2 >= 13 && this.eat(types$1.braceL)) {
-      this.parseClassStaticBlock(node);
-      return node;
-    }
-    if (this.isClassElementNameStart() || this.type === types$1.star) {
-      isStatic = true;
-    } else {
-      keyName = "static";
-    }
-  }
-  node.static = isStatic;
-  if (!keyName && ecmaVersion2 >= 8 && this.eatContextual("async")) {
-    if ((this.isClassElementNameStart() || this.type === types$1.star) && !this.canInsertSemicolon()) {
-      isAsync = true;
-    } else {
-      keyName = "async";
-    }
-  }
-  if (!keyName && (ecmaVersion2 >= 9 || !isAsync) && this.eat(types$1.star)) {
-    isGenerator = true;
-  }
-  if (!keyName && !isAsync && !isGenerator) {
-    var lastValue = this.value;
-    if (this.eatContextual("get") || this.eatContextual("set")) {
-      if (this.isClassElementNameStart()) {
-        kind = lastValue;
-      } else {
-        keyName = lastValue;
-      }
-    }
-  }
-  if (keyName) {
-    node.computed = false;
-    node.key = this.startNodeAt(this.lastTokStart, this.lastTokStartLoc);
-    node.key.name = keyName;
-    this.finishNode(node.key, "Identifier");
-  } else {
-    this.parseClassElementName(node);
-  }
-  if (ecmaVersion2 < 13 || this.type === types$1.parenL || kind !== "method" || isGenerator || isAsync) {
-    var isConstructor = !node.static && checkKeyName(node, "constructor");
-    var allowsDirectSuper = isConstructor && constructorAllowsSuper;
-    if (isConstructor && kind !== "method") {
-      this.raise(node.key.start, "Constructor can't have get/set modifier");
-    }
-    node.kind = isConstructor ? "constructor" : kind;
-    this.parseClassMethod(node, isGenerator, isAsync, allowsDirectSuper);
-  } else {
-    this.parseClassField(node);
-  }
-  return node;
-};
-pp$8.isClassElementNameStart = function() {
-  return this.type === types$1.name || this.type === types$1.privateId || this.type === types$1.num || this.type === types$1.string || this.type === types$1.bracketL || this.type.keyword;
-};
-pp$8.parseClassElementName = function(element) {
-  if (this.type === types$1.privateId) {
-    if (this.value === "constructor") {
-      this.raise(this.start, "Classes can't have an element named '#constructor'");
-    }
-    element.computed = false;
-    element.key = this.parsePrivateIdent();
-  } else {
-    this.parsePropertyName(element);
-  }
-};
-pp$8.parseClassMethod = function(method, isGenerator, isAsync, allowsDirectSuper) {
-  var key = method.key;
-  if (method.kind === "constructor") {
-    if (isGenerator) {
-      this.raise(key.start, "Constructor can't be a generator");
-    }
-    if (isAsync) {
-      this.raise(key.start, "Constructor can't be an async method");
-    }
-  } else if (method.static && checkKeyName(method, "prototype")) {
-    this.raise(key.start, "Classes may not have a static property named prototype");
-  }
-  var value = method.value = this.parseMethod(isGenerator, isAsync, allowsDirectSuper);
-  if (method.kind === "get" && value.params.length !== 0) {
-    this.raiseRecoverable(value.start, "getter should have no params");
-  }
-  if (method.kind === "set" && value.params.length !== 1) {
-    this.raiseRecoverable(value.start, "setter should have exactly one param");
-  }
-  if (method.kind === "set" && value.params[0].type === "RestElement") {
-    this.raiseRecoverable(value.params[0].start, "Setter cannot use rest params");
-  }
-  return this.finishNode(method, "MethodDefinition");
-};
-pp$8.parseClassField = function(field) {
-  if (checkKeyName(field, "constructor")) {
-    this.raise(field.key.start, "Classes can't have a field named 'constructor'");
-  } else if (field.static && checkKeyName(field, "prototype")) {
-    this.raise(field.key.start, "Classes can't have a static field named 'prototype'");
-  }
-  if (this.eat(types$1.eq)) {
-    this.enterScope(SCOPE_CLASS_FIELD_INIT | SCOPE_SUPER);
-    field.value = this.parseMaybeAssign();
-    this.exitScope();
-  } else {
-    field.value = null;
-  }
-  this.semicolon();
-  return this.finishNode(field, "PropertyDefinition");
-};
-pp$8.parseClassStaticBlock = function(node) {
-  node.body = [];
-  var oldLabels = this.labels;
-  this.labels = [];
-  this.enterScope(SCOPE_CLASS_STATIC_BLOCK | SCOPE_SUPER);
-  while (this.type !== types$1.braceR) {
-    var stmt = this.parseStatement(null);
-    node.body.push(stmt);
-  }
-  this.next();
-  this.exitScope();
-  this.labels = oldLabels;
-  return this.finishNode(node, "StaticBlock");
-};
-pp$8.parseClassId = function(node, isStatement) {
-  if (this.type === types$1.name) {
-    node.id = this.parseIdent();
-    if (isStatement) {
-      this.checkLValSimple(node.id, BIND_LEXICAL, false);
-    }
-  } else {
-    if (isStatement === true) {
-      this.unexpected();
-    }
-    node.id = null;
-  }
-};
-pp$8.parseClassSuper = function(node) {
-  node.superClass = this.eat(types$1._extends) ? this.parseExprSubscripts(null, false) : null;
-};
-pp$8.enterClassBody = function() {
-  var element = { declared: Object.create(null), used: [] };
-  this.privateNameStack.push(element);
-  return element.declared;
-};
-pp$8.exitClassBody = function() {
-  var ref2 = this.privateNameStack.pop();
-  var declared = ref2.declared;
-  var used = ref2.used;
-  if (!this.options.checkPrivateFields) {
-    return;
-  }
-  var len = this.privateNameStack.length;
-  var parent = len === 0 ? null : this.privateNameStack[len - 1];
-  for (var i2 = 0; i2 < used.length; ++i2) {
-    var id = used[i2];
-    if (!hasOwn(declared, id.name)) {
-      if (parent) {
-        parent.used.push(id);
-      } else {
-        this.raiseRecoverable(id.start, "Private field '#" + id.name + "' must be declared in an enclosing class");
-      }
-    }
-  }
-};
-function isPrivateNameConflicted(privateNameMap, element) {
-  var name = element.key.name;
-  var curr = privateNameMap[name];
-  var next = "true";
-  if (element.type === "MethodDefinition" && (element.kind === "get" || element.kind === "set")) {
-    next = (element.static ? "s" : "i") + element.kind;
-  }
-  if (curr === "iget" && next === "iset" || curr === "iset" && next === "iget" || curr === "sget" && next === "sset" || curr === "sset" && next === "sget") {
-    privateNameMap[name] = "true";
-    return false;
-  } else if (!curr) {
-    privateNameMap[name] = next;
-    return false;
-  } else {
-    return true;
-  }
-}
-function checkKeyName(node, name) {
-  var computed = node.computed;
-  var key = node.key;
-  return !computed && (key.type === "Identifier" && key.name === name || key.type === "Literal" && key.value === name);
-}
-pp$8.parseExportAllDeclaration = function(node, exports$1) {
-  if (this.options.ecmaVersion >= 11) {
-    if (this.eatContextual("as")) {
-      node.exported = this.parseModuleExportName();
-      this.checkExport(exports$1, node.exported, this.lastTokStart);
-    } else {
-      node.exported = null;
-    }
-  }
-  this.expectContextual("from");
-  if (this.type !== types$1.string) {
-    this.unexpected();
-  }
-  node.source = this.parseExprAtom();
-  if (this.options.ecmaVersion >= 16) {
-    node.attributes = this.parseWithClause();
-  }
-  this.semicolon();
-  return this.finishNode(node, "ExportAllDeclaration");
-};
-pp$8.parseExport = function(node, exports$1) {
-  this.next();
-  if (this.eat(types$1.star)) {
-    return this.parseExportAllDeclaration(node, exports$1);
-  }
-  if (this.eat(types$1._default)) {
-    this.checkExport(exports$1, "default", this.lastTokStart);
-    node.declaration = this.parseExportDefaultDeclaration();
-    return this.finishNode(node, "ExportDefaultDeclaration");
-  }
-  if (this.shouldParseExportStatement()) {
-    node.declaration = this.parseExportDeclaration(node);
-    if (node.declaration.type === "VariableDeclaration") {
-      this.checkVariableExport(exports$1, node.declaration.declarations);
-    } else {
-      this.checkExport(exports$1, node.declaration.id, node.declaration.id.start);
-    }
-    node.specifiers = [];
-    node.source = null;
-    if (this.options.ecmaVersion >= 16) {
-      node.attributes = [];
-    }
-  } else {
-    node.declaration = null;
-    node.specifiers = this.parseExportSpecifiers(exports$1);
-    if (this.eatContextual("from")) {
-      if (this.type !== types$1.string) {
-        this.unexpected();
-      }
-      node.source = this.parseExprAtom();
-      if (this.options.ecmaVersion >= 16) {
-        node.attributes = this.parseWithClause();
-      }
-    } else {
-      for (var i2 = 0, list2 = node.specifiers; i2 < list2.length; i2 += 1) {
-        var spec = list2[i2];
-        this.checkUnreserved(spec.local);
-        this.checkLocalExport(spec.local);
-        if (spec.local.type === "Literal") {
-          this.raise(spec.local.start, "A string literal cannot be used as an exported binding without `from`.");
-        }
-      }
-      node.source = null;
-      if (this.options.ecmaVersion >= 16) {
-        node.attributes = [];
-      }
-    }
-    this.semicolon();
-  }
-  return this.finishNode(node, "ExportNamedDeclaration");
-};
-pp$8.parseExportDeclaration = function(node) {
-  return this.parseStatement(null);
-};
-pp$8.parseExportDefaultDeclaration = function() {
-  var isAsync;
-  if (this.type === types$1._function || (isAsync = this.isAsyncFunction())) {
-    var fNode = this.startNode();
-    this.next();
-    if (isAsync) {
-      this.next();
-    }
-    return this.parseFunction(fNode, FUNC_STATEMENT | FUNC_NULLABLE_ID, false, isAsync);
-  } else if (this.type === types$1._class) {
-    var cNode = this.startNode();
-    return this.parseClass(cNode, "nullableID");
-  } else {
-    var declaration = this.parseMaybeAssign();
-    this.semicolon();
-    return declaration;
-  }
-};
-pp$8.checkExport = function(exports$1, name, pos) {
-  if (!exports$1) {
-    return;
-  }
-  if (typeof name !== "string") {
-    name = name.type === "Identifier" ? name.name : name.value;
-  }
-  if (hasOwn(exports$1, name)) {
-    this.raiseRecoverable(pos, "Duplicate export '" + name + "'");
-  }
-  exports$1[name] = true;
-};
-pp$8.checkPatternExport = function(exports$1, pat) {
-  var type = pat.type;
-  if (type === "Identifier") {
-    this.checkExport(exports$1, pat, pat.start);
-  } else if (type === "ObjectPattern") {
-    for (var i2 = 0, list2 = pat.properties; i2 < list2.length; i2 += 1) {
-      var prop = list2[i2];
-      this.checkPatternExport(exports$1, prop);
-    }
-  } else if (type === "ArrayPattern") {
-    for (var i$1 = 0, list$1 = pat.elements; i$1 < list$1.length; i$1 += 1) {
-      var elt = list$1[i$1];
-      if (elt) {
-        this.checkPatternExport(exports$1, elt);
-      }
-    }
-  } else if (type === "Property") {
-    this.checkPatternExport(exports$1, pat.value);
-  } else if (type === "AssignmentPattern") {
-    this.checkPatternExport(exports$1, pat.left);
-  } else if (type === "RestElement") {
-    this.checkPatternExport(exports$1, pat.argument);
-  }
-};
-pp$8.checkVariableExport = function(exports$1, decls) {
-  if (!exports$1) {
-    return;
-  }
-  for (var i2 = 0, list2 = decls; i2 < list2.length; i2 += 1) {
-    var decl = list2[i2];
-    this.checkPatternExport(exports$1, decl.id);
-  }
-};
-pp$8.shouldParseExportStatement = function() {
-  return this.type.keyword === "var" || this.type.keyword === "const" || this.type.keyword === "class" || this.type.keyword === "function" || this.isLet() || this.isAsyncFunction();
-};
-pp$8.parseExportSpecifier = function(exports$1) {
-  var node = this.startNode();
-  node.local = this.parseModuleExportName();
-  node.exported = this.eatContextual("as") ? this.parseModuleExportName() : node.local;
-  this.checkExport(
-    exports$1,
-    node.exported,
-    node.exported.start
-  );
-  return this.finishNode(node, "ExportSpecifier");
-};
-pp$8.parseExportSpecifiers = function(exports$1) {
-  var nodes = [], first = true;
-  this.expect(types$1.braceL);
-  while (!this.eat(types$1.braceR)) {
-    if (!first) {
-      this.expect(types$1.comma);
-      if (this.afterTrailingComma(types$1.braceR)) {
-        break;
-      }
-    } else {
-      first = false;
-    }
-    nodes.push(this.parseExportSpecifier(exports$1));
-  }
-  return nodes;
-};
-pp$8.parseImport = function(node) {
-  this.next();
-  if (this.type === types$1.string) {
-    node.specifiers = empty$1;
-    node.source = this.parseExprAtom();
-  } else {
-    node.specifiers = this.parseImportSpecifiers();
-    this.expectContextual("from");
-    node.source = this.type === types$1.string ? this.parseExprAtom() : this.unexpected();
-  }
-  if (this.options.ecmaVersion >= 16) {
-    node.attributes = this.parseWithClause();
-  }
-  this.semicolon();
-  return this.finishNode(node, "ImportDeclaration");
-};
-pp$8.parseImportSpecifier = function() {
-  var node = this.startNode();
-  node.imported = this.parseModuleExportName();
-  if (this.eatContextual("as")) {
-    node.local = this.parseIdent();
-  } else {
-    this.checkUnreserved(node.imported);
-    node.local = node.imported;
-  }
-  this.checkLValSimple(node.local, BIND_LEXICAL);
-  return this.finishNode(node, "ImportSpecifier");
-};
-pp$8.parseImportDefaultSpecifier = function() {
-  var node = this.startNode();
-  node.local = this.parseIdent();
-  this.checkLValSimple(node.local, BIND_LEXICAL);
-  return this.finishNode(node, "ImportDefaultSpecifier");
-};
-pp$8.parseImportNamespaceSpecifier = function() {
-  var node = this.startNode();
-  this.next();
-  this.expectContextual("as");
-  node.local = this.parseIdent();
-  this.checkLValSimple(node.local, BIND_LEXICAL);
-  return this.finishNode(node, "ImportNamespaceSpecifier");
-};
-pp$8.parseImportSpecifiers = function() {
-  var nodes = [], first = true;
-  if (this.type === types$1.name) {
-    nodes.push(this.parseImportDefaultSpecifier());
-    if (!this.eat(types$1.comma)) {
-      return nodes;
-    }
-  }
-  if (this.type === types$1.star) {
-    nodes.push(this.parseImportNamespaceSpecifier());
-    return nodes;
-  }
-  this.expect(types$1.braceL);
-  while (!this.eat(types$1.braceR)) {
-    if (!first) {
-      this.expect(types$1.comma);
-      if (this.afterTrailingComma(types$1.braceR)) {
-        break;
-      }
-    } else {
-      first = false;
-    }
-    nodes.push(this.parseImportSpecifier());
-  }
-  return nodes;
-};
-pp$8.parseWithClause = function() {
-  var nodes = [];
-  if (!this.eat(types$1._with)) {
-    return nodes;
-  }
-  this.expect(types$1.braceL);
-  var attributeKeys = {};
-  var first = true;
-  while (!this.eat(types$1.braceR)) {
-    if (!first) {
-      this.expect(types$1.comma);
-      if (this.afterTrailingComma(types$1.braceR)) {
-        break;
-      }
-    } else {
-      first = false;
-    }
-    var attr = this.parseImportAttribute();
-    var keyName = attr.key.type === "Identifier" ? attr.key.name : attr.key.value;
-    if (hasOwn(attributeKeys, keyName)) {
-      this.raiseRecoverable(attr.key.start, "Duplicate attribute key '" + keyName + "'");
-    }
-    attributeKeys[keyName] = true;
-    nodes.push(attr);
-  }
-  return nodes;
-};
-pp$8.parseImportAttribute = function() {
-  var node = this.startNode();
-  node.key = this.type === types$1.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never");
-  this.expect(types$1.colon);
-  if (this.type !== types$1.string) {
-    this.unexpected();
-  }
-  node.value = this.parseExprAtom();
-  return this.finishNode(node, "ImportAttribute");
-};
-pp$8.parseModuleExportName = function() {
-  if (this.options.ecmaVersion >= 13 && this.type === types$1.string) {
-    var stringLiteral = this.parseLiteral(this.value);
-    if (loneSurrogate.test(stringLiteral.value)) {
-      this.raise(stringLiteral.start, "An export name cannot include a lone surrogate.");
-    }
-    return stringLiteral;
-  }
-  return this.parseIdent(true);
-};
-pp$8.adaptDirectivePrologue = function(statements) {
-  for (var i2 = 0; i2 < statements.length && this.isDirectiveCandidate(statements[i2]); ++i2) {
-    statements[i2].directive = statements[i2].expression.raw.slice(1, -1);
-  }
-};
-pp$8.isDirectiveCandidate = function(statement) {
-  return this.options.ecmaVersion >= 5 && statement.type === "ExpressionStatement" && statement.expression.type === "Literal" && typeof statement.expression.value === "string" && // Reject parenthesized strings.
-  (this.input[statement.start] === '"' || this.input[statement.start] === "'");
-};
-var pp$7 = Parser.prototype;
-pp$7.toAssignable = function(node, isBinding, refDestructuringErrors) {
-  if (this.options.ecmaVersion >= 6 && node) {
-    switch (node.type) {
-      case "Identifier":
-        if (this.inAsync && node.name === "await") {
-          this.raise(node.start, "Cannot use 'await' as identifier inside an async function");
-        }
-        break;
-      case "ObjectPattern":
-      case "ArrayPattern":
-      case "AssignmentPattern":
-      case "RestElement":
-        break;
-      case "ObjectExpression":
-        node.type = "ObjectPattern";
-        if (refDestructuringErrors) {
-          this.checkPatternErrors(refDestructuringErrors, true);
-        }
-        for (var i2 = 0, list2 = node.properties; i2 < list2.length; i2 += 1) {
-          var prop = list2[i2];
-          this.toAssignable(prop, isBinding);
-          if (prop.type === "RestElement" && (prop.argument.type === "ArrayPattern" || prop.argument.type === "ObjectPattern")) {
-            this.raise(prop.argument.start, "Unexpected token");
-          }
-        }
-        break;
-      case "Property":
-        if (node.kind !== "init") {
-          this.raise(node.key.start, "Object pattern can't contain getter or setter");
-        }
-        this.toAssignable(node.value, isBinding);
-        break;
-      case "ArrayExpression":
-        node.type = "ArrayPattern";
-        if (refDestructuringErrors) {
-          this.checkPatternErrors(refDestructuringErrors, true);
-        }
-        this.toAssignableList(node.elements, isBinding);
-        break;
-      case "SpreadElement":
-        node.type = "RestElement";
-        this.toAssignable(node.argument, isBinding);
-        if (node.argument.type === "AssignmentPattern") {
-          this.raise(node.argument.start, "Rest elements cannot have a default value");
-        }
-        break;
-      case "AssignmentExpression":
-        if (node.operator !== "=") {
-          this.raise(node.left.end, "Only '=' operator can be used for specifying default value.");
-        }
-        node.type = "AssignmentPattern";
-        delete node.operator;
-        this.toAssignable(node.left, isBinding);
-        break;
-      case "ParenthesizedExpression":
-        this.toAssignable(node.expression, isBinding, refDestructuringErrors);
-        break;
-      case "ChainExpression":
-        this.raiseRecoverable(node.start, "Optional chaining cannot appear in left-hand side");
-        break;
-      case "MemberExpression":
-        if (!isBinding) {
-          break;
-        }
-      default:
-        this.raise(node.start, "Assigning to rvalue");
-    }
-  } else if (refDestructuringErrors) {
-    this.checkPatternErrors(refDestructuringErrors, true);
-  }
-  return node;
-};
-pp$7.toAssignableList = function(exprList, isBinding) {
-  var end = exprList.length;
-  for (var i2 = 0; i2 < end; i2++) {
-    var elt = exprList[i2];
-    if (elt) {
-      this.toAssignable(elt, isBinding);
-    }
-  }
-  if (end) {
-    var last = exprList[end - 1];
-    if (this.options.ecmaVersion === 6 && isBinding && last && last.type === "RestElement" && last.argument.type !== "Identifier") {
-      this.unexpected(last.argument.start);
-    }
-  }
-  return exprList;
-};
-pp$7.parseSpread = function(refDestructuringErrors) {
-  var node = this.startNode();
-  this.next();
-  node.argument = this.parseMaybeAssign(false, refDestructuringErrors);
-  return this.finishNode(node, "SpreadElement");
-};
-pp$7.parseRestBinding = function() {
-  var node = this.startNode();
-  this.next();
-  if (this.options.ecmaVersion === 6 && this.type !== types$1.name) {
-    this.unexpected();
-  }
-  node.argument = this.parseBindingAtom();
-  return this.finishNode(node, "RestElement");
-};
-pp$7.parseBindingAtom = function() {
-  if (this.options.ecmaVersion >= 6) {
-    switch (this.type) {
-      case types$1.bracketL:
-        var node = this.startNode();
-        this.next();
-        node.elements = this.parseBindingList(types$1.bracketR, true, true);
-        return this.finishNode(node, "ArrayPattern");
-      case types$1.braceL:
-        return this.parseObj(true);
-    }
-  }
-  return this.parseIdent();
-};
-pp$7.parseBindingList = function(close, allowEmpty, allowTrailingComma, allowModifiers) {
-  var elts = [], first = true;
-  while (!this.eat(close)) {
-    if (first) {
-      first = false;
-    } else {
-      this.expect(types$1.comma);
-    }
-    if (allowEmpty && this.type === types$1.comma) {
-      elts.push(null);
-    } else if (allowTrailingComma && this.afterTrailingComma(close)) {
-      break;
-    } else if (this.type === types$1.ellipsis) {
-      var rest = this.parseRestBinding();
-      this.parseBindingListItem(rest);
-      elts.push(rest);
-      if (this.type === types$1.comma) {
-        this.raiseRecoverable(this.start, "Comma is not permitted after the rest element");
-      }
-      this.expect(close);
-      break;
-    } else {
-      elts.push(this.parseAssignableListItem(allowModifiers));
-    }
-  }
-  return elts;
-};
-pp$7.parseAssignableListItem = function(allowModifiers) {
-  var elem = this.parseMaybeDefault(this.start, this.startLoc);
-  this.parseBindingListItem(elem);
-  return elem;
-};
-pp$7.parseBindingListItem = function(param) {
-  return param;
-};
-pp$7.parseMaybeDefault = function(startPos, startLoc, left) {
-  left = left || this.parseBindingAtom();
-  if (this.options.ecmaVersion < 6 || !this.eat(types$1.eq)) {
-    return left;
-  }
-  var node = this.startNodeAt(startPos, startLoc);
-  node.left = left;
-  node.right = this.parseMaybeAssign();
-  return this.finishNode(node, "AssignmentPattern");
-};
-pp$7.checkLValSimple = function(expr, bindingType, checkClashes) {
-  if (bindingType === void 0) bindingType = BIND_NONE;
-  var isBind = bindingType !== BIND_NONE;
-  switch (expr.type) {
-    case "Identifier":
-      if (this.strict && this.reservedWordsStrictBind.test(expr.name)) {
-        this.raiseRecoverable(expr.start, (isBind ? "Binding " : "Assigning to ") + expr.name + " in strict mode");
-      }
-      if (isBind) {
-        if (bindingType === BIND_LEXICAL && expr.name === "let") {
-          this.raiseRecoverable(expr.start, "let is disallowed as a lexically bound name");
-        }
-        if (checkClashes) {
-          if (hasOwn(checkClashes, expr.name)) {
-            this.raiseRecoverable(expr.start, "Argument name clash");
-          }
-          checkClashes[expr.name] = true;
-        }
-        if (bindingType !== BIND_OUTSIDE) {
-          this.declareName(expr.name, bindingType, expr.start);
-        }
-      }
-      break;
-    case "ChainExpression":
-      this.raiseRecoverable(expr.start, "Optional chaining cannot appear in left-hand side");
-      break;
-    case "MemberExpression":
-      if (isBind) {
-        this.raiseRecoverable(expr.start, "Binding member expression");
-      }
-      break;
-    case "ParenthesizedExpression":
-      if (isBind) {
-        this.raiseRecoverable(expr.start, "Binding parenthesized expression");
-      }
-      return this.checkLValSimple(expr.expression, bindingType, checkClashes);
-    default:
-      this.raise(expr.start, (isBind ? "Binding" : "Assigning to") + " rvalue");
-  }
-};
-pp$7.checkLValPattern = function(expr, bindingType, checkClashes) {
-  if (bindingType === void 0) bindingType = BIND_NONE;
-  switch (expr.type) {
-    case "ObjectPattern":
-      for (var i2 = 0, list2 = expr.properties; i2 < list2.length; i2 += 1) {
-        var prop = list2[i2];
-        this.checkLValInnerPattern(prop, bindingType, checkClashes);
-      }
-      break;
-    case "ArrayPattern":
-      for (var i$1 = 0, list$1 = expr.elements; i$1 < list$1.length; i$1 += 1) {
-        var elem = list$1[i$1];
-        if (elem) {
-          this.checkLValInnerPattern(elem, bindingType, checkClashes);
-        }
-      }
-      break;
-    default:
-      this.checkLValSimple(expr, bindingType, checkClashes);
-  }
-};
-pp$7.checkLValInnerPattern = function(expr, bindingType, checkClashes) {
-  if (bindingType === void 0) bindingType = BIND_NONE;
-  switch (expr.type) {
-    case "Property":
-      this.checkLValInnerPattern(expr.value, bindingType, checkClashes);
-      break;
-    case "AssignmentPattern":
-      this.checkLValPattern(expr.left, bindingType, checkClashes);
-      break;
-    case "RestElement":
-      this.checkLValPattern(expr.argument, bindingType, checkClashes);
-      break;
-    default:
-      this.checkLValPattern(expr, bindingType, checkClashes);
-  }
-};
-var TokContext = function TokContext2(token, isExpr, preserveSpace, override, generator) {
-  this.token = token;
-  this.isExpr = !!isExpr;
-  this.preserveSpace = !!preserveSpace;
-  this.override = override;
-  this.generator = !!generator;
-};
-var types = {
-  b_stat: new TokContext("{", false),
-  b_expr: new TokContext("{", true),
-  b_tmpl: new TokContext("${", false),
-  p_stat: new TokContext("(", false),
-  p_expr: new TokContext("(", true),
-  q_tmpl: new TokContext("`", true, true, function(p) {
-    return p.tryReadTemplateToken();
-  }),
-  f_stat: new TokContext("function", false),
-  f_expr: new TokContext("function", true),
-  f_expr_gen: new TokContext("function", true, false, null, true),
-  f_gen: new TokContext("function", false, false, null, true)
-};
-var pp$6 = Parser.prototype;
-pp$6.initialContext = function() {
-  return [types.b_stat];
-};
-pp$6.curContext = function() {
-  return this.context[this.context.length - 1];
-};
-pp$6.braceIsBlock = function(prevType) {
-  var parent = this.curContext();
-  if (parent === types.f_expr || parent === types.f_stat) {
-    return true;
-  }
-  if (prevType === types$1.colon && (parent === types.b_stat || parent === types.b_expr)) {
-    return !parent.isExpr;
-  }
-  if (prevType === types$1._return || prevType === types$1.name && this.exprAllowed) {
-    return lineBreak.test(this.input.slice(this.lastTokEnd, this.start));
-  }
-  if (prevType === types$1._else || prevType === types$1.semi || prevType === types$1.eof || prevType === types$1.parenR || prevType === types$1.arrow) {
-    return true;
-  }
-  if (prevType === types$1.braceL) {
-    return parent === types.b_stat;
-  }
-  if (prevType === types$1._var || prevType === types$1._const || prevType === types$1.name) {
-    return false;
-  }
-  return !this.exprAllowed;
-};
-pp$6.inGeneratorContext = function() {
-  for (var i2 = this.context.length - 1; i2 >= 1; i2--) {
-    var context = this.context[i2];
-    if (context.token === "function") {
-      return context.generator;
-    }
-  }
-  return false;
-};
-pp$6.updateContext = function(prevType) {
-  var update, type = this.type;
-  if (type.keyword && prevType === types$1.dot) {
-    this.exprAllowed = false;
-  } else if (update = type.updateContext) {
-    update.call(this, prevType);
-  } else {
-    this.exprAllowed = type.beforeExpr;
-  }
-};
-pp$6.overrideContext = function(tokenCtx) {
-  if (this.curContext() !== tokenCtx) {
-    this.context[this.context.length - 1] = tokenCtx;
-  }
-};
-types$1.parenR.updateContext = types$1.braceR.updateContext = function() {
-  if (this.context.length === 1) {
-    this.exprAllowed = true;
-    return;
-  }
-  var out = this.context.pop();
-  if (out === types.b_stat && this.curContext().token === "function") {
-    out = this.context.pop();
-  }
-  this.exprAllowed = !out.isExpr;
-};
-types$1.braceL.updateContext = function(prevType) {
-  this.context.push(this.braceIsBlock(prevType) ? types.b_stat : types.b_expr);
-  this.exprAllowed = true;
-};
-types$1.dollarBraceL.updateContext = function() {
-  this.context.push(types.b_tmpl);
-  this.exprAllowed = true;
-};
-types$1.parenL.updateContext = function(prevType) {
-  var statementParens = prevType === types$1._if || prevType === types$1._for || prevType === types$1._with || prevType === types$1._while;
-  this.context.push(statementParens ? types.p_stat : types.p_expr);
-  this.exprAllowed = true;
-};
-types$1.incDec.updateContext = function() {
-};
-types$1._function.updateContext = types$1._class.updateContext = function(prevType) {
-  if (prevType.beforeExpr && prevType !== types$1._else && !(prevType === types$1.semi && this.curContext() !== types.p_stat) && !(prevType === types$1._return && lineBreak.test(this.input.slice(this.lastTokEnd, this.start))) && !((prevType === types$1.colon || prevType === types$1.braceL) && this.curContext() === types.b_stat)) {
-    this.context.push(types.f_expr);
-  } else {
-    this.context.push(types.f_stat);
-  }
-  this.exprAllowed = false;
-};
-types$1.colon.updateContext = function() {
-  if (this.curContext().token === "function") {
-    this.context.pop();
-  }
-  this.exprAllowed = true;
-};
-types$1.backQuote.updateContext = function() {
-  if (this.curContext() === types.q_tmpl) {
-    this.context.pop();
-  } else {
-    this.context.push(types.q_tmpl);
-  }
-  this.exprAllowed = false;
-};
-types$1.star.updateContext = function(prevType) {
-  if (prevType === types$1._function) {
-    var index = this.context.length - 1;
-    if (this.context[index] === types.f_expr) {
-      this.context[index] = types.f_expr_gen;
-    } else {
-      this.context[index] = types.f_gen;
-    }
-  }
-  this.exprAllowed = true;
-};
-types$1.name.updateContext = function(prevType) {
-  var allowed = false;
-  if (this.options.ecmaVersion >= 6 && prevType !== types$1.dot) {
-    if (this.value === "of" && !this.exprAllowed || this.value === "yield" && this.inGeneratorContext()) {
-      allowed = true;
-    }
-  }
-  this.exprAllowed = allowed;
-};
-var pp$5 = Parser.prototype;
-pp$5.checkPropClash = function(prop, propHash, refDestructuringErrors) {
-  if (this.options.ecmaVersion >= 9 && prop.type === "SpreadElement") {
-    return;
-  }
-  if (this.options.ecmaVersion >= 6 && (prop.computed || prop.method || prop.shorthand)) {
-    return;
-  }
-  var key = prop.key;
-  var name;
-  switch (key.type) {
-    case "Identifier":
-      name = key.name;
-      break;
-    case "Literal":
-      name = String(key.value);
-      break;
-    default:
-      return;
-  }
-  var kind = prop.kind;
-  if (this.options.ecmaVersion >= 6) {
-    if (name === "__proto__" && kind === "init") {
-      if (propHash.proto) {
-        if (refDestructuringErrors) {
-          if (refDestructuringErrors.doubleProto < 0) {
-            refDestructuringErrors.doubleProto = key.start;
-          }
-        } else {
-          this.raiseRecoverable(key.start, "Redefinition of __proto__ property");
-        }
-      }
-      propHash.proto = true;
-    }
-    return;
-  }
-  name = "$" + name;
-  var other = propHash[name];
-  if (other) {
-    var redefinition;
-    if (kind === "init") {
-      redefinition = this.strict && other.init || other.get || other.set;
-    } else {
-      redefinition = other.init || other[kind];
-    }
-    if (redefinition) {
-      this.raiseRecoverable(key.start, "Redefinition of property");
-    }
-  } else {
-    other = propHash[name] = {
-      init: false,
-      get: false,
-      set: false
-    };
-  }
-  other[kind] = true;
-};
-pp$5.parseExpression = function(forInit, refDestructuringErrors) {
-  var this$1$1 = this;
-  return this.catchStackOverflow(function() {
-    var startPos = this$1$1.start, startLoc = this$1$1.startLoc;
-    var expr = this$1$1.parseMaybeAssign(forInit, refDestructuringErrors);
-    if (this$1$1.type === types$1.comma) {
-      var node = this$1$1.startNodeAt(startPos, startLoc);
-      node.expressions = [expr];
-      while (this$1$1.eat(types$1.comma)) {
-        node.expressions.push(this$1$1.parseMaybeAssign(forInit, refDestructuringErrors));
-      }
-      return this$1$1.finishNode(node, "SequenceExpression");
-    }
-    return expr;
-  });
-};
-pp$5.parseMaybeAssign = function(forInit, refDestructuringErrors, afterLeftParse) {
-  if (this.isContextual("yield")) {
-    if (this.inGenerator) {
-      return this.parseYield(forInit);
-    } else {
-      this.exprAllowed = false;
-    }
-  }
-  var ownDestructuringErrors = false, oldParenAssign = -1, oldTrailingComma = -1, oldDoubleProto = -1;
-  if (refDestructuringErrors) {
-    oldParenAssign = refDestructuringErrors.parenthesizedAssign;
-    oldTrailingComma = refDestructuringErrors.trailingComma;
-    oldDoubleProto = refDestructuringErrors.doubleProto;
-    refDestructuringErrors.parenthesizedAssign = refDestructuringErrors.trailingComma = -1;
-  } else {
-    refDestructuringErrors = new DestructuringErrors();
-    ownDestructuringErrors = true;
-  }
-  var startPos = this.start, startLoc = this.startLoc;
-  if (this.type === types$1.parenL || this.type === types$1.name) {
-    this.potentialArrowAt = this.start;
-    this.potentialArrowInForAwait = forInit === "await";
-  }
-  var left = this.parseMaybeConditional(forInit, refDestructuringErrors);
-  if (afterLeftParse) {
-    left = afterLeftParse.call(this, left, startPos, startLoc);
-  }
-  if (this.type.isAssign) {
-    var node = this.startNodeAt(startPos, startLoc);
-    node.operator = this.value;
-    if (this.type === types$1.eq) {
-      left = this.toAssignable(left, false, refDestructuringErrors);
-    }
-    if (!ownDestructuringErrors) {
-      refDestructuringErrors.parenthesizedAssign = refDestructuringErrors.trailingComma = -1;
-      if (refDestructuringErrors.shorthandAssign >= left.start) {
-        refDestructuringErrors.shorthandAssign = -1;
-      }
-      if (refDestructuringErrors.doubleProto >= left.start) {
-        refDestructuringErrors.doubleProto = -1;
-      }
-    }
-    if (this.type === types$1.eq) {
-      this.checkLValPattern(left);
-    } else {
-      this.checkLValSimple(left);
-    }
-    node.left = left;
-    this.next();
-    node.right = this.parseMaybeAssign(forInit);
-    if (oldDoubleProto > -1) {
-      refDestructuringErrors.doubleProto = oldDoubleProto;
-    }
-    return this.finishNode(node, "AssignmentExpression");
-  } else {
-    if (ownDestructuringErrors) {
-      this.checkExpressionErrors(refDestructuringErrors, true);
-    }
-  }
-  if (oldParenAssign > -1) {
-    refDestructuringErrors.parenthesizedAssign = oldParenAssign;
-  }
-  if (oldTrailingComma > -1) {
-    refDestructuringErrors.trailingComma = oldTrailingComma;
-  }
-  return left;
-};
-pp$5.parseMaybeConditional = function(forInit, refDestructuringErrors) {
-  var startPos = this.start, startLoc = this.startLoc;
-  var expr = this.parseExprOps(forInit, refDestructuringErrors);
-  if (this.checkExpressionErrors(refDestructuringErrors)) {
-    return expr;
-  }
-  if (!(expr.type === "ArrowFunctionExpression" && expr.start === startPos) && this.eat(types$1.question)) {
-    var node = this.startNodeAt(startPos, startLoc);
-    node.test = expr;
-    node.consequent = this.parseMaybeAssign();
-    this.expect(types$1.colon);
-    node.alternate = this.parseMaybeAssign(forInit);
-    return this.finishNode(node, "ConditionalExpression");
-  }
-  return expr;
-};
-pp$5.parseExprOps = function(forInit, refDestructuringErrors) {
-  var startPos = this.start, startLoc = this.startLoc;
-  var expr = this.parseMaybeUnary(refDestructuringErrors, false, false, forInit);
-  if (this.checkExpressionErrors(refDestructuringErrors)) {
-    return expr;
-  }
-  return expr.start === startPos && expr.type === "ArrowFunctionExpression" ? expr : this.parseExprOp(expr, startPos, startLoc, -1, forInit);
-};
-pp$5.parseExprOp = function(left, leftStartPos, leftStartLoc, minPrec, forInit) {
-  var prec = this.type.binop;
-  if (prec != null && (!forInit || this.type !== types$1._in)) {
-    if (prec > minPrec) {
-      var logical = this.type === types$1.logicalOR || this.type === types$1.logicalAND;
-      var coalesce = this.type === types$1.coalesce;
-      if (coalesce) {
-        prec = types$1.logicalAND.binop;
-      }
-      var op = this.value;
-      this.next();
-      var startPos = this.start, startLoc = this.startLoc;
-      var right = this.parseExprOp(this.parseMaybeUnary(null, false, false, forInit), startPos, startLoc, prec, forInit);
-      var node = this.buildBinary(leftStartPos, leftStartLoc, left, right, op, logical || coalesce);
-      if (logical && this.type === types$1.coalesce || coalesce && (this.type === types$1.logicalOR || this.type === types$1.logicalAND)) {
-        this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses");
-      }
-      return this.parseExprOp(node, leftStartPos, leftStartLoc, minPrec, forInit);
-    }
-  }
-  return left;
-};
-pp$5.buildBinary = function(startPos, startLoc, left, right, op, logical) {
-  if (right.type === "PrivateIdentifier") {
-    this.raise(right.start, "Private identifier can only be left side of binary expression");
-  }
-  var node = this.startNodeAt(startPos, startLoc);
-  node.left = left;
-  node.operator = op;
-  node.right = right;
-  return this.finishNode(node, logical ? "LogicalExpression" : "BinaryExpression");
-};
-pp$5.parseMaybeUnary = function(refDestructuringErrors, sawUnary, incDec, forInit) {
-  var startPos = this.start, startLoc = this.startLoc, expr;
-  if (this.isContextual("await") && this.canAwait) {
-    expr = this.parseAwait(forInit);
-    sawUnary = true;
-  } else if (this.type.prefix) {
-    var node = this.startNode(), update = this.type === types$1.incDec;
-    node.operator = this.value;
-    node.prefix = true;
-    this.next();
-    node.argument = this.parseMaybeUnary(null, true, update, forInit);
-    this.checkExpressionErrors(refDestructuringErrors, true);
-    if (update) {
-      this.checkLValSimple(node.argument);
-    } else if (this.strict && node.operator === "delete" && isLocalVariableAccess(node.argument)) {
-      this.raiseRecoverable(node.start, "Deleting local variable in strict mode");
-    } else if (node.operator === "delete" && isPrivateFieldAccess(node.argument)) {
-      this.raiseRecoverable(node.start, "Private fields can not be deleted");
-    } else {
-      sawUnary = true;
-    }
-    expr = this.finishNode(node, update ? "UpdateExpression" : "UnaryExpression");
-  } else if (!sawUnary && this.type === types$1.privateId) {
-    if ((forInit || this.privateNameStack.length === 0) && this.options.checkPrivateFields) {
-      this.unexpected();
-    }
-    expr = this.parsePrivateIdent();
-    if (this.type !== types$1._in) {
-      this.unexpected();
-    }
-  } else {
-    expr = this.parseExprSubscripts(refDestructuringErrors, forInit);
-    if (this.checkExpressionErrors(refDestructuringErrors)) {
-      return expr;
-    }
-    while (this.type.postfix && !this.canInsertSemicolon()) {
-      var node$1 = this.startNodeAt(startPos, startLoc);
-      node$1.operator = this.value;
-      node$1.prefix = false;
-      node$1.argument = expr;
-      this.checkLValSimple(expr);
-      this.next();
-      expr = this.finishNode(node$1, "UpdateExpression");
-    }
-  }
-  if (!incDec && !(expr.type === "ArrowFunctionExpression" && expr.start === startPos) && this.eat(types$1.starstar)) {
-    if (sawUnary) {
-      this.unexpected(this.lastTokStart);
-    } else {
-      return this.buildBinary(startPos, startLoc, expr, this.parseMaybeUnary(null, false, false, forInit), "**", false);
-    }
-  } else {
-    return expr;
-  }
-};
-function isLocalVariableAccess(node) {
-  return node.type === "Identifier" || node.type === "ParenthesizedExpression" && isLocalVariableAccess(node.expression);
-}
-function isPrivateFieldAccess(node) {
-  return node.type === "MemberExpression" && node.property.type === "PrivateIdentifier" || node.type === "ChainExpression" && isPrivateFieldAccess(node.expression) || node.type === "ParenthesizedExpression" && isPrivateFieldAccess(node.expression);
-}
-pp$5.parseExprSubscripts = function(refDestructuringErrors, forInit) {
-  var startPos = this.start, startLoc = this.startLoc;
-  var oldDoubleProto = -1, oldShorthandAssign = -1;
-  if (refDestructuringErrors) {
-    oldDoubleProto = refDestructuringErrors.doubleProto;
-    oldShorthandAssign = refDestructuringErrors.shorthandAssign;
-    refDestructuringErrors.doubleProto = refDestructuringErrors.shorthandAssign = -1;
-  }
-  var expr = this.parseExprAtom(refDestructuringErrors, forInit);
-  if (expr.type === "ArrowFunctionExpression" && this.input.slice(this.lastTokStart, this.lastTokEnd) !== ")") {
-    return expr;
-  }
-  var result = this.parseSubscripts(expr, startPos, startLoc, false, forInit);
-  if (refDestructuringErrors) {
-    if (result.end > expr.end) {
-      this.checkExpressionErrors(refDestructuringErrors, true);
-      if (refDestructuringErrors.parenthesizedAssign >= result.start) {
-        refDestructuringErrors.parenthesizedAssign = -1;
-      }
-      if (refDestructuringErrors.parenthesizedBind >= result.start) {
-        refDestructuringErrors.parenthesizedBind = -1;
-      }
-      if (refDestructuringErrors.trailingComma >= result.start) {
-        refDestructuringErrors.trailingComma = -1;
-      }
-    }
-    if (oldDoubleProto > -1) {
-      refDestructuringErrors.doubleProto = oldDoubleProto;
-    }
-    if (oldShorthandAssign > -1) {
-      refDestructuringErrors.shorthandAssign = oldShorthandAssign;
-    }
-  }
-  return result;
-};
-pp$5.parseSubscripts = function(base, startPos, startLoc, noCalls, forInit) {
-  var maybeAsyncArrow = this.options.ecmaVersion >= 8 && base.type === "Identifier" && base.name === "async" && this.lastTokEnd === base.end && !this.canInsertSemicolon() && base.end - base.start === 5 && this.potentialArrowAt === base.start;
-  var optionalChained = false;
-  while (true) {
-    var element = this.parseSubscript(base, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit);
-    if (element.optional) {
-      optionalChained = true;
-    }
-    if (element.end === base.end || element.type === "ArrowFunctionExpression") {
-      if (optionalChained) {
-        var chainNode = this.startNodeAt(startPos, startLoc);
-        chainNode.expression = element;
-        element = this.finishNode(chainNode, "ChainExpression");
-      }
-      return element;
-    }
-    base = element;
-    maybeAsyncArrow = false;
-  }
-};
-pp$5.shouldParseAsyncArrow = function() {
-  return !this.canInsertSemicolon() && this.eat(types$1.arrow);
-};
-pp$5.parseSubscriptAsyncArrow = function(startPos, startLoc, exprList, forInit) {
-  return this.parseArrowExpression(this.startNodeAt(startPos, startLoc), exprList, true, forInit);
-};
-pp$5.parseSubscript = function(base, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit) {
-  var optionalSupported = this.options.ecmaVersion >= 11;
-  var optional = optionalSupported && this.eat(types$1.questionDot);
-  if (noCalls && optional) {
-    this.raise(this.lastTokStart, "Optional chaining cannot appear in the callee of new expressions");
-  }
-  var computed = this.eat(types$1.bracketL);
-  if (computed || optional && this.type !== types$1.parenL && this.type !== types$1.backQuote || this.eat(types$1.dot)) {
-    var node = this.startNodeAt(startPos, startLoc);
-    node.object = base;
-    if (computed) {
-      node.property = this.parseExpression();
-      this.expect(types$1.bracketR);
-    } else if (this.type === types$1.privateId && base.type !== "Super") {
-      node.property = this.parsePrivateIdent();
-    } else {
-      node.property = this.parseIdent(this.options.allowReserved !== "never");
-    }
-    node.computed = !!computed;
-    if (optionalSupported) {
-      node.optional = optional;
-    }
-    base = this.finishNode(node, "MemberExpression");
-  } else if (!noCalls && this.eat(types$1.parenL)) {
-    var refDestructuringErrors = new DestructuringErrors(), oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, oldAwaitIdentPos = this.awaitIdentPos;
-    this.yieldPos = 0;
-    this.awaitPos = 0;
-    this.awaitIdentPos = 0;
-    var exprList = this.parseExprList(types$1.parenR, this.options.ecmaVersion >= 8, false, refDestructuringErrors);
-    if (maybeAsyncArrow && !optional && this.shouldParseAsyncArrow()) {
-      this.checkPatternErrors(refDestructuringErrors, false);
-      this.checkYieldAwaitInDefaultParams();
-      if (this.awaitIdentPos > 0) {
-        this.raise(this.awaitIdentPos, "Cannot use 'await' as identifier inside an async function");
-      }
-      this.yieldPos = oldYieldPos;
-      this.awaitPos = oldAwaitPos;
-      this.awaitIdentPos = oldAwaitIdentPos;
-      return this.parseSubscriptAsyncArrow(startPos, startLoc, exprList, forInit);
-    }
-    this.checkExpressionErrors(refDestructuringErrors, true);
-    this.yieldPos = oldYieldPos || this.yieldPos;
-    this.awaitPos = oldAwaitPos || this.awaitPos;
-    this.awaitIdentPos = oldAwaitIdentPos || this.awaitIdentPos;
-    var node$1 = this.startNodeAt(startPos, startLoc);
-    node$1.callee = base;
-    node$1.arguments = exprList;
-    if (optionalSupported) {
-      node$1.optional = optional;
-    }
-    base = this.finishNode(node$1, "CallExpression");
-  } else if (this.type === types$1.backQuote) {
-    if (optional || optionalChained) {
-      this.raise(this.start, "Optional chaining cannot appear in the tag of tagged template expressions");
-    }
-    var node$2 = this.startNodeAt(startPos, startLoc);
-    node$2.tag = base;
-    node$2.quasi = this.parseTemplate({ isTagged: true });
-    base = this.finishNode(node$2, "TaggedTemplateExpression");
-  }
-  return base;
-};
-pp$5.parseExprAtom = function(refDestructuringErrors, forInit, forNew) {
-  if (this.type === types$1.slash) {
-    this.readRegexp();
-  }
-  var node, canBeArrow = this.potentialArrowAt === this.start;
-  switch (this.type) {
-    case types$1._super:
-      if (!this.allowSuper) {
-        this.raise(this.start, "'super' keyword outside a method");
-      }
-      node = this.startNode();
-      this.next();
-      if (this.type === types$1.parenL && !this.allowDirectSuper) {
-        this.raise(node.start, "super() call outside constructor of a subclass");
-      }
-      if (this.type !== types$1.dot && this.type !== types$1.bracketL && this.type !== types$1.parenL) {
-        this.unexpected();
-      }
-      return this.finishNode(node, "Super");
-    case types$1._this:
-      node = this.startNode();
-      this.next();
-      return this.finishNode(node, "ThisExpression");
-    case types$1.name:
-      var startPos = this.start, startLoc = this.startLoc, containsEsc = this.containsEsc;
-      var id = this.parseIdent(false);
-      if (this.options.ecmaVersion >= 8 && !containsEsc && id.name === "async" && !this.canInsertSemicolon() && this.eat(types$1._function)) {
-        this.overrideContext(types.f_expr);
-        return this.parseFunction(this.startNodeAt(startPos, startLoc), 0, false, true, forInit);
-      }
-      if (canBeArrow && !this.canInsertSemicolon()) {
-        if (this.eat(types$1.arrow)) {
-          return this.parseArrowExpression(this.startNodeAt(startPos, startLoc), [id], false, forInit);
-        }
-        if (this.options.ecmaVersion >= 8 && id.name === "async" && this.type === types$1.name && !containsEsc && (!this.potentialArrowInForAwait || this.value !== "of" || this.containsEsc)) {
-          id = this.parseIdent(false);
-          if (this.canInsertSemicolon() || !this.eat(types$1.arrow)) {
-            this.unexpected();
-          }
-          return this.parseArrowExpression(this.startNodeAt(startPos, startLoc), [id], true, forInit);
-        }
-      }
-      return id;
-    case types$1.regexp:
-      var value = this.value;
-      node = this.parseLiteral(value.value);
-      node.regex = { pattern: value.pattern, flags: value.flags };
-      return node;
-    case types$1.num:
-    case types$1.string:
-      return this.parseLiteral(this.value);
-    case types$1._null:
-    case types$1._true:
-    case types$1._false:
-      node = this.startNode();
-      node.value = this.type === types$1._null ? null : this.type === types$1._true;
-      node.raw = this.type.keyword;
-      this.next();
-      return this.finishNode(node, "Literal");
-    case types$1.parenL:
-      var start = this.start, expr = this.parseParenAndDistinguishExpression(canBeArrow, forInit);
-      if (refDestructuringErrors) {
-        if (refDestructuringErrors.parenthesizedAssign < 0 && !this.isSimpleAssignTarget(expr)) {
-          refDestructuringErrors.parenthesizedAssign = start;
-        }
-        if (refDestructuringErrors.parenthesizedBind < 0) {
-          refDestructuringErrors.parenthesizedBind = start;
-        }
-      }
-      return expr;
-    case types$1.bracketL:
-      node = this.startNode();
-      this.next();
-      node.elements = this.parseExprList(types$1.bracketR, true, true, refDestructuringErrors);
-      return this.finishNode(node, "ArrayExpression");
-    case types$1.braceL:
-      this.overrideContext(types.b_expr);
-      return this.parseObj(false, refDestructuringErrors);
-    case types$1._function:
-      node = this.startNode();
-      this.next();
-      return this.parseFunction(node, 0);
-    case types$1._class:
-      return this.parseClass(this.startNode(), false);
-    case types$1._new:
-      return this.parseNew();
-    case types$1.backQuote:
-      return this.parseTemplate();
-    case types$1._import:
-      if (this.options.ecmaVersion >= 11) {
-        return this.parseExprImport(forNew);
-      } else {
-        return this.unexpected();
-      }
-    default:
-      return this.parseExprAtomDefault();
-  }
-};
-pp$5.parseExprAtomDefault = function() {
-  this.unexpected();
-};
-pp$5.parseExprImport = function(forNew) {
-  var node = this.startNode();
-  if (this.containsEsc) {
-    this.raiseRecoverable(this.start, "Escape sequence in keyword Identifier");
-    return this.parseImportMeta(node);
-  } else {
-    this.unexpected();
-  }
-};
-pp$5.parseDynamicImport = function(node) {
-  this.next();
-  node.source = this.parseMaybeAssign();
-  if (this.options.ecmaVersion >= 16) {
-    if (!this.eat(types$1.parenR)) {
-      this.expect(types$1.comma);
-      if (!this.afterTrailingComma(types$1.parenR)) {
-        node.options = this.parseMaybeAssign();
-        if (!this.eat(types$1.parenR)) {
-          this.expect(types$1.comma);
-          if (!this.afterTrailingComma(types$1.parenR)) {
-            this.unexpected();
-          }
-        }
-      } else {
-        node.options = null;
-      }
-    } else {
-      node.options = null;
-    }
-  } else {
-    if (!this.eat(types$1.parenR)) {
-      var errorPos = this.start;
-      if (this.eat(types$1.comma) && this.eat(types$1.parenR)) {
-        this.raiseRecoverable(errorPos, "Trailing comma is not allowed in import()");
-      } else {
-        this.unexpected(errorPos);
-      }
-    }
-  }
-  return this.finishNode(node, "ImportExpression");
-};
-pp$5.parseImportMeta = function(node) {
-  this.next();
-  var containsEsc = this.containsEsc;
-  node.property = this.parseIdent(true);
-  if (node.property.name !== "meta") {
-    this.raiseRecoverable(node.property.start, "The only valid meta property for import is 'import.meta'");
-  }
-  if (containsEsc) {
-    this.raiseRecoverable(node.start, "'import.meta' must not contain escaped characters");
-  }
-  if (this.options.sourceType !== "module" && !this.options.allowImportExportEverywhere) {
-    this.raiseRecoverable(node.start, "Cannot use 'import.meta' outside a module");
-  }
-  return this.finishNode(node, "MetaProperty");
-};
-pp$5.parseLiteral = function(value) {
-  var node = this.startNode();
-  node.value = value;
-  node.raw = this.input.slice(this.start, this.end);
-  if (node.raw.charCodeAt(node.raw.length - 1) === 110) {
-    node.bigint = node.value != null ? node.value.toString() : node.raw.slice(0, -1).replace(/_/g, "");
-  }
-  this.next();
-  return this.finishNode(node, "Literal");
-};
-pp$5.parseParenExpression = function() {
-  this.expect(types$1.parenL);
-  var val = this.parseExpression();
-  this.expect(types$1.parenR);
-  return val;
-};
-pp$5.shouldParseArrow = function(exprList) {
-  return !this.canInsertSemicolon();
-};
-pp$5.parseParenAndDistinguishExpression = function(canBeArrow, forInit) {
-  var startPos = this.start, startLoc = this.startLoc, val, allowTrailingComma = this.options.ecmaVersion >= 8;
-  if (this.options.ecmaVersion >= 6) {
-    this.next();
-    var innerStartPos = this.start, innerStartLoc = this.startLoc;
-    var exprList = [], first = true, lastIsComma = false;
-    var refDestructuringErrors = new DestructuringErrors(), oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, spreadStart;
-    this.yieldPos = 0;
-    this.awaitPos = 0;
-    while (this.type !== types$1.parenR) {
-      first ? first = false : this.expect(types$1.comma);
-      if (allowTrailingComma && this.afterTrailingComma(types$1.parenR, true)) {
-        lastIsComma = true;
-        break;
-      } else if (this.type === types$1.ellipsis) {
-        spreadStart = this.start;
-        exprList.push(this.parseParenItem(this.parseRestBinding()));
-        if (this.type === types$1.comma) {
-          this.raiseRecoverable(
-            this.start,
-            "Comma is not permitted after the rest element"
-          );
-        }
-        break;
-      } else {
-        exprList.push(this.parseMaybeAssign(false, refDestructuringErrors, this.parseParenItem));
-      }
-    }
-    var innerEndPos = this.lastTokEnd, innerEndLoc = this.lastTokEndLoc;
-    this.expect(types$1.parenR);
-    if (canBeArrow && this.shouldParseArrow(exprList) && this.eat(types$1.arrow)) {
-      this.checkPatternErrors(refDestructuringErrors, false);
-      this.checkYieldAwaitInDefaultParams();
-      this.yieldPos = oldYieldPos;
-      this.awaitPos = oldAwaitPos;
-      return this.parseParenArrowList(startPos, startLoc, exprList, forInit);
-    }
-    if (!exprList.length || lastIsComma) {
-      this.unexpected(this.lastTokStart);
-    }
-    if (spreadStart) {
-      this.unexpected(spreadStart);
-    }
-    this.checkExpressionErrors(refDestructuringErrors, true);
-    this.yieldPos = oldYieldPos || this.yieldPos;
-    this.awaitPos = oldAwaitPos || this.awaitPos;
-    if (exprList.length > 1) {
-      val = this.startNodeAt(innerStartPos, innerStartLoc);
-      val.expressions = exprList;
-      this.finishNodeAt(val, "SequenceExpression", innerEndPos, innerEndLoc);
-    } else {
-      val = exprList[0];
-    }
-  } else {
-    val = this.parseParenExpression();
-  }
-  if (this.options.preserveParens) {
-    var par = this.startNodeAt(startPos, startLoc);
-    par.expression = val;
-    return this.finishNode(par, "ParenthesizedExpression");
-  } else {
-    return val;
-  }
-};
-pp$5.parseParenItem = function(item) {
-  return item;
-};
-pp$5.parseParenArrowList = function(startPos, startLoc, exprList, forInit) {
-  return this.parseArrowExpression(this.startNodeAt(startPos, startLoc), exprList, false, forInit);
-};
-var empty = [];
-pp$5.parseNew = function() {
-  if (this.containsEsc) {
-    this.raiseRecoverable(this.start, "Escape sequence in keyword new");
-  }
-  var node = this.startNode();
-  this.next();
-  if (this.options.ecmaVersion >= 6 && this.type === types$1.dot) {
-    var meta = this.startNodeAt(node.start, node.loc && node.loc.start);
-    meta.name = "new";
-    node.meta = this.finishNode(meta, "Identifier");
-    this.next();
-    var containsEsc = this.containsEsc;
-    node.property = this.parseIdent(true);
-    if (node.property.name !== "target") {
-      this.raiseRecoverable(node.property.start, "The only valid meta property for new is 'new.target'");
-    }
-    if (containsEsc) {
-      this.raiseRecoverable(node.start, "'new.target' must not contain escaped characters");
-    }
-    if (!this.allowNewDotTarget) {
-      this.raiseRecoverable(node.start, "'new.target' can only be used in functions and class static block");
-    }
-    return this.finishNode(node, "MetaProperty");
-  }
-  var startPos = this.start, startLoc = this.startLoc;
-  node.callee = this.parseSubscripts(this.parseExprAtom(null, false, true), startPos, startLoc, true, false);
-  if (node.callee.type === "Super") {
-    this.raiseRecoverable(startPos, "Invalid use of 'super'");
-  }
-  if (this.eat(types$1.parenL)) {
-    node.arguments = this.parseExprList(types$1.parenR, this.options.ecmaVersion >= 8, false);
-  } else {
-    node.arguments = empty;
-  }
-  return this.finishNode(node, "NewExpression");
-};
-pp$5.parseTemplateElement = function(ref2) {
-  var isTagged = ref2.isTagged;
-  var elem = this.startNode();
-  if (this.type === types$1.invalidTemplate) {
-    if (!isTagged) {
-      this.raiseRecoverable(this.start, "Bad escape sequence in untagged template literal");
-    }
-    elem.value = {
-      raw: this.value.replace(/\r\n?/g, "\n"),
-      cooked: null
-    };
-  } else {
-    elem.value = {
-      raw: this.input.slice(this.start, this.end).replace(/\r\n?/g, "\n"),
-      cooked: this.value
-    };
-  }
-  this.next();
-  elem.tail = this.type === types$1.backQuote;
-  return this.finishNode(elem, "TemplateElement");
-};
-pp$5.parseTemplate = function(ref2) {
-  if (ref2 === void 0) ref2 = {};
-  var isTagged = ref2.isTagged;
-  if (isTagged === void 0) isTagged = false;
-  var node = this.startNode();
-  this.next();
-  node.expressions = [];
-  var curElt = this.parseTemplateElement({ isTagged });
-  node.quasis = [curElt];
-  while (!curElt.tail) {
-    if (this.type === types$1.eof) {
-      this.raise(this.pos, "Unterminated template literal");
-    }
-    this.expect(types$1.dollarBraceL);
-    node.expressions.push(this.parseExpression());
-    this.expect(types$1.braceR);
-    node.quasis.push(curElt = this.parseTemplateElement({ isTagged }));
-  }
-  this.next();
-  return this.finishNode(node, "TemplateLiteral");
-};
-pp$5.isAsyncProp = function(prop) {
-  return !prop.computed && prop.key.type === "Identifier" && prop.key.name === "async" && (this.type === types$1.name || this.type === types$1.num || this.type === types$1.string || this.type === types$1.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === types$1.star) && !lineBreak.test(this.input.slice(this.lastTokEnd, this.start));
-};
-pp$5.parseObj = function(isPattern, refDestructuringErrors) {
-  var node = this.startNode(), first = true, propHash = {};
-  node.properties = [];
-  this.next();
-  while (!this.eat(types$1.braceR)) {
-    if (!first) {
-      this.expect(types$1.comma);
-      if (this.options.ecmaVersion >= 5 && this.afterTrailingComma(types$1.braceR)) {
-        break;
-      }
-    } else {
-      first = false;
-    }
-    var prop = this.parseProperty(isPattern, refDestructuringErrors);
-    if (!isPattern) {
-      this.checkPropClash(prop, propHash, refDestructuringErrors);
-    }
-    node.properties.push(prop);
-  }
-  return this.finishNode(node, isPattern ? "ObjectPattern" : "ObjectExpression");
-};
-pp$5.parseProperty = function(isPattern, refDestructuringErrors) {
-  var prop = this.startNode(), isGenerator, isAsync, startPos, startLoc;
-  if (this.options.ecmaVersion >= 9 && this.eat(types$1.ellipsis)) {
-    if (isPattern) {
-      prop.argument = this.parseIdent(false);
-      if (this.type === types$1.comma) {
-        this.raiseRecoverable(this.start, "Comma is not permitted after the rest element");
-      }
-      return this.finishNode(prop, "RestElement");
-    }
-    prop.argument = this.parseMaybeAssign(false, refDestructuringErrors);
-    if (this.type === types$1.comma && refDestructuringErrors && refDestructuringErrors.trailingComma < 0) {
-      refDestructuringErrors.trailingComma = this.start;
-    }
-    return this.finishNode(prop, "SpreadElement");
-  }
-  if (this.options.ecmaVersion >= 6) {
-    prop.method = false;
-    prop.shorthand = false;
-    if (isPattern || refDestructuringErrors) {
-      startPos = this.start;
-      startLoc = this.startLoc;
-    }
-    if (!isPattern) {
-      isGenerator = this.eat(types$1.star);
-    }
-  }
-  var containsEsc = this.containsEsc;
-  this.parsePropertyName(prop);
-  if (!isPattern && !containsEsc && this.options.ecmaVersion >= 8 && !isGenerator && this.isAsyncProp(prop)) {
-    isAsync = true;
-    isGenerator = this.options.ecmaVersion >= 9 && this.eat(types$1.star);
-    this.parsePropertyName(prop);
-  } else {
-    isAsync = false;
-  }
-  this.parsePropertyValue(prop, isPattern, isGenerator, isAsync, startPos, startLoc, refDestructuringErrors, containsEsc);
-  return this.finishNode(prop, "Property");
-};
-pp$5.parseGetterSetter = function(prop) {
-  var kind = prop.key.name;
-  this.parsePropertyName(prop);
-  prop.value = this.parseMethod(false);
-  prop.kind = kind;
-  var paramCount = prop.kind === "get" ? 0 : 1;
-  if (prop.value.params.length !== paramCount) {
-    var start = prop.value.start;
-    if (prop.kind === "get") {
-      this.raiseRecoverable(start, "getter should have no params");
-    } else {
-      this.raiseRecoverable(start, "setter should have exactly one param");
-    }
-  } else {
-    if (prop.kind === "set" && prop.value.params[0].type === "RestElement") {
-      this.raiseRecoverable(prop.value.params[0].start, "Setter cannot use rest params");
-    }
-  }
-};
-pp$5.parsePropertyValue = function(prop, isPattern, isGenerator, isAsync, startPos, startLoc, refDestructuringErrors, containsEsc) {
-  if ((isGenerator || isAsync) && this.type === types$1.colon) {
-    this.unexpected();
-  }
-  if (this.eat(types$1.colon)) {
-    prop.value = isPattern ? this.parseMaybeDefault(this.start, this.startLoc) : this.parseMaybeAssign(false, refDestructuringErrors);
-    prop.kind = "init";
-  } else if (this.options.ecmaVersion >= 6 && this.type === types$1.parenL) {
-    if (isPattern) {
-      this.unexpected();
-    }
-    prop.method = true;
-    prop.value = this.parseMethod(isGenerator, isAsync);
-    prop.kind = "init";
-  } else if (!isPattern && !containsEsc && this.options.ecmaVersion >= 5 && !prop.computed && prop.key.type === "Identifier" && (prop.key.name === "get" || prop.key.name === "set") && (this.type !== types$1.comma && this.type !== types$1.braceR && this.type !== types$1.eq)) {
-    if (isGenerator || isAsync) {
-      this.unexpected();
-    }
-    this.parseGetterSetter(prop);
-  } else if (this.options.ecmaVersion >= 6 && !prop.computed && prop.key.type === "Identifier") {
-    if (isGenerator || isAsync) {
-      this.unexpected();
-    }
-    this.checkUnreserved(prop.key);
-    if (prop.key.name === "await" && !this.awaitIdentPos) {
-      this.awaitIdentPos = startPos;
-    }
-    if (isPattern) {
-      prop.value = this.parseMaybeDefault(startPos, startLoc, this.copyNode(prop.key));
-    } else if (this.type === types$1.eq && refDestructuringErrors) {
-      if (refDestructuringErrors.shorthandAssign < 0) {
-        refDestructuringErrors.shorthandAssign = this.start;
-      }
-      prop.value = this.parseMaybeDefault(startPos, startLoc, this.copyNode(prop.key));
-    } else {
-      prop.value = this.copyNode(prop.key);
-    }
-    prop.kind = "init";
-    prop.shorthand = true;
-  } else {
-    this.unexpected();
-  }
-};
-pp$5.parsePropertyName = function(prop) {
-  if (this.options.ecmaVersion >= 6) {
-    if (this.eat(types$1.bracketL)) {
-      prop.computed = true;
-      prop.key = this.parseMaybeAssign();
-      this.expect(types$1.bracketR);
-      return prop.key;
-    } else {
-      prop.computed = false;
-    }
-  }
-  return prop.key = this.type === types$1.num || this.type === types$1.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never");
-};
-pp$5.initFunction = function(node) {
-  node.id = null;
-  if (this.options.ecmaVersion >= 6) {
-    node.generator = node.expression = false;
-  }
-  if (this.options.ecmaVersion >= 8) {
-    node.async = false;
-  }
-};
-pp$5.parseMethod = function(isGenerator, isAsync, allowDirectSuper) {
-  var node = this.startNode(), oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, oldAwaitIdentPos = this.awaitIdentPos;
-  this.initFunction(node);
-  if (this.options.ecmaVersion >= 6) {
-    node.generator = isGenerator;
-  }
-  if (this.options.ecmaVersion >= 8) {
-    node.async = !!isAsync;
-  }
-  this.yieldPos = 0;
-  this.awaitPos = 0;
-  this.awaitIdentPos = 0;
-  this.enterScope(functionFlags(isAsync, node.generator) | SCOPE_SUPER | (allowDirectSuper ? SCOPE_DIRECT_SUPER : 0));
-  this.expect(types$1.parenL);
-  node.params = this.parseBindingList(types$1.parenR, false, this.options.ecmaVersion >= 8);
-  this.checkYieldAwaitInDefaultParams();
-  this.parseFunctionBody(node, false, true, false);
-  this.yieldPos = oldYieldPos;
-  this.awaitPos = oldAwaitPos;
-  this.awaitIdentPos = oldAwaitIdentPos;
-  return this.finishNode(node, "FunctionExpression");
-};
-pp$5.parseArrowExpression = function(node, params, isAsync, forInit) {
-  var oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, oldAwaitIdentPos = this.awaitIdentPos;
-  this.enterScope(functionFlags(isAsync, false) | SCOPE_ARROW);
-  this.initFunction(node);
-  if (this.options.ecmaVersion >= 8) {
-    node.async = !!isAsync;
-  }
-  this.yieldPos = 0;
-  this.awaitPos = 0;
-  this.awaitIdentPos = 0;
-  node.params = this.toAssignableList(params, true);
-  this.parseFunctionBody(node, true, false, forInit);
-  this.yieldPos = oldYieldPos;
-  this.awaitPos = oldAwaitPos;
-  this.awaitIdentPos = oldAwaitIdentPos;
-  return this.finishNode(node, "ArrowFunctionExpression");
-};
-pp$5.parseFunctionBody = function(node, isArrowFunction, isMethod, forInit) {
-  var isExpression = isArrowFunction && this.type !== types$1.braceL;
-  var oldStrict = this.strict, useStrict = false;
-  if (isExpression) {
-    node.body = this.parseMaybeAssign(forInit);
-    node.expression = true;
-    this.checkParams(node, false);
-  } else {
-    var nonSimple = this.options.ecmaVersion >= 7 && !this.isSimpleParamList(node.params);
-    if (!oldStrict || nonSimple) {
-      useStrict = this.strictDirective(this.end);
-      if (useStrict && nonSimple) {
-        this.raiseRecoverable(node.start, "Illegal 'use strict' directive in function with non-simple parameter list");
-      }
-    }
-    var oldLabels = this.labels;
-    this.labels = [];
-    if (useStrict) {
-      this.strict = true;
-    }
-    this.checkParams(node, !oldStrict && !useStrict && !isArrowFunction && !isMethod && this.isSimpleParamList(node.params));
-    if (this.strict && node.id) {
-      this.checkLValSimple(node.id, BIND_OUTSIDE);
-    }
-    node.body = this.parseBlock(false, void 0, useStrict && !oldStrict);
-    node.expression = false;
-    this.adaptDirectivePrologue(node.body.body);
-    this.labels = oldLabels;
-  }
-  this.exitScope();
-};
-pp$5.isSimpleParamList = function(params) {
-  for (var i2 = 0, list2 = params; i2 < list2.length; i2 += 1) {
-    var param = list2[i2];
-    if (param.type !== "Identifier") {
-      return false;
-    }
-  }
-  return true;
-};
-pp$5.checkParams = function(node, allowDuplicates) {
-  var nameHash = Object.create(null);
-  for (var i2 = 0, list2 = node.params; i2 < list2.length; i2 += 1) {
-    var param = list2[i2];
-    this.checkLValInnerPattern(param, BIND_VAR, allowDuplicates ? null : nameHash);
-  }
-};
-pp$5.parseExprList = function(close, allowTrailingComma, allowEmpty, refDestructuringErrors) {
-  var elts = [], first = true;
-  while (!this.eat(close)) {
-    if (!first) {
-      this.expect(types$1.comma);
-      if (allowTrailingComma && this.afterTrailingComma(close)) {
-        break;
-      }
-    } else {
-      first = false;
-    }
-    var elt = void 0;
-    if (allowEmpty && this.type === types$1.comma) {
-      elt = null;
-    } else if (this.type === types$1.ellipsis) {
-      elt = this.parseSpread(refDestructuringErrors);
-      if (refDestructuringErrors && this.type === types$1.comma && refDestructuringErrors.trailingComma < 0) {
-        refDestructuringErrors.trailingComma = this.start;
-      }
-    } else {
-      elt = this.parseMaybeAssign(false, refDestructuringErrors);
-    }
-    elts.push(elt);
-  }
-  return elts;
-};
-pp$5.checkUnreserved = function(ref2) {
-  var start = ref2.start;
-  var end = ref2.end;
-  var name = ref2.name;
-  if (this.inGenerator && name === "yield") {
-    this.raiseRecoverable(start, "Cannot use 'yield' as identifier inside a generator");
-  }
-  if (this.inAsync && name === "await") {
-    this.raiseRecoverable(start, "Cannot use 'await' as identifier inside an async function");
-  }
-  if (!(this.currentThisScope().flags & SCOPE_VAR) && name === "arguments") {
-    this.raiseRecoverable(start, "Cannot use 'arguments' in class field initializer");
-  }
-  if (this.inClassStaticBlock && (name === "arguments" || name === "await")) {
-    this.raise(start, "Cannot use " + name + " in class static initialization block");
-  }
-  if (this.keywords.test(name)) {
-    this.raise(start, "Unexpected keyword '" + name + "'");
-  }
-  if (this.options.ecmaVersion < 6 && this.input.slice(start, end).indexOf("\\") !== -1) {
-    return;
-  }
-  var re = this.strict ? this.reservedWordsStrict : this.reservedWords;
-  if (re.test(name)) {
-    if (!this.inAsync && name === "await") {
-      this.raiseRecoverable(start, "Cannot use keyword 'await' outside an async function");
-    }
-    this.raiseRecoverable(start, "The keyword '" + name + "' is reserved");
-  }
-};
-pp$5.parseIdent = function(liberal) {
-  var node = this.parseIdentNode();
-  this.next(!!liberal);
-  this.finishNode(node, "Identifier");
-  if (!liberal) {
-    this.checkUnreserved(node);
-    if (node.name === "await" && !this.awaitIdentPos) {
-      this.awaitIdentPos = node.start;
-    }
-  }
-  return node;
-};
-pp$5.parseIdentNode = function() {
-  var node = this.startNode();
-  if (this.type === types$1.name) {
-    node.name = this.value;
-  } else if (this.type.keyword) {
-    node.name = this.type.keyword;
-    if ((node.name === "class" || node.name === "function") && (this.lastTokEnd !== this.lastTokStart + 1 || this.input.charCodeAt(this.lastTokStart) !== 46)) {
-      this.context.pop();
-    }
-    this.type = types$1.name;
-  } else {
-    this.unexpected();
-  }
-  return node;
-};
-pp$5.parsePrivateIdent = function() {
-  var node = this.startNode();
-  if (this.type === types$1.privateId) {
-    node.name = this.value;
-  } else {
-    this.unexpected();
-  }
-  this.next();
-  this.finishNode(node, "PrivateIdentifier");
-  if (this.options.checkPrivateFields) {
-    if (this.privateNameStack.length === 0) {
-      this.raise(node.start, "Private field '#" + node.name + "' must be declared in an enclosing class");
-    } else {
-      this.privateNameStack[this.privateNameStack.length - 1].used.push(node);
-    }
-  }
-  return node;
-};
-pp$5.parseYield = function(forInit) {
-  if (!this.yieldPos) {
-    this.yieldPos = this.start;
-  }
-  var node = this.startNode();
-  this.next();
-  if (this.type === types$1.semi || this.canInsertSemicolon() || this.type !== types$1.star && !this.type.startsExpr) {
-    node.delegate = false;
-    node.argument = null;
-  } else {
-    node.delegate = this.eat(types$1.star);
-    node.argument = this.parseMaybeAssign(forInit);
-  }
-  return this.finishNode(node, "YieldExpression");
-};
-pp$5.parseAwait = function(forInit) {
-  if (!this.awaitPos) {
-    this.awaitPos = this.start;
-  }
-  var node = this.startNode();
-  this.next();
-  node.argument = this.parseMaybeUnary(null, true, false, forInit);
-  return this.finishNode(node, "AwaitExpression");
-};
-var pp$4 = Parser.prototype;
-pp$4.raise = function(pos, message) {
-  var loc = getLineInfo(this.input, pos);
-  message += " (" + loc.line + ":" + loc.column + ")";
-  if (this.sourceFile) {
-    message += " in " + this.sourceFile;
-  }
-  var err = new SyntaxError(message);
-  err.pos = pos;
-  err.loc = loc;
-  err.raisedAt = this.pos;
-  throw err;
-};
-pp$4.raiseRecoverable = pp$4.raise;
-pp$4.curPosition = function() {
-  if (this.options.locations) {
-    return new Position(this.curLine, this.pos - this.lineStart);
-  }
-};
-var pp$3 = Parser.prototype;
-var Scope = function Scope2(flags) {
-  this.flags = flags;
-  this.var = [];
-  this.lexical = [];
-  this.functions = [];
-};
-pp$3.enterScope = function(flags) {
-  this.scopeStack.push(new Scope(flags));
-};
-pp$3.exitScope = function() {
-  this.scopeStack.pop();
-};
-pp$3.treatFunctionsAsVarInScope = function(scope) {
-  return scope.flags & SCOPE_FUNCTION || !this.inModule && scope.flags & SCOPE_TOP;
-};
-pp$3.declareName = function(name, bindingType, pos) {
-  var redeclared = false;
-  if (bindingType === BIND_LEXICAL) {
-    var scope = this.currentScope();
-    redeclared = scope.lexical.indexOf(name) > -1 || scope.functions.indexOf(name) > -1 || scope.var.indexOf(name) > -1;
-    scope.lexical.push(name);
-    if (this.inModule && scope.flags & SCOPE_TOP) {
-      delete this.undefinedExports[name];
-    }
-  } else if (bindingType === BIND_SIMPLE_CATCH) {
-    var scope$1 = this.currentScope();
-    scope$1.lexical.push(name);
-  } else if (bindingType === BIND_FUNCTION) {
-    var scope$2 = this.currentScope();
-    if (this.treatFunctionsAsVar) {
-      redeclared = scope$2.lexical.indexOf(name) > -1;
-    } else {
-      redeclared = scope$2.lexical.indexOf(name) > -1 || scope$2.var.indexOf(name) > -1;
-    }
-    scope$2.functions.push(name);
-  } else {
-    for (var i2 = this.scopeStack.length - 1; i2 >= 0; --i2) {
-      var scope$3 = this.scopeStack[i2];
-      if (scope$3.lexical.indexOf(name) > -1 && !(scope$3.flags & SCOPE_SIMPLE_CATCH && scope$3.lexical[0] === name) || !this.treatFunctionsAsVarInScope(scope$3) && scope$3.functions.indexOf(name) > -1) {
-        redeclared = true;
-        break;
-      }
-      scope$3.var.push(name);
-      if (this.inModule && scope$3.flags & SCOPE_TOP) {
-        delete this.undefinedExports[name];
-      }
-      if (scope$3.flags & SCOPE_VAR) {
-        break;
-      }
-    }
-  }
-  if (redeclared) {
-    this.raiseRecoverable(pos, "Identifier '" + name + "' has already been declared");
-  }
-};
-pp$3.checkLocalExport = function(id) {
-  if (this.scopeStack[0].lexical.indexOf(id.name) === -1 && this.scopeStack[0].var.indexOf(id.name) === -1) {
-    this.undefinedExports[id.name] = id;
-  }
-};
-pp$3.currentScope = function() {
-  return this.scopeStack[this.scopeStack.length - 1];
-};
-pp$3.currentVarScope = function() {
-  for (var i2 = this.scopeStack.length - 1; ; i2--) {
-    var scope = this.scopeStack[i2];
-    if (scope.flags & (SCOPE_VAR | SCOPE_CLASS_FIELD_INIT | SCOPE_CLASS_STATIC_BLOCK)) {
-      return scope;
-    }
-  }
-};
-pp$3.currentThisScope = function() {
-  for (var i2 = this.scopeStack.length - 1; ; i2--) {
-    var scope = this.scopeStack[i2];
-    if (scope.flags & (SCOPE_VAR | SCOPE_CLASS_FIELD_INIT | SCOPE_CLASS_STATIC_BLOCK) && !(scope.flags & SCOPE_ARROW)) {
-      return scope;
-    }
-  }
-};
-var Node = function Node2(parser, pos, loc) {
-  this.type = "";
-  this.start = pos;
-  this.end = 0;
-  if (parser.options.locations) {
-    this.loc = new SourceLocation(parser, loc);
-  }
-  if (parser.options.directSourceFile) {
-    this.sourceFile = parser.options.directSourceFile;
-  }
-  if (parser.options.ranges) {
-    this.range = [pos, 0];
-  }
-};
-var pp$2 = Parser.prototype;
-pp$2.startNode = function() {
-  return new Node(this, this.start, this.startLoc);
-};
-pp$2.startNodeAt = function(pos, loc) {
-  return new Node(this, pos, loc);
-};
-function finishNodeAt(node, type, pos, loc) {
-  node.type = type;
-  node.end = pos;
-  if (this.options.locations) {
-    node.loc.end = loc;
-  }
-  if (this.options.ranges) {
-    node.range[1] = pos;
-  }
-  return node;
-}
-pp$2.finishNode = function(node, type) {
-  return finishNodeAt.call(this, node, type, this.lastTokEnd, this.lastTokEndLoc);
-};
-pp$2.finishNodeAt = function(node, type, pos, loc) {
-  return finishNodeAt.call(this, node, type, pos, loc);
-};
-pp$2.copyNode = function(node) {
-  var newNode = new Node(this, node.start, this.startLoc);
-  for (var prop in node) {
-    newNode[prop] = node[prop];
-  }
-  return newNode;
-};
-var scriptValuesAddedInUnicode = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana Kawi Kirat_Rai Krai Nag_Mundari Nagm Ol_Onal Onao Sidetic Sidt Sunu Sunuwar Tai_Yo Tayo Todhri Todr Tolong_Siki Tols Tulu_Tigalari Tutg Unknown Zzzz";
-var ecma9BinaryProperties = "ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component Emoji_Modifier Emoji_Modifier_Base Emoji_Presentation Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space space XID_Continue XIDC XID_Start XIDS";
-var ecma10BinaryProperties = ecma9BinaryProperties + " Extended_Pictographic";
-var ecma11BinaryProperties = ecma10BinaryProperties;
-var ecma12BinaryProperties = ecma11BinaryProperties + " EBase EComp EMod EPres ExtPict";
-var ecma13BinaryProperties = ecma12BinaryProperties;
-var ecma14BinaryProperties = ecma13BinaryProperties;
-var unicodeBinaryProperties = {
-  9: ecma9BinaryProperties,
-  10: ecma10BinaryProperties,
-  11: ecma11BinaryProperties,
-  12: ecma12BinaryProperties,
-  13: ecma13BinaryProperties,
-  14: ecma14BinaryProperties
-};
-var ecma14BinaryPropertiesOfStrings = "Basic_Emoji Emoji_Keycap_Sequence RGI_Emoji_Modifier_Sequence RGI_Emoji_Flag_Sequence RGI_Emoji_Tag_Sequence RGI_Emoji_ZWJ_Sequence RGI_Emoji";
-var unicodeBinaryPropertiesOfStrings = {
-  9: "",
-  10: "",
-  11: "",
-  12: "",
-  13: "",
-  14: ecma14BinaryPropertiesOfStrings
-};
-var unicodeGeneralCategoryValues = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu";
-var ecma9ScriptValues = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb";
-var ecma10ScriptValues = ecma9ScriptValues + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd";
-var ecma11ScriptValues = ecma10ScriptValues + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho";
-var ecma12ScriptValues = ecma11ScriptValues + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi";
-var ecma13ScriptValues = ecma12ScriptValues + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith";
-var ecma14ScriptValues = ecma13ScriptValues + " " + scriptValuesAddedInUnicode;
-var unicodeScriptValues = {
-  9: ecma9ScriptValues,
-  10: ecma10ScriptValues,
-  11: ecma11ScriptValues,
-  12: ecma12ScriptValues,
-  13: ecma13ScriptValues,
-  14: ecma14ScriptValues
-};
-var data = {};
-function buildUnicodeData(ecmaVersion2) {
-  var d = data[ecmaVersion2] = {
-    binary: wordsRegexp(unicodeBinaryProperties[ecmaVersion2] + " " + unicodeGeneralCategoryValues),
-    binaryOfStrings: wordsRegexp(unicodeBinaryPropertiesOfStrings[ecmaVersion2]),
-    nonBinary: {
-      General_Category: wordsRegexp(unicodeGeneralCategoryValues),
-      Script: wordsRegexp(unicodeScriptValues[ecmaVersion2])
-    }
-  };
-  d.nonBinary.Script_Extensions = d.nonBinary.Script;
-  d.nonBinary.gc = d.nonBinary.General_Category;
-  d.nonBinary.sc = d.nonBinary.Script;
-  d.nonBinary.scx = d.nonBinary.Script_Extensions;
-}
-for (i = 0, list = [9, 10, 11, 12, 13, 14]; i < list.length; i += 1) {
-  ecmaVersion = list[i];
-  buildUnicodeData(ecmaVersion);
-}
-var ecmaVersion;
-var i;
-var list;
-var pp$1 = Parser.prototype;
-var BranchID = function BranchID2(parent, base) {
-  this.parent = parent;
-  this.base = base || this;
-};
-BranchID.prototype.separatedFrom = function separatedFrom(alt) {
-  for (var self = this; self; self = self.parent) {
-    for (var other = alt; other; other = other.parent) {
-      if (self.base === other.base && self !== other) {
-        return true;
-      }
-    }
-  }
-  return false;
-};
-BranchID.prototype.sibling = function sibling() {
-  return new BranchID(this.parent, this.base);
-};
-var RegExpValidationState = function RegExpValidationState2(parser) {
-  this.parser = parser;
-  this.validFlags = "gim" + (parser.options.ecmaVersion >= 6 ? "uy" : "") + (parser.options.ecmaVersion >= 9 ? "s" : "") + (parser.options.ecmaVersion >= 13 ? "d" : "") + (parser.options.ecmaVersion >= 15 ? "v" : "");
-  this.unicodeProperties = data[parser.options.ecmaVersion >= 14 ? 14 : parser.options.ecmaVersion];
-  this.source = "";
-  this.flags = "";
-  this.start = 0;
-  this.switchU = false;
-  this.switchV = false;
-  this.switchN = false;
-  this.pos = 0;
-  this.lastIntValue = 0;
-  this.lastStringValue = "";
-  this.lastAssertionIsQuantifiable = false;
-  this.numCapturingParens = 0;
-  this.maxBackReference = 0;
-  this.groupNames = Object.create(null);
-  this.backReferenceNames = [];
-  this.branchID = null;
-};
-RegExpValidationState.prototype.reset = function reset(start, pattern, flags) {
-  var unicodeSets = flags.indexOf("v") !== -1;
-  var unicode = flags.indexOf("u") !== -1;
-  this.start = start | 0;
-  this.source = pattern + "";
-  this.flags = flags;
-  if (unicodeSets && this.parser.options.ecmaVersion >= 15) {
-    this.switchU = true;
-    this.switchV = true;
-    this.switchN = true;
-  } else {
-    this.switchU = unicode && this.parser.options.ecmaVersion >= 6;
-    this.switchV = false;
-    this.switchN = unicode && this.parser.options.ecmaVersion >= 9;
-  }
-};
-RegExpValidationState.prototype.raise = function raise(message) {
-  this.parser.raiseRecoverable(this.start, "Invalid regular expression: /" + this.source + "/: " + message);
-};
-RegExpValidationState.prototype.at = function at(i2, forceU) {
-  if (forceU === void 0) forceU = false;
-  var s = this.source;
-  var l = s.length;
-  if (i2 >= l) {
-    return -1;
-  }
-  var c = s.charCodeAt(i2);
-  if (!(forceU || this.switchU) || c <= 55295 || c >= 57344 || i2 + 1 >= l) {
-    return c;
-  }
-  var next = s.charCodeAt(i2 + 1);
-  return next >= 56320 && next <= 57343 ? (c << 10) + next - 56613888 : c;
-};
-RegExpValidationState.prototype.nextIndex = function nextIndex(i2, forceU) {
-  if (forceU === void 0) forceU = false;
-  var s = this.source;
-  var l = s.length;
-  if (i2 >= l) {
-    return l;
-  }
-  var c = s.charCodeAt(i2), next;
-  if (!(forceU || this.switchU) || c <= 55295 || c >= 57344 || i2 + 1 >= l || (next = s.charCodeAt(i2 + 1)) < 56320 || next > 57343) {
-    return i2 + 1;
-  }
-  return i2 + 2;
-};
-RegExpValidationState.prototype.current = function current(forceU) {
-  if (forceU === void 0) forceU = false;
-  return this.at(this.pos, forceU);
-};
-RegExpValidationState.prototype.lookahead = function lookahead(forceU) {
-  if (forceU === void 0) forceU = false;
-  return this.at(this.nextIndex(this.pos, forceU), forceU);
-};
-RegExpValidationState.prototype.advance = function advance(forceU) {
-  if (forceU === void 0) forceU = false;
-  this.pos = this.nextIndex(this.pos, forceU);
-};
-RegExpValidationState.prototype.eat = function eat(ch, forceU) {
-  if (forceU === void 0) forceU = false;
-  if (this.current(forceU) === ch) {
-    this.advance(forceU);
-    return true;
-  }
-  return false;
-};
-RegExpValidationState.prototype.eatChars = function eatChars(chs, forceU) {
-  if (forceU === void 0) forceU = false;
-  var pos = this.pos;
-  for (var i2 = 0, list2 = chs; i2 < list2.length; i2 += 1) {
-    var ch = list2[i2];
-    var current2 = this.at(pos, forceU);
-    if (current2 === -1 || current2 !== ch) {
-      return false;
-    }
-    pos = this.nextIndex(pos, forceU);
-  }
-  this.pos = pos;
-  return true;
-};
-pp$1.validateRegExpFlags = function(state) {
-  var validFlags = state.validFlags;
-  var flags = state.flags;
-  var u = false;
-  var v = false;
-  for (var i2 = 0; i2 < flags.length; i2++) {
-    var flag = flags.charAt(i2);
-    if (validFlags.indexOf(flag) === -1) {
-      this.raise(state.start, "Invalid regular expression flag");
-    }
-    if (flags.indexOf(flag, i2 + 1) > -1) {
-      this.raise(state.start, "Duplicate regular expression flag");
-    }
-    if (flag === "u") {
-      u = true;
-    }
-    if (flag === "v") {
-      v = true;
-    }
-  }
-  if (this.options.ecmaVersion >= 15 && u && v) {
-    this.raise(state.start, "Invalid regular expression flag");
-  }
-};
-function hasProp(obj) {
-  for (var _ in obj) {
-    return true;
-  }
-  return false;
-}
-pp$1.validateRegExpPattern = function(state) {
-  this.regexp_pattern(state);
-  if (!state.switchN && this.options.ecmaVersion >= 9 && hasProp(state.groupNames)) {
-    state.switchN = true;
-    this.regexp_pattern(state);
-  }
-};
-pp$1.regexp_pattern = function(state) {
-  state.pos = 0;
-  state.lastIntValue = 0;
-  state.lastStringValue = "";
-  state.lastAssertionIsQuantifiable = false;
-  state.numCapturingParens = 0;
-  state.maxBackReference = 0;
-  state.groupNames = Object.create(null);
-  state.backReferenceNames.length = 0;
-  state.branchID = null;
-  this.regexp_disjunction(state);
-  if (state.pos !== state.source.length) {
-    if (state.eat(
-      41
-      /* ) */
-    )) {
-      state.raise("Unmatched ')'");
-    }
-    if (state.eat(
-      93
-      /* ] */
-    ) || state.eat(
-      125
-      /* } */
-    )) {
-      state.raise("Lone quantifier brackets");
-    }
-  }
-  if (state.maxBackReference > state.numCapturingParens) {
-    state.raise("Invalid escape");
-  }
-  for (var i2 = 0, list2 = state.backReferenceNames; i2 < list2.length; i2 += 1) {
-    var name = list2[i2];
-    if (!state.groupNames[name]) {
-      state.raise("Invalid named capture referenced");
-    }
-  }
-};
-pp$1.regexp_disjunction = function(state) {
-  var trackDisjunction = this.options.ecmaVersion >= 16;
-  if (trackDisjunction) {
-    state.branchID = new BranchID(state.branchID, null);
-  }
-  this.regexp_alternative(state);
-  while (state.eat(
-    124
-    /* | */
-  )) {
-    if (trackDisjunction) {
-      state.branchID = state.branchID.sibling();
-    }
-    this.regexp_alternative(state);
-  }
-  if (trackDisjunction) {
-    state.branchID = state.branchID.parent;
-  }
-  if (this.regexp_eatQuantifier(state, true)) {
-    state.raise("Nothing to repeat");
-  }
-  if (state.eat(
-    123
-    /* { */
-  )) {
-    state.raise("Lone quantifier brackets");
-  }
-};
-pp$1.regexp_alternative = function(state) {
-  while (state.pos < state.source.length && this.regexp_eatTerm(state)) {
-  }
-};
-pp$1.regexp_eatTerm = function(state) {
-  if (this.regexp_eatAssertion(state)) {
-    if (state.lastAssertionIsQuantifiable && this.regexp_eatQuantifier(state)) {
-      if (state.switchU) {
-        state.raise("Invalid quantifier");
-      }
-    }
-    return true;
-  }
-  if (state.switchU ? this.regexp_eatAtom(state) : this.regexp_eatExtendedAtom(state)) {
-    this.regexp_eatQuantifier(state);
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatAssertion = function(state) {
-  var start = state.pos;
-  state.lastAssertionIsQuantifiable = false;
-  if (state.eat(
-    94
-    /* ^ */
-  ) || state.eat(
-    36
-    /* $ */
-  )) {
-    return true;
-  }
-  if (state.eat(
-    92
-    /* \ */
-  )) {
-    if (state.eat(
-      66
-      /* B */
-    ) || state.eat(
-      98
-      /* b */
-    )) {
-      return true;
-    }
-    state.pos = start;
-  }
-  if (state.eat(
-    40
-    /* ( */
-  ) && state.eat(
-    63
-    /* ? */
-  )) {
-    var lookbehind = false;
-    if (this.options.ecmaVersion >= 9) {
-      lookbehind = state.eat(
-        60
-        /* < */
-      );
-    }
-    if (state.eat(
-      61
-      /* = */
-    ) || state.eat(
-      33
-      /* ! */
-    )) {
-      this.regexp_disjunction(state);
-      if (!state.eat(
-        41
-        /* ) */
-      )) {
-        state.raise("Unterminated group");
-      }
-      state.lastAssertionIsQuantifiable = !lookbehind;
-      return true;
-    }
-  }
-  state.pos = start;
-  return false;
-};
-pp$1.regexp_eatQuantifier = function(state, noError) {
-  if (noError === void 0) noError = false;
-  if (this.regexp_eatQuantifierPrefix(state, noError)) {
-    state.eat(
-      63
-      /* ? */
-    );
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatQuantifierPrefix = function(state, noError) {
-  return state.eat(
-    42
-    /* * */
-  ) || state.eat(
-    43
-    /* + */
-  ) || state.eat(
-    63
-    /* ? */
-  ) || this.regexp_eatBracedQuantifier(state, noError);
-};
-pp$1.regexp_eatBracedQuantifier = function(state, noError) {
-  var start = state.pos;
-  if (state.eat(
-    123
-    /* { */
-  )) {
-    var min = 0, max = -1;
-    if (this.regexp_eatDecimalDigits(state)) {
-      min = state.lastIntValue;
-      if (state.eat(
-        44
-        /* , */
-      ) && this.regexp_eatDecimalDigits(state)) {
-        max = state.lastIntValue;
-      }
-      if (state.eat(
-        125
-        /* } */
-      )) {
-        if (max !== -1 && max < min && !noError) {
-          state.raise("numbers out of order in {} quantifier");
-        }
-        return true;
-      }
-    }
-    if (state.switchU && !noError) {
-      state.raise("Incomplete quantifier");
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatAtom = function(state) {
-  return this.regexp_eatPatternCharacters(state) || state.eat(
-    46
-    /* . */
-  ) || this.regexp_eatReverseSolidusAtomEscape(state) || this.regexp_eatCharacterClass(state) || this.regexp_eatUncapturingGroup(state) || this.regexp_eatCapturingGroup(state);
-};
-pp$1.regexp_eatReverseSolidusAtomEscape = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    92
-    /* \ */
-  )) {
-    if (this.regexp_eatAtomEscape(state)) {
-      return true;
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatUncapturingGroup = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    40
-    /* ( */
-  )) {
-    if (state.eat(
-      63
-      /* ? */
-    )) {
-      if (this.options.ecmaVersion >= 16) {
-        var addModifiers = this.regexp_eatModifiers(state);
-        var hasHyphen = state.eat(
-          45
-          /* - */
-        );
-        if (addModifiers || hasHyphen) {
-          for (var i2 = 0; i2 < addModifiers.length; i2++) {
-            var modifier = addModifiers.charAt(i2);
-            if (addModifiers.indexOf(modifier, i2 + 1) > -1) {
-              state.raise("Duplicate regular expression modifiers");
-            }
-          }
-          if (hasHyphen) {
-            var removeModifiers = this.regexp_eatModifiers(state);
-            if (!addModifiers && !removeModifiers && state.current() === 58) {
-              state.raise("Invalid regular expression modifiers");
-            }
-            for (var i$1 = 0; i$1 < removeModifiers.length; i$1++) {
-              var modifier$1 = removeModifiers.charAt(i$1);
-              if (removeModifiers.indexOf(modifier$1, i$1 + 1) > -1 || addModifiers.indexOf(modifier$1) > -1) {
-                state.raise("Duplicate regular expression modifiers");
-              }
-            }
-          }
-        }
-      }
-      if (state.eat(
-        58
-        /* : */
-      )) {
-        this.regexp_disjunction(state);
-        if (state.eat(
-          41
-          /* ) */
-        )) {
-          return true;
-        }
-        state.raise("Unterminated group");
-      }
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatCapturingGroup = function(state) {
-  if (state.eat(
-    40
-    /* ( */
-  )) {
-    if (this.options.ecmaVersion >= 9) {
-      this.regexp_groupSpecifier(state);
-    } else if (state.current() === 63) {
-      state.raise("Invalid group");
-    }
-    this.regexp_disjunction(state);
-    if (state.eat(
-      41
-      /* ) */
-    )) {
-      state.numCapturingParens += 1;
-      return true;
-    }
-    state.raise("Unterminated group");
-  }
-  return false;
-};
-pp$1.regexp_eatModifiers = function(state) {
-  var modifiers = "";
-  var ch = 0;
-  while ((ch = state.current()) !== -1 && isRegularExpressionModifier(ch)) {
-    modifiers += codePointToString(ch);
-    state.advance();
-  }
-  return modifiers;
-};
-function isRegularExpressionModifier(ch) {
-  return ch === 105 || ch === 109 || ch === 115;
-}
-pp$1.regexp_eatExtendedAtom = function(state) {
-  return state.eat(
-    46
-    /* . */
-  ) || this.regexp_eatReverseSolidusAtomEscape(state) || this.regexp_eatCharacterClass(state) || this.regexp_eatUncapturingGroup(state) || this.regexp_eatCapturingGroup(state) || this.regexp_eatInvalidBracedQuantifier(state) || this.regexp_eatExtendedPatternCharacter(state);
-};
-pp$1.regexp_eatInvalidBracedQuantifier = function(state) {
-  if (this.regexp_eatBracedQuantifier(state, true)) {
-    state.raise("Nothing to repeat");
-  }
-  return false;
-};
-pp$1.regexp_eatSyntaxCharacter = function(state) {
-  var ch = state.current();
-  if (isSyntaxCharacter(ch)) {
-    state.lastIntValue = ch;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-function isSyntaxCharacter(ch) {
-  return ch === 36 || ch >= 40 && ch <= 43 || ch === 46 || ch === 63 || ch >= 91 && ch <= 94 || ch >= 123 && ch <= 125;
-}
-pp$1.regexp_eatPatternCharacters = function(state) {
-  var start = state.pos;
-  var ch = 0;
-  while ((ch = state.current()) !== -1 && !isSyntaxCharacter(ch)) {
-    state.advance();
-  }
-  return state.pos !== start;
-};
-pp$1.regexp_eatExtendedPatternCharacter = function(state) {
-  var ch = state.current();
-  if (ch !== -1 && ch !== 36 && !(ch >= 40 && ch <= 43) && ch !== 46 && ch !== 63 && ch !== 91 && ch !== 94 && ch !== 124) {
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_groupSpecifier = function(state) {
-  if (state.eat(
-    63
-    /* ? */
-  )) {
-    if (!this.regexp_eatGroupName(state)) {
-      state.raise("Invalid group");
-    }
-    var trackDisjunction = this.options.ecmaVersion >= 16;
-    var known = state.groupNames[state.lastStringValue];
-    if (known) {
-      if (trackDisjunction) {
-        for (var i2 = 0, list2 = known; i2 < list2.length; i2 += 1) {
-          var altID = list2[i2];
-          if (!altID.separatedFrom(state.branchID)) {
-            state.raise("Duplicate capture group name");
-          }
-        }
-      } else {
-        state.raise("Duplicate capture group name");
-      }
-    }
-    if (trackDisjunction) {
-      (known || (state.groupNames[state.lastStringValue] = [])).push(state.branchID);
-    } else {
-      state.groupNames[state.lastStringValue] = true;
-    }
-  }
-};
-pp$1.regexp_eatGroupName = function(state) {
-  state.lastStringValue = "";
-  if (state.eat(
-    60
-    /* < */
-  )) {
-    if (this.regexp_eatRegExpIdentifierName(state) && state.eat(
-      62
-      /* > */
-    )) {
-      return true;
-    }
-    state.raise("Invalid capture group name");
-  }
-  return false;
-};
-pp$1.regexp_eatRegExpIdentifierName = function(state) {
-  state.lastStringValue = "";
-  if (this.regexp_eatRegExpIdentifierStart(state)) {
-    state.lastStringValue += codePointToString(state.lastIntValue);
-    while (this.regexp_eatRegExpIdentifierPart(state)) {
-      state.lastStringValue += codePointToString(state.lastIntValue);
-    }
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatRegExpIdentifierStart = function(state) {
-  var start = state.pos;
-  var forceU = this.options.ecmaVersion >= 11;
-  var ch = state.current(forceU);
-  state.advance(forceU);
-  if (ch === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(state, forceU)) {
-    ch = state.lastIntValue;
-  }
-  if (isRegExpIdentifierStart(ch)) {
-    state.lastIntValue = ch;
-    return true;
-  }
-  state.pos = start;
-  return false;
-};
-function isRegExpIdentifierStart(ch) {
-  return isIdentifierStart(ch, true) || ch === 36 || ch === 95;
-}
-pp$1.regexp_eatRegExpIdentifierPart = function(state) {
-  var start = state.pos;
-  var forceU = this.options.ecmaVersion >= 11;
-  var ch = state.current(forceU);
-  state.advance(forceU);
-  if (ch === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(state, forceU)) {
-    ch = state.lastIntValue;
-  }
-  if (isRegExpIdentifierPart(ch)) {
-    state.lastIntValue = ch;
-    return true;
-  }
-  state.pos = start;
-  return false;
-};
-function isRegExpIdentifierPart(ch) {
-  return isIdentifierChar(ch, true) || ch === 36 || ch === 95 || ch === 8204 || ch === 8205;
-}
-pp$1.regexp_eatAtomEscape = function(state) {
-  if (this.regexp_eatBackReference(state) || this.regexp_eatCharacterClassEscape(state) || this.regexp_eatCharacterEscape(state) || state.switchN && this.regexp_eatKGroupName(state)) {
-    return true;
-  }
-  if (state.switchU) {
-    if (state.current() === 99) {
-      state.raise("Invalid unicode escape");
-    }
-    state.raise("Invalid escape");
-  }
-  return false;
-};
-pp$1.regexp_eatBackReference = function(state) {
-  var start = state.pos;
-  if (this.regexp_eatDecimalEscape(state)) {
-    var n = state.lastIntValue;
-    if (state.switchU) {
-      if (n > state.maxBackReference) {
-        state.maxBackReference = n;
-      }
-      return true;
-    }
-    if (n <= state.numCapturingParens) {
-      return true;
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatKGroupName = function(state) {
-  if (state.eat(
-    107
-    /* k */
-  )) {
-    if (this.regexp_eatGroupName(state)) {
-      state.backReferenceNames.push(state.lastStringValue);
-      return true;
-    }
-    state.raise("Invalid named reference");
-  }
-  return false;
-};
-pp$1.regexp_eatCharacterEscape = function(state) {
-  return this.regexp_eatControlEscape(state) || this.regexp_eatCControlLetter(state) || this.regexp_eatZero(state) || this.regexp_eatHexEscapeSequence(state) || this.regexp_eatRegExpUnicodeEscapeSequence(state, false) || !state.switchU && this.regexp_eatLegacyOctalEscapeSequence(state) || this.regexp_eatIdentityEscape(state);
-};
-pp$1.regexp_eatCControlLetter = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    99
-    /* c */
-  )) {
-    if (this.regexp_eatControlLetter(state)) {
-      return true;
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatZero = function(state) {
-  if (state.current() === 48 && !isDecimalDigit(state.lookahead())) {
-    state.lastIntValue = 0;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatControlEscape = function(state) {
-  var ch = state.current();
-  if (ch === 116) {
-    state.lastIntValue = 9;
-    state.advance();
-    return true;
-  }
-  if (ch === 110) {
-    state.lastIntValue = 10;
-    state.advance();
-    return true;
-  }
-  if (ch === 118) {
-    state.lastIntValue = 11;
-    state.advance();
-    return true;
-  }
-  if (ch === 102) {
-    state.lastIntValue = 12;
-    state.advance();
-    return true;
-  }
-  if (ch === 114) {
-    state.lastIntValue = 13;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatControlLetter = function(state) {
-  var ch = state.current();
-  if (isControlLetter(ch)) {
-    state.lastIntValue = ch % 32;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-function isControlLetter(ch) {
-  return ch >= 65 && ch <= 90 || ch >= 97 && ch <= 122;
-}
-pp$1.regexp_eatRegExpUnicodeEscapeSequence = function(state, forceU) {
-  if (forceU === void 0) forceU = false;
-  var start = state.pos;
-  var switchU = forceU || state.switchU;
-  if (state.eat(
-    117
-    /* u */
-  )) {
-    if (this.regexp_eatFixedHexDigits(state, 4)) {
-      var lead = state.lastIntValue;
-      if (switchU && lead >= 55296 && lead <= 56319) {
-        var leadSurrogateEnd = state.pos;
-        if (state.eat(
-          92
-          /* \ */
-        ) && state.eat(
-          117
-          /* u */
-        ) && this.regexp_eatFixedHexDigits(state, 4)) {
-          var trail = state.lastIntValue;
-          if (trail >= 56320 && trail <= 57343) {
-            state.lastIntValue = (lead - 55296) * 1024 + (trail - 56320) + 65536;
-            return true;
-          }
-        }
-        state.pos = leadSurrogateEnd;
-        state.lastIntValue = lead;
-      }
-      return true;
-    }
-    if (switchU && state.eat(
-      123
-      /* { */
-    ) && this.regexp_eatHexDigits(state) && state.eat(
-      125
-      /* } */
-    ) && isValidUnicode(state.lastIntValue)) {
-      return true;
-    }
-    if (switchU) {
-      state.raise("Invalid unicode escape");
-    }
-    state.pos = start;
-  }
-  return false;
-};
-function isValidUnicode(ch) {
-  return ch >= 0 && ch <= 1114111;
-}
-pp$1.regexp_eatIdentityEscape = function(state) {
-  if (state.switchU) {
-    if (this.regexp_eatSyntaxCharacter(state)) {
-      return true;
-    }
-    if (state.eat(
-      47
-      /* / */
-    )) {
-      state.lastIntValue = 47;
-      return true;
-    }
-    return false;
-  }
-  var ch = state.current();
-  if (ch !== 99 && (!state.switchN || ch !== 107)) {
-    state.lastIntValue = ch;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatDecimalEscape = function(state) {
-  state.lastIntValue = 0;
-  var ch = state.current();
-  if (ch >= 49 && ch <= 57) {
-    do {
-      state.lastIntValue = 10 * state.lastIntValue + (ch - 48);
-      state.advance();
-    } while ((ch = state.current()) >= 48 && ch <= 57);
-    return true;
-  }
-  return false;
-};
-var CharSetNone = 0;
-var CharSetOk = 1;
-var CharSetString = 2;
-pp$1.regexp_eatCharacterClassEscape = function(state) {
-  var ch = state.current();
-  if (isCharacterClassEscape(ch)) {
-    state.lastIntValue = -1;
-    state.advance();
-    return CharSetOk;
-  }
-  var negate = false;
-  if (state.switchU && this.options.ecmaVersion >= 9 && ((negate = ch === 80) || ch === 112)) {
-    state.lastIntValue = -1;
-    state.advance();
-    var result;
-    if (state.eat(
-      123
-      /* { */
-    ) && (result = this.regexp_eatUnicodePropertyValueExpression(state)) && state.eat(
-      125
-      /* } */
-    )) {
-      if (negate && result === CharSetString) {
-        state.raise("Invalid property name");
-      }
-      return result;
-    }
-    state.raise("Invalid property name");
-  }
-  return CharSetNone;
-};
-function isCharacterClassEscape(ch) {
-  return ch === 100 || ch === 68 || ch === 115 || ch === 83 || ch === 119 || ch === 87;
-}
-pp$1.regexp_eatUnicodePropertyValueExpression = function(state) {
-  var start = state.pos;
-  if (this.regexp_eatUnicodePropertyName(state) && state.eat(
-    61
-    /* = */
-  )) {
-    var name = state.lastStringValue;
-    if (this.regexp_eatUnicodePropertyValue(state)) {
-      var value = state.lastStringValue;
-      this.regexp_validateUnicodePropertyNameAndValue(state, name, value);
-      return CharSetOk;
-    }
-  }
-  state.pos = start;
-  if (this.regexp_eatLoneUnicodePropertyNameOrValue(state)) {
-    var nameOrValue = state.lastStringValue;
-    return this.regexp_validateUnicodePropertyNameOrValue(state, nameOrValue);
-  }
-  return CharSetNone;
-};
-pp$1.regexp_validateUnicodePropertyNameAndValue = function(state, name, value) {
-  if (!hasOwn(state.unicodeProperties.nonBinary, name)) {
-    state.raise("Invalid property name");
-  }
-  if (!state.unicodeProperties.nonBinary[name].test(value)) {
-    state.raise("Invalid property value");
-  }
-};
-pp$1.regexp_validateUnicodePropertyNameOrValue = function(state, nameOrValue) {
-  if (state.unicodeProperties.binary.test(nameOrValue)) {
-    return CharSetOk;
-  }
-  if (state.switchV && state.unicodeProperties.binaryOfStrings.test(nameOrValue)) {
-    return CharSetString;
-  }
-  state.raise("Invalid property name");
-};
-pp$1.regexp_eatUnicodePropertyName = function(state) {
-  var ch = 0;
-  state.lastStringValue = "";
-  while (isUnicodePropertyNameCharacter(ch = state.current())) {
-    state.lastStringValue += codePointToString(ch);
-    state.advance();
-  }
-  return state.lastStringValue !== "";
-};
-function isUnicodePropertyNameCharacter(ch) {
-  return isControlLetter(ch) || ch === 95;
-}
-pp$1.regexp_eatUnicodePropertyValue = function(state) {
-  var ch = 0;
-  state.lastStringValue = "";
-  while (isUnicodePropertyValueCharacter(ch = state.current())) {
-    state.lastStringValue += codePointToString(ch);
-    state.advance();
-  }
-  return state.lastStringValue !== "";
-};
-function isUnicodePropertyValueCharacter(ch) {
-  return isUnicodePropertyNameCharacter(ch) || isDecimalDigit(ch);
-}
-pp$1.regexp_eatLoneUnicodePropertyNameOrValue = function(state) {
-  return this.regexp_eatUnicodePropertyValue(state);
-};
-pp$1.regexp_eatCharacterClass = function(state) {
-  if (state.eat(
-    91
-    /* [ */
-  )) {
-    var negate = state.eat(
-      94
-      /* ^ */
-    );
-    var result = this.regexp_classContents(state);
-    if (!state.eat(
-      93
-      /* ] */
-    )) {
-      state.raise("Unterminated character class");
-    }
-    if (negate && result === CharSetString) {
-      state.raise("Negated character class may contain strings");
-    }
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_classContents = function(state) {
-  if (state.current() === 93) {
-    return CharSetOk;
-  }
-  if (state.switchV) {
-    return this.regexp_classSetExpression(state);
-  }
-  this.regexp_nonEmptyClassRanges(state);
-  return CharSetOk;
-};
-pp$1.regexp_nonEmptyClassRanges = function(state) {
-  while (this.regexp_eatClassAtom(state)) {
-    var left = state.lastIntValue;
-    if (state.eat(
-      45
-      /* - */
-    ) && this.regexp_eatClassAtom(state)) {
-      var right = state.lastIntValue;
-      if (state.switchU && (left === -1 || right === -1)) {
-        state.raise("Invalid character class");
-      }
-      if (left !== -1 && right !== -1 && left > right) {
-        state.raise("Range out of order in character class");
-      }
-    }
-  }
-};
-pp$1.regexp_eatClassAtom = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    92
-    /* \ */
-  )) {
-    if (this.regexp_eatClassEscape(state)) {
-      return true;
-    }
-    if (state.switchU) {
-      var ch$1 = state.current();
-      if (ch$1 === 99 || isOctalDigit(ch$1)) {
-        state.raise("Invalid class escape");
-      }
-      state.raise("Invalid escape");
-    }
-    state.pos = start;
-  }
-  var ch = state.current();
-  if (ch !== 93) {
-    state.lastIntValue = ch;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatClassEscape = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    98
-    /* b */
-  )) {
-    state.lastIntValue = 8;
-    return true;
-  }
-  if (state.switchU && state.eat(
-    45
-    /* - */
-  )) {
-    state.lastIntValue = 45;
-    return true;
-  }
-  if (!state.switchU && state.eat(
-    99
-    /* c */
-  )) {
-    if (this.regexp_eatClassControlLetter(state)) {
-      return true;
-    }
-    state.pos = start;
-  }
-  return this.regexp_eatCharacterClassEscape(state) || this.regexp_eatCharacterEscape(state);
-};
-pp$1.regexp_classSetExpression = function(state) {
-  var result = CharSetOk, subResult;
-  if (this.regexp_eatClassSetRange(state)) ;
-  else if (subResult = this.regexp_eatClassSetOperand(state)) {
-    if (subResult === CharSetString) {
-      result = CharSetString;
-    }
-    var start = state.pos;
-    while (state.eatChars(
-      [38, 38]
-      /* && */
-    )) {
-      if (state.current() !== 38 && (subResult = this.regexp_eatClassSetOperand(state))) {
-        if (subResult !== CharSetString) {
-          result = CharSetOk;
-        }
-        continue;
-      }
-      state.raise("Invalid character in character class");
-    }
-    if (start !== state.pos) {
-      return result;
-    }
-    while (state.eatChars(
-      [45, 45]
-      /* -- */
-    )) {
-      if (this.regexp_eatClassSetOperand(state)) {
-        continue;
-      }
-      state.raise("Invalid character in character class");
-    }
-    if (start !== state.pos) {
-      return result;
-    }
-  } else {
-    state.raise("Invalid character in character class");
-  }
-  for (; ; ) {
-    if (this.regexp_eatClassSetRange(state)) {
-      continue;
-    }
-    subResult = this.regexp_eatClassSetOperand(state);
-    if (!subResult) {
-      return result;
-    }
-    if (subResult === CharSetString) {
-      result = CharSetString;
-    }
-  }
-};
-pp$1.regexp_eatClassSetRange = function(state) {
-  var start = state.pos;
-  if (this.regexp_eatClassSetCharacter(state)) {
-    var left = state.lastIntValue;
-    if (state.eat(
-      45
-      /* - */
-    ) && this.regexp_eatClassSetCharacter(state)) {
-      var right = state.lastIntValue;
-      if (left !== -1 && right !== -1 && left > right) {
-        state.raise("Range out of order in character class");
-      }
-      return true;
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatClassSetOperand = function(state) {
-  if (this.regexp_eatClassSetCharacter(state)) {
-    return CharSetOk;
-  }
-  return this.regexp_eatClassStringDisjunction(state) || this.regexp_eatNestedClass(state);
-};
-pp$1.regexp_eatNestedClass = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    91
-    /* [ */
-  )) {
-    var negate = state.eat(
-      94
-      /* ^ */
-    );
-    var result = this.regexp_classContents(state);
-    if (state.eat(
-      93
-      /* ] */
-    )) {
-      if (negate && result === CharSetString) {
-        state.raise("Negated character class may contain strings");
-      }
-      return result;
-    }
-    state.pos = start;
-  }
-  if (state.eat(
-    92
-    /* \ */
-  )) {
-    var result$1 = this.regexp_eatCharacterClassEscape(state);
-    if (result$1) {
-      return result$1;
-    }
-    state.pos = start;
-  }
-  return null;
-};
-pp$1.regexp_eatClassStringDisjunction = function(state) {
-  var start = state.pos;
-  if (state.eatChars(
-    [92, 113]
-    /* \q */
-  )) {
-    if (state.eat(
-      123
-      /* { */
-    )) {
-      var result = this.regexp_classStringDisjunctionContents(state);
-      if (state.eat(
-        125
-        /* } */
-      )) {
-        return result;
-      }
-    } else {
-      state.raise("Invalid escape");
-    }
-    state.pos = start;
-  }
-  return null;
-};
-pp$1.regexp_classStringDisjunctionContents = function(state) {
-  var result = this.regexp_classString(state);
-  while (state.eat(
-    124
-    /* | */
-  )) {
-    if (this.regexp_classString(state) === CharSetString) {
-      result = CharSetString;
-    }
-  }
-  return result;
-};
-pp$1.regexp_classString = function(state) {
-  var count = 0;
-  while (this.regexp_eatClassSetCharacter(state)) {
-    count++;
-  }
-  return count === 1 ? CharSetOk : CharSetString;
-};
-pp$1.regexp_eatClassSetCharacter = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    92
-    /* \ */
-  )) {
-    if (this.regexp_eatCharacterEscape(state) || this.regexp_eatClassSetReservedPunctuator(state)) {
-      return true;
-    }
-    if (state.eat(
-      98
-      /* b */
-    )) {
-      state.lastIntValue = 8;
-      return true;
-    }
-    state.pos = start;
-    return false;
-  }
-  var ch = state.current();
-  if (ch < 0 || ch === state.lookahead() && isClassSetReservedDoublePunctuatorCharacter(ch)) {
-    return false;
-  }
-  if (isClassSetSyntaxCharacter(ch)) {
-    return false;
-  }
-  state.advance();
-  state.lastIntValue = ch;
-  return true;
-};
-function isClassSetReservedDoublePunctuatorCharacter(ch) {
-  return ch === 33 || ch >= 35 && ch <= 38 || ch >= 42 && ch <= 44 || ch === 46 || ch >= 58 && ch <= 64 || ch === 94 || ch === 96 || ch === 126;
-}
-function isClassSetSyntaxCharacter(ch) {
-  return ch === 40 || ch === 41 || ch === 45 || ch === 47 || ch >= 91 && ch <= 93 || ch >= 123 && ch <= 125;
-}
-pp$1.regexp_eatClassSetReservedPunctuator = function(state) {
-  var ch = state.current();
-  if (isClassSetReservedPunctuator(ch)) {
-    state.lastIntValue = ch;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-function isClassSetReservedPunctuator(ch) {
-  return ch === 33 || ch === 35 || ch === 37 || ch === 38 || ch === 44 || ch === 45 || ch >= 58 && ch <= 62 || ch === 64 || ch === 96 || ch === 126;
-}
-pp$1.regexp_eatClassControlLetter = function(state) {
-  var ch = state.current();
-  if (isDecimalDigit(ch) || ch === 95) {
-    state.lastIntValue = ch % 32;
-    state.advance();
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatHexEscapeSequence = function(state) {
-  var start = state.pos;
-  if (state.eat(
-    120
-    /* x */
-  )) {
-    if (this.regexp_eatFixedHexDigits(state, 2)) {
-      return true;
-    }
-    if (state.switchU) {
-      state.raise("Invalid escape");
-    }
-    state.pos = start;
-  }
-  return false;
-};
-pp$1.regexp_eatDecimalDigits = function(state) {
-  var start = state.pos;
-  var ch = 0;
-  state.lastIntValue = 0;
-  while (isDecimalDigit(ch = state.current())) {
-    state.lastIntValue = 10 * state.lastIntValue + (ch - 48);
-    state.advance();
-  }
-  return state.pos !== start;
-};
-function isDecimalDigit(ch) {
-  return ch >= 48 && ch <= 57;
-}
-pp$1.regexp_eatHexDigits = function(state) {
-  var start = state.pos;
-  var ch = 0;
-  state.lastIntValue = 0;
-  while (isHexDigit(ch = state.current())) {
-    state.lastIntValue = 16 * state.lastIntValue + hexToInt(ch);
-    state.advance();
-  }
-  return state.pos !== start;
-};
-function isHexDigit(ch) {
-  return ch >= 48 && ch <= 57 || ch >= 65 && ch <= 70 || ch >= 97 && ch <= 102;
-}
-function hexToInt(ch) {
-  if (ch >= 65 && ch <= 70) {
-    return 10 + (ch - 65);
-  }
-  if (ch >= 97 && ch <= 102) {
-    return 10 + (ch - 97);
-  }
-  return ch - 48;
-}
-pp$1.regexp_eatLegacyOctalEscapeSequence = function(state) {
-  if (this.regexp_eatOctalDigit(state)) {
-    var n1 = state.lastIntValue;
-    if (this.regexp_eatOctalDigit(state)) {
-      var n2 = state.lastIntValue;
-      if (n1 <= 3 && this.regexp_eatOctalDigit(state)) {
-        state.lastIntValue = n1 * 64 + n2 * 8 + state.lastIntValue;
-      } else {
-        state.lastIntValue = n1 * 8 + n2;
-      }
-    } else {
-      state.lastIntValue = n1;
-    }
-    return true;
-  }
-  return false;
-};
-pp$1.regexp_eatOctalDigit = function(state) {
-  var ch = state.current();
-  if (isOctalDigit(ch)) {
-    state.lastIntValue = ch - 48;
-    state.advance();
-    return true;
-  }
-  state.lastIntValue = 0;
-  return false;
-};
-function isOctalDigit(ch) {
-  return ch >= 48 && ch <= 55;
-}
-pp$1.regexp_eatFixedHexDigits = function(state, length) {
-  var start = state.pos;
-  state.lastIntValue = 0;
-  for (var i2 = 0; i2 < length; ++i2) {
-    var ch = state.current();
-    if (!isHexDigit(ch)) {
-      state.pos = start;
-      return false;
-    }
-    state.lastIntValue = 16 * state.lastIntValue + hexToInt(ch);
-    state.advance();
-  }
-  return true;
-};
-var Token = function Token2(p) {
-  this.type = p.type;
-  this.value = p.value;
-  this.start = p.start;
-  this.end = p.end;
-  if (p.options.locations) {
-    this.loc = new SourceLocation(p, p.startLoc, p.endLoc);
-  }
-  if (p.options.ranges) {
-    this.range = [p.start, p.end];
-  }
-};
-var pp = Parser.prototype;
-pp.next = function(ignoreEscapeSequenceInKeyword) {
-  if (!ignoreEscapeSequenceInKeyword && this.type.keyword && this.containsEsc) {
-    this.raiseRecoverable(this.start, "Escape sequence in keyword " + this.type.keyword);
-  }
-  if (this.options.onToken) {
-    this.options.onToken(new Token(this));
-  }
-  this.lastTokEnd = this.end;
-  this.lastTokStart = this.start;
-  this.lastTokEndLoc = this.endLoc;
-  this.lastTokStartLoc = this.startLoc;
-  this.nextToken();
-};
-pp.getToken = function() {
-  this.next();
-  return new Token(this);
-};
-if (typeof Symbol !== "undefined") {
-  pp[Symbol.iterator] = function() {
-    var this$1$1 = this;
-    return {
-      next: function() {
-        var token = this$1$1.getToken();
-        return {
-          done: token.type === types$1.eof,
-          value: token
-        };
-      }
-    };
-  };
-}
-pp.nextToken = function() {
-  var curContext = this.curContext();
-  if (!curContext || !curContext.preserveSpace) {
-    this.skipSpace();
-  }
-  this.start = this.pos;
-  if (this.options.locations) {
-    this.startLoc = this.curPosition();
-  }
-  if (this.pos >= this.input.length) {
-    return this.finishToken(types$1.eof);
-  }
-  if (curContext.override) {
-    return curContext.override(this);
-  } else {
-    this.readToken(this.fullCharCodeAtPos());
-  }
-};
-pp.readToken = function(code) {
-  if (isIdentifierStart(code, this.options.ecmaVersion >= 6) || code === 92) {
-    return this.readWord();
-  }
-  return this.getTokenFromCode(code);
-};
-pp.fullCharCodeAt = function(pos) {
-  var code = this.input.charCodeAt(pos);
-  if (code <= 55295 || code >= 56320) {
-    return code;
-  }
-  var next = this.input.charCodeAt(pos + 1);
-  return next <= 56319 || next >= 57344 ? code : (code << 10) + next - 56613888;
-};
-pp.fullCharCodeAtPos = function() {
-  return this.fullCharCodeAt(this.pos);
-};
-pp.skipBlockComment = function() {
-  var startLoc = this.options.onComment && this.curPosition();
-  var start = this.pos, end = this.input.indexOf("*/", this.pos += 2);
-  if (end === -1) {
-    this.raise(this.pos - 2, "Unterminated comment");
-  }
-  this.pos = end + 2;
-  if (this.options.locations) {
-    for (var nextBreak = void 0, pos = start; (nextBreak = nextLineBreak(this.input, pos, this.pos)) > -1; ) {
-      ++this.curLine;
-      pos = this.lineStart = nextBreak;
-    }
-  }
-  if (this.options.onComment) {
-    this.options.onComment(
-      true,
-      this.input.slice(start + 2, end),
-      start,
-      this.pos,
-      startLoc,
-      this.curPosition()
-    );
-  }
-};
-pp.skipLineComment = function(startSkip) {
-  var start = this.pos;
-  var startLoc = this.options.onComment && this.curPosition();
-  var ch = this.input.charCodeAt(this.pos += startSkip);
-  while (this.pos < this.input.length && !isNewLine(ch)) {
-    ch = this.input.charCodeAt(++this.pos);
-  }
-  if (this.options.onComment) {
-    this.options.onComment(
-      false,
-      this.input.slice(start + startSkip, this.pos),
-      start,
-      this.pos,
-      startLoc,
-      this.curPosition()
-    );
-  }
-};
-pp.skipSpace = function() {
-  loop: while (this.pos < this.input.length) {
-    var ch = this.input.charCodeAt(this.pos);
-    switch (ch) {
-      case 32:
-      case 160:
-        ++this.pos;
-        break;
-      case 13:
-        if (this.input.charCodeAt(this.pos + 1) === 10) {
-          ++this.pos;
-        }
-      case 10:
-      case 8232:
-      case 8233:
-        ++this.pos;
-        if (this.options.locations) {
-          ++this.curLine;
-          this.lineStart = this.pos;
-        }
-        break;
-      case 47:
-        switch (this.input.charCodeAt(this.pos + 1)) {
-          case 42:
-            this.skipBlockComment();
-            break;
-          case 47:
-            this.skipLineComment(2);
-            break;
-          default:
-            break loop;
-        }
-        break;
-      default:
-        if (ch > 8 && ch < 14 || ch >= 5760 && nonASCIIwhitespace.test(String.fromCharCode(ch))) {
-          ++this.pos;
-        } else {
-          break loop;
-        }
-    }
-  }
-};
-pp.finishToken = function(type, val) {
-  this.end = this.pos;
-  if (this.options.locations) {
-    this.endLoc = this.curPosition();
-  }
-  var prevType = this.type;
-  this.type = type;
-  this.value = val;
-  this.updateContext(prevType);
-};
-pp.readToken_dot = function() {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (next >= 48 && next <= 57) {
-    return this.readNumber(true);
-  }
-  var next2 = this.input.charCodeAt(this.pos + 2);
-  if (this.options.ecmaVersion >= 6 && next === 46 && next2 === 46) {
-    this.pos += 3;
-    return this.finishToken(types$1.ellipsis);
-  } else {
-    ++this.pos;
-    return this.finishToken(types$1.dot);
-  }
-};
-pp.readToken_slash = function() {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (this.exprAllowed) {
-    ++this.pos;
-    return this.readRegexp();
-  }
-  if (next === 61) {
-    return this.finishOp(types$1.assign, 2);
-  }
-  return this.finishOp(types$1.slash, 1);
-};
-pp.readToken_mult_modulo_exp = function(code) {
-  var next = this.input.charCodeAt(this.pos + 1);
-  var size = 1;
-  var tokentype = code === 42 ? types$1.star : types$1.modulo;
-  if (this.options.ecmaVersion >= 7 && code === 42 && next === 42) {
-    ++size;
-    tokentype = types$1.starstar;
-    next = this.input.charCodeAt(this.pos + 2);
-  }
-  if (next === 61) {
-    return this.finishOp(types$1.assign, size + 1);
-  }
-  return this.finishOp(tokentype, size);
-};
-pp.readToken_pipe_amp = function(code) {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (next === code) {
-    if (this.options.ecmaVersion >= 12) {
-      var next2 = this.input.charCodeAt(this.pos + 2);
-      if (next2 === 61) {
-        return this.finishOp(types$1.assign, 3);
-      }
-    }
-    return this.finishOp(code === 124 ? types$1.logicalOR : types$1.logicalAND, 2);
-  }
-  if (next === 61) {
-    return this.finishOp(types$1.assign, 2);
-  }
-  return this.finishOp(code === 124 ? types$1.bitwiseOR : types$1.bitwiseAND, 1);
-};
-pp.readToken_caret = function() {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (next === 61) {
-    return this.finishOp(types$1.assign, 2);
-  }
-  return this.finishOp(types$1.bitwiseXOR, 1);
-};
-pp.readToken_plus_min = function(code) {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (next === code) {
-    if (next === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || lineBreak.test(this.input.slice(this.lastTokEnd, this.pos)))) {
-      this.skipLineComment(3);
-      this.skipSpace();
-      return this.nextToken();
-    }
-    return this.finishOp(types$1.incDec, 2);
-  }
-  if (next === 61) {
-    return this.finishOp(types$1.assign, 2);
-  }
-  return this.finishOp(types$1.plusMin, 1);
-};
-pp.readToken_lt_gt = function(code) {
-  var next = this.input.charCodeAt(this.pos + 1);
-  var size = 1;
-  if (next === code) {
-    size = code === 62 && this.input.charCodeAt(this.pos + 2) === 62 ? 3 : 2;
-    if (this.input.charCodeAt(this.pos + size) === 61) {
-      return this.finishOp(types$1.assign, size + 1);
-    }
-    return this.finishOp(types$1.bitShift, size);
-  }
-  if (next === 33 && code === 60 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 45 && this.input.charCodeAt(this.pos + 3) === 45) {
-    this.skipLineComment(4);
-    this.skipSpace();
-    return this.nextToken();
-  }
-  if (next === 61) {
-    size = 2;
-  }
-  return this.finishOp(types$1.relational, size);
-};
-pp.readToken_eq_excl = function(code) {
-  var next = this.input.charCodeAt(this.pos + 1);
-  if (next === 61) {
-    return this.finishOp(types$1.equality, this.input.charCodeAt(this.pos + 2) === 61 ? 3 : 2);
-  }
-  if (code === 61 && next === 62 && this.options.ecmaVersion >= 6) {
-    this.pos += 2;
-    return this.finishToken(types$1.arrow);
-  }
-  return this.finishOp(code === 61 ? types$1.eq : types$1.prefix, 1);
-};
-pp.readToken_question = function() {
-  var ecmaVersion2 = this.options.ecmaVersion;
-  if (ecmaVersion2 >= 11) {
-    var next = this.input.charCodeAt(this.pos + 1);
-    if (next === 46) {
-      var next2 = this.input.charCodeAt(this.pos + 2);
-      if (next2 < 48 || next2 > 57) {
-        return this.finishOp(types$1.questionDot, 2);
-      }
-    }
-    if (next === 63) {
-      if (ecmaVersion2 >= 12) {
-        var next2$1 = this.input.charCodeAt(this.pos + 2);
-        if (next2$1 === 61) {
-          return this.finishOp(types$1.assign, 3);
-        }
-      }
-      return this.finishOp(types$1.coalesce, 2);
-    }
-  }
-  return this.finishOp(types$1.question, 1);
-};
-pp.readToken_numberSign = function() {
-  var ecmaVersion2 = this.options.ecmaVersion;
-  var code = 35;
-  if (ecmaVersion2 >= 13) {
-    ++this.pos;
-    code = this.fullCharCodeAtPos();
-    if (isIdentifierStart(code, true) || code === 92) {
-      return this.finishToken(types$1.privateId, this.readWord1());
-    }
-  }
-  this.raise(this.pos, "Unexpected character '" + codePointToString(code) + "'");
-};
-pp.getTokenFromCode = function(code) {
-  switch (code) {
-    // The interpretation of a dot depends on whether it is followed
-    // by a digit or another two dots.
-    case 46:
-      return this.readToken_dot();
-    // Punctuation tokens.
-    case 40:
-      ++this.pos;
-      return this.finishToken(types$1.parenL);
-    case 41:
-      ++this.pos;
-      return this.finishToken(types$1.parenR);
-    case 59:
-      ++this.pos;
-      return this.finishToken(types$1.semi);
-    case 44:
-      ++this.pos;
-      return this.finishToken(types$1.comma);
-    case 91:
-      ++this.pos;
-      return this.finishToken(types$1.bracketL);
-    case 93:
-      ++this.pos;
-      return this.finishToken(types$1.bracketR);
-    case 123:
-      ++this.pos;
-      return this.finishToken(types$1.braceL);
-    case 125:
-      ++this.pos;
-      return this.finishToken(types$1.braceR);
-    case 58:
-      ++this.pos;
-      return this.finishToken(types$1.colon);
-    case 96:
-      if (this.options.ecmaVersion < 6) {
-        break;
-      }
-      ++this.pos;
-      return this.finishToken(types$1.backQuote);
-    case 48:
-      var next = this.input.charCodeAt(this.pos + 1);
-      if (next === 120 || next === 88) {
-        return this.readRadixNumber(16);
-      }
-      if (this.options.ecmaVersion >= 6) {
-        if (next === 111 || next === 79) {
-          return this.readRadixNumber(8);
-        }
-        if (next === 98 || next === 66) {
-          return this.readRadixNumber(2);
-        }
-      }
-    // Anything else beginning with a digit is an integer, octal
-    // number, or float.
-    case 49:
-    case 50:
-    case 51:
-    case 52:
-    case 53:
-    case 54:
-    case 55:
-    case 56:
-    case 57:
-      return this.readNumber(false);
-    // Quotes produce strings.
-    case 34:
-    case 39:
-      return this.readString(code);
-    // Operators are parsed inline in tiny state machines. '=' (61) is
-    // often referred to. `finishOp` simply skips the amount of
-    // characters it is given as second argument, and returns a token
-    // of the type given by its first argument.
-    case 47:
-      return this.readToken_slash();
-    case 37:
-    case 42:
-      return this.readToken_mult_modulo_exp(code);
-    case 124:
-    case 38:
-      return this.readToken_pipe_amp(code);
-    case 94:
-      return this.readToken_caret();
-    case 43:
-    case 45:
-      return this.readToken_plus_min(code);
-    case 60:
-    case 62:
-      return this.readToken_lt_gt(code);
-    case 61:
-    case 33:
-      return this.readToken_eq_excl(code);
-    case 63:
-      return this.readToken_question();
-    case 126:
-      return this.finishOp(types$1.prefix, 1);
-    case 35:
-      return this.readToken_numberSign();
-  }
-  this.raise(this.pos, "Unexpected character '" + codePointToString(code) + "'");
-};
-pp.finishOp = function(type, size) {
-  var str = this.input.slice(this.pos, this.pos + size);
-  this.pos += size;
-  return this.finishToken(type, str);
-};
-pp.readRegexp = function() {
-  var escaped, inClass, start = this.pos;
-  for (; ; ) {
-    if (this.pos >= this.input.length) {
-      this.raise(start, "Unterminated regular expression");
-    }
-    var ch = this.input.charAt(this.pos);
-    if (lineBreak.test(ch)) {
-      this.raise(start, "Unterminated regular expression");
-    }
-    if (!escaped) {
-      if (ch === "[") {
-        inClass = true;
-      } else if (ch === "]" && inClass) {
-        inClass = false;
-      } else if (ch === "/" && !inClass) {
-        break;
-      }
-      escaped = ch === "\\";
-    } else {
-      escaped = false;
-    }
-    ++this.pos;
-  }
-  var pattern = this.input.slice(start, this.pos);
-  ++this.pos;
-  var flagsStart = this.pos;
-  var flags = this.readWord1();
-  if (this.containsEsc) {
-    this.unexpected(flagsStart);
-  }
-  var state = this.regexpState || (this.regexpState = new RegExpValidationState(this));
-  state.reset(start, pattern, flags);
-  this.validateRegExpFlags(state);
-  this.validateRegExpPattern(state);
-  var value = null;
-  try {
-    value = new RegExp(pattern, flags);
-  } catch (e) {
-  }
-  return this.finishToken(types$1.regexp, { pattern, flags, value });
-};
-pp.readInt = function(radix, len, maybeLegacyOctalNumericLiteral) {
-  var allowSeparators = this.options.ecmaVersion >= 12 && len === void 0;
-  var isLegacyOctalNumericLiteral = maybeLegacyOctalNumericLiteral && this.input.charCodeAt(this.pos) === 48;
-  var start = this.pos, total = 0, lastCode = 0;
-  for (var i2 = 0, e = len == null ? Infinity : len; i2 < e; ++i2, ++this.pos) {
-    var code = this.input.charCodeAt(this.pos), val = void 0;
-    if (allowSeparators && code === 95) {
-      if (isLegacyOctalNumericLiteral) {
-        this.raiseRecoverable(this.pos, "Numeric separator is not allowed in legacy octal numeric literals");
-      }
-      if (lastCode === 95) {
-        this.raiseRecoverable(this.pos, "Numeric separator must be exactly one underscore");
-      }
-      if (i2 === 0) {
-        this.raiseRecoverable(this.pos, "Numeric separator is not allowed at the first of digits");
-      }
-      lastCode = code;
-      continue;
-    }
-    if (code >= 97) {
-      val = code - 97 + 10;
-    } else if (code >= 65) {
-      val = code - 65 + 10;
-    } else if (code >= 48 && code <= 57) {
-      val = code - 48;
-    } else {
-      val = Infinity;
-    }
-    if (val >= radix) {
-      break;
-    }
-    lastCode = code;
-    total = total * radix + val;
-  }
-  if (allowSeparators && lastCode === 95) {
-    this.raiseRecoverable(this.pos - 1, "Numeric separator is not allowed at the last of digits");
-  }
-  if (this.pos === start || len != null && this.pos - start !== len) {
-    return null;
-  }
-  return total;
-};
-function stringToNumber(str, isLegacyOctalNumericLiteral) {
-  if (isLegacyOctalNumericLiteral) {
-    return parseInt(str, 8);
-  }
-  return parseFloat(str.replace(/_/g, ""));
-}
-function stringToBigInt(str) {
-  if (typeof BigInt !== "function") {
-    return null;
-  }
-  return BigInt(str.replace(/_/g, ""));
-}
-pp.readRadixNumber = function(radix) {
-  var start = this.pos;
-  this.pos += 2;
-  var val = this.readInt(radix);
-  if (val == null) {
-    this.raise(this.start + 2, "Expected number in radix " + radix);
-  }
-  if (this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110) {
-    val = stringToBigInt(this.input.slice(start, this.pos));
-    ++this.pos;
-  } else if (isIdentifierStart(this.fullCharCodeAtPos())) {
-    this.raise(this.pos, "Identifier directly after number");
-  }
-  return this.finishToken(types$1.num, val);
-};
-pp.readNumber = function(startsWithDot) {
-  var start = this.pos;
-  if (!startsWithDot && this.readInt(10, void 0, true) === null) {
-    this.raise(start, "Invalid number");
-  }
-  var octal = this.pos - start >= 2 && this.input.charCodeAt(start) === 48;
-  if (octal && this.strict) {
-    this.raise(start, "Invalid number");
-  }
-  var next = this.input.charCodeAt(this.pos);
-  if (!octal && !startsWithDot && this.options.ecmaVersion >= 11 && next === 110) {
-    var val$1 = stringToBigInt(this.input.slice(start, this.pos));
-    ++this.pos;
-    if (isIdentifierStart(this.fullCharCodeAtPos())) {
-      this.raise(this.pos, "Identifier directly after number");
-    }
-    return this.finishToken(types$1.num, val$1);
-  }
-  if (octal && /[89]/.test(this.input.slice(start, this.pos))) {
-    octal = false;
-  }
-  if (next === 46 && !octal) {
-    ++this.pos;
-    this.readInt(10);
-    next = this.input.charCodeAt(this.pos);
-  }
-  if ((next === 69 || next === 101) && !octal) {
-    next = this.input.charCodeAt(++this.pos);
-    if (next === 43 || next === 45) {
-      ++this.pos;
-    }
-    if (this.readInt(10) === null) {
-      this.raise(start, "Invalid number");
-    }
-  }
-  if (isIdentifierStart(this.fullCharCodeAtPos())) {
-    this.raise(this.pos, "Identifier directly after number");
-  }
-  var val = stringToNumber(this.input.slice(start, this.pos), octal);
-  return this.finishToken(types$1.num, val);
-};
-pp.readCodePoint = function() {
-  var ch = this.input.charCodeAt(this.pos), code;
-  if (ch === 123) {
-    if (this.options.ecmaVersion < 6) {
-      this.unexpected();
-    }
-    var codePos = ++this.pos;
-    code = this.readHexChar(this.input.indexOf("}", this.pos) - this.pos);
-    ++this.pos;
-    if (code > 1114111) {
-      this.invalidStringToken(codePos, "Code point out of bounds");
-    }
-  } else {
-    code = this.readHexChar(4);
-  }
-  return code;
-};
-pp.readString = function(quote) {
-  var out = "", chunkStart = ++this.pos;
-  for (; ; ) {
-    if (this.pos >= this.input.length) {
-      this.raise(this.start, "Unterminated string constant");
-    }
-    var ch = this.input.charCodeAt(this.pos);
-    if (ch === quote) {
-      break;
-    }
-    if (ch === 92) {
-      out += this.input.slice(chunkStart, this.pos);
-      out += this.readEscapedChar(false);
-      chunkStart = this.pos;
-    } else if (ch === 8232 || ch === 8233) {
-      if (this.options.ecmaVersion < 10) {
-        this.raise(this.start, "Unterminated string constant");
-      }
-      ++this.pos;
-      if (this.options.locations) {
-        this.curLine++;
-        this.lineStart = this.pos;
-      }
-    } else {
-      if (isNewLine(ch)) {
-        this.raise(this.start, "Unterminated string constant");
-      }
-      ++this.pos;
-    }
-  }
-  out += this.input.slice(chunkStart, this.pos++);
-  return this.finishToken(types$1.string, out);
-};
-var INVALID_TEMPLATE_ESCAPE_ERROR = {};
-pp.tryReadTemplateToken = function() {
-  this.inTemplateElement = true;
-  try {
-    this.readTmplToken();
-  } catch (err) {
-    if (err === INVALID_TEMPLATE_ESCAPE_ERROR) {
-      this.readInvalidTemplateToken();
-    } else {
-      throw err;
-    }
-  }
-  this.inTemplateElement = false;
-};
-pp.invalidStringToken = function(position, message) {
-  if (this.inTemplateElement && this.options.ecmaVersion >= 9) {
-    throw INVALID_TEMPLATE_ESCAPE_ERROR;
-  } else {
-    this.raise(position, message);
-  }
-};
-pp.readTmplToken = function() {
-  var out = "", chunkStart = this.pos;
-  for (; ; ) {
-    if (this.pos >= this.input.length) {
-      this.raise(this.start, "Unterminated template");
-    }
-    var ch = this.input.charCodeAt(this.pos);
-    if (ch === 96 || ch === 36 && this.input.charCodeAt(this.pos + 1) === 123) {
-      if (this.pos === this.start && (this.type === types$1.template || this.type === types$1.invalidTemplate)) {
-        if (ch === 36) {
-          this.pos += 2;
-          return this.finishToken(types$1.dollarBraceL);
-        } else {
-          ++this.pos;
-          return this.finishToken(types$1.backQuote);
-        }
-      }
-      out += this.input.slice(chunkStart, this.pos);
-      return this.finishToken(types$1.template, out);
-    }
-    if (ch === 92) {
-      out += this.input.slice(chunkStart, this.pos);
-      out += this.readEscapedChar(true);
-      chunkStart = this.pos;
-    } else if (isNewLine(ch)) {
-      out += this.input.slice(chunkStart, this.pos);
-      ++this.pos;
-      switch (ch) {
-        case 13:
-          if (this.input.charCodeAt(this.pos) === 10) {
-            ++this.pos;
-          }
-        case 10:
-          out += "\n";
-          break;
-        default:
-          out += String.fromCharCode(ch);
-          break;
-      }
-      if (this.options.locations) {
-        ++this.curLine;
-        this.lineStart = this.pos;
-      }
-      chunkStart = this.pos;
-    } else {
-      ++this.pos;
-    }
-  }
-};
-pp.readInvalidTemplateToken = function() {
-  for (; this.pos < this.input.length; this.pos++) {
-    switch (this.input[this.pos]) {
-      case "\\":
-        ++this.pos;
-        break;
-      case "$":
-        if (this.input[this.pos + 1] !== "{") {
-          break;
-        }
-      // fall through
-      case "`":
-        return this.finishToken(types$1.invalidTemplate, this.input.slice(this.start, this.pos));
-      case "\r":
-        if (this.input[this.pos + 1] === "\n") {
-          ++this.pos;
-        }
-      // fall through
-      case "\n":
-      case "\u2028":
-      case "\u2029":
-        ++this.curLine;
-        this.lineStart = this.pos + 1;
-        break;
-    }
-  }
-  this.raise(this.start, "Unterminated template");
-};
-pp.readEscapedChar = function(inTemplate) {
-  var ch = this.input.charCodeAt(++this.pos);
-  ++this.pos;
-  switch (ch) {
-    case 110:
-      return "\n";
-    // 'n' -> '\n'
-    case 114:
-      return "\r";
-    // 'r' -> '\r'
-    case 120:
-      return String.fromCharCode(this.readHexChar(2));
-    // 'x'
-    case 117:
-      return codePointToString(this.readCodePoint());
-    // 'u'
-    case 116:
-      return "	";
-    // 't' -> '\t'
-    case 98:
-      return "\b";
-    // 'b' -> '\b'
-    case 118:
-      return "\v";
-    // 'v' -> '\u000b'
-    case 102:
-      return "\f";
-    // 'f' -> '\f'
-    case 13:
-      if (this.input.charCodeAt(this.pos) === 10) {
-        ++this.pos;
-      }
-    // '\r\n'
-    case 10:
-      if (this.options.locations) {
-        this.lineStart = this.pos;
-        ++this.curLine;
-      }
-      return "";
-    case 56:
-    case 57:
-      if (this.strict) {
-        this.invalidStringToken(
-          this.pos - 1,
-          "Invalid escape sequence"
-        );
-      }
-      if (inTemplate) {
-        var codePos = this.pos - 1;
-        this.invalidStringToken(
-          codePos,
-          "Invalid escape sequence in template string"
-        );
-      }
-    default:
-      if (ch >= 48 && ch <= 55) {
-        var octalStr = this.input.substr(this.pos - 1, 3).match(/^[0-7]+/)[0];
-        var octal = parseInt(octalStr, 8);
-        if (octal > 255) {
-          octalStr = octalStr.slice(0, -1);
-          octal = parseInt(octalStr, 8);
-        }
-        this.pos += octalStr.length - 1;
-        ch = this.input.charCodeAt(this.pos);
-        if ((octalStr !== "0" || ch === 56 || ch === 57) && (this.strict || inTemplate)) {
-          this.invalidStringToken(
-            this.pos - 1 - octalStr.length,
-            inTemplate ? "Octal literal in template string" : "Octal literal in strict mode"
-          );
-        }
-        return String.fromCharCode(octal);
-      }
-      if (isNewLine(ch)) {
-        if (this.options.locations) {
-          this.lineStart = this.pos;
-          ++this.curLine;
-        }
-        return "";
-      }
-      return String.fromCharCode(ch);
-  }
-};
-pp.readHexChar = function(len) {
-  var codePos = this.pos;
-  var n = this.readInt(16, len);
-  if (n === null) {
-    this.invalidStringToken(codePos, "Bad character escape sequence");
-  }
-  return n;
-};
-pp.readWord1 = function() {
-  this.containsEsc = false;
-  var word = "", first = true, chunkStart = this.pos;
-  var astral = this.options.ecmaVersion >= 6;
-  while (this.pos < this.input.length) {
-    var ch = this.fullCharCodeAtPos();
-    if (isIdentifierChar(ch, astral)) {
-      this.pos += ch <= 65535 ? 1 : 2;
-    } else if (ch === 92) {
-      this.containsEsc = true;
-      word += this.input.slice(chunkStart, this.pos);
-      var escStart = this.pos;
-      if (this.input.charCodeAt(++this.pos) !== 117) {
-        this.invalidStringToken(this.pos, "Expecting Unicode escape sequence \\uXXXX");
-      }
-      ++this.pos;
-      var esc = this.readCodePoint();
-      if (!(first ? isIdentifierStart : isIdentifierChar)(esc, astral)) {
-        this.invalidStringToken(escStart, "Invalid Unicode escape");
-      }
-      word += codePointToString(esc);
-      chunkStart = this.pos;
-    } else {
-      break;
-    }
-    first = false;
-  }
-  return word + this.input.slice(chunkStart, this.pos);
-};
-pp.readWord = function() {
-  var word = this.readWord1();
-  var type = types$1.name;
-  if (this.keywords.test(word)) {
-    type = keywords[word];
-  }
-  return this.finishToken(type, word);
-};
-var version = "8.19.0";
-Parser.acorn = {
-  Parser,
-  version,
-  defaultOptions,
-  Position,
-  SourceLocation,
-  getLineInfo,
-  Node,
-  TokenType,
-  tokTypes: types$1,
-  keywordTypes: keywords,
-  TokContext,
-  tokContexts: types,
-  isIdentifierChar,
-  isIdentifierStart,
-  Token,
-  isNewLine,
-  lineBreak,
-  lineBreakG,
-  nonASCIIwhitespace
-};
-function parse3(input, options) {
-  return Parser.parse(input, options);
-}
-const { createDecipheriv, createHash } = __requireShim("node:crypto");
-function literal2(node) {
-  if (node?.type === "Literal" && !node.regex) return node.value;
-  if (node?.type === "BinaryExpression" && node.operator === "+") return literal2(node.left) + literal2(node.right);
-  if (node?.type === "ArrayExpression") return node.elements.map(literal2);
-  if (node?.type === "ObjectExpression") {
-    const result = {};
-    for (const entry of node.properties) {
-      if (entry.type !== "Property" || entry.computed || entry.method || entry.kind !== "init") throw new Error("配置包含动态表达式");
-      const key = entry.key.name ?? entry.key.value;
-      if (["__proto__", "constructor", "prototype"].includes(key)) throw new Error("配置属性无效");
-      result[key] = literal2(entry.value);
-    }
-    return result;
-  }
-  throw new Error("配置包含动态表达式");
-}
-function readSourceConfig(source, names) {
-  try {
-    const tree = parse3(source, { ecmaVersion: "latest", sourceType: "script" });
-    const result = {};
-    for (const statement of tree.body) {
-      if (statement.type !== "VariableDeclaration") continue;
-      for (const declaration of statement.declarations) {
-        if (declaration.id.type === "Identifier" && names.includes(declaration.id.name)) {
-          result[declaration.id.name] = literal2(declaration.init);
-        }
-      }
-    }
-    if (names.some((name) => !Object.hasOwn(result, name))) throw new Error("配置字段缺失");
-    return result;
-  } catch {
-    throw new Error("AuvFun 源协议配置格式无效");
-  }
-}
-function createSourceConfigLoader(url, names, encryptedSeed = "") {
-  let current2, expires = 0, pending;
-  return async function load(force = false) {
-    if (!force && current2 && expires > Date.now()) return current2;
-    if (pending) return pending;
-    pending = (async () => {
-      let source;
-      try {
-        const response = await req_default.get(url, { responseType: "text", timeout: 1e4, maxContentLength: 256 * 1024 });
-        source = String(response.data).trim();
-        if (source.startsWith("ENC1:")) {
-          if (!encryptedSeed) throw new Error("不支持的加密配置");
-          const bytes = Buffer.from(source.slice(5), "base64");
-          if (bytes.length < 32 || bytes.length % 16) throw new Error("加密配置无效");
-          const decoder = createDecipheriv("aes-256-cbc", createHash("sha256").update(encryptedSeed).digest(), bytes.subarray(0, 16));
-          source = Buffer.concat([decoder.update(bytes.subarray(16)), decoder.final()]).toString("utf8");
-        }
-      } catch {
-        throw new Error("AuvFun 源协议配置暂时不可用");
-      }
-      const next = readSourceConfig(source, names);
-      current2 = next;
-      expires = Date.now() + 30 * 60 * 1e3;
-      return next;
-    })();
+const buffer = (() => { const m = __requireShim("node:buffer"); return m && m.default ? m.default : m; })(); const { Buffer: Buffer2 } = __requireShim("node:buffer");
+const { types } = __requireShim("node:util");
+var isUtf8 = buffer.isUtf8 ?? ((bytes2) => Buffer2.from(bytes2.toString("utf8")).equals(bytes2));
+var CompatTextDecoder = class {
+  constructor(encoding, options = {}) {
+    const NativeTextDecoder = globalThis.TextDecoder;
+    let decoder;
     try {
-      return await pending;
-    } finally {
-      pending = void 0;
+      return new NativeTextDecoder(encoding, options);
+    } catch (error) {
+      if (error?.code !== "ERR_NO_ICU" || !options?.fatal) throw error;
+      decoder = new NativeTextDecoder(encoding, { fatal: false, ignoreBOM: Boolean(options.ignoreBOM) });
+      if (decoder.encoding !== "utf-8") throw error;
     }
-  };
-}
-var STANDARD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-var SBOX = Buffer.from("637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b27509832c1a1b6e5aa0523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cfd0efaafb434d338545f9027f503c9fa851a3408f929d38f5bcb6da2110fff3d2cd0c13ec5f974417c4a77e3d645d197360814fdc222a908846eeb814de5e0bdbe0323a0a4906245cc2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e613557b986c11d9ee1f8981169d98e949b1e87e9ce5528df8ca1890dbfe6426841992d0fb054bb16", "hex");
-var text = (value) => String(value ?? "").trim();
-var label = (value) => text(value).replace(/[$#]/g, " ");
-var pageOf = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 1;
-var httpUrl = (value) => {
-  try {
-    const url = new URL(text(value));
-    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? text(value) : "";
-  } catch {
-    return "";
+    return {
+      encoding: decoder.encoding,
+      fatal: true,
+      ignoreBOM: decoder.ignoreBOM,
+      decode(input, decodeOptions = {}) {
+        if (decodeOptions?.stream) throw new TypeError("无 ICU 的 UTF-8 回退仅支持完整输入");
+        let bytes2;
+        if (ArrayBuffer.isView(input)) bytes2 = Buffer2.from(input.buffer, input.byteOffset, input.byteLength);
+        else if (types.isAnyArrayBuffer(input)) bytes2 = Buffer2.from(input);
+        else return decoder.decode(input, decodeOptions);
+        if (types.isSharedArrayBuffer(bytes2.buffer)) bytes2 = Buffer2.from(bytes2);
+        if (!isUtf8(bytes2)) {
+          throw Object.assign(new TypeError("The encoded data was not valid for encoding utf-8"), { code: "ERR_ENCODING_INVALID_ENCODED_DATA" });
+        }
+        return decoder.decode(bytes2, decodeOptions);
+      }
+    };
   }
 };
-var fail = () => new Error("囧次元接口或解析暂时不可用");
+function decodeStrictUtf8(bytes2) {
+  return new CompatTextDecoder("utf-8", { fatal: true }).decode(bytes2);
+}
+const crypto2 = (() => { const m = __requireShim("node:crypto"); return m && m.default ? m.default : m; })();
+var MAX_PACKET_BYTES = 16 * 1024 * 1024;
+var MAX_PLAINTEXT_BYTES = 4 * 1024 * 1024;
+var MAX_BOOTSTRAP_BYTES = 8 * 1024 * 1024;
+var MAX_SECRET_BYTES = 4096;
+var CODE_SLOT_SECONDS = 3600;
+var WIRE_MASK_DOMAIN = "wire-code-mask";
+var INTEGRITY_DOMAIN = "payload-integrity";
+var BOOTSTRAP_MASK = Buffer.from("21caab4890ce93bbb7a4231991fff4ddb434ed91730345e330f13b6a3c670fbf", "hex");
+var BOOTSTRAP_VERSION_MASK = Buffer.from("9b538b48", "hex");
+var V3_ALGORITHMS = [
+  { fp: 25, mcId: 2, keyLength: 16 },
+  { fp: 59, mcId: 5, keyLength: 44 },
+  { fp: 117, mcId: 6, keyLength: 16 },
+  { fp: 130, mcId: 3, keyLength: 0 },
+  { fp: 154, mcId: 4, keyLength: 16 },
+  { fp: 228, mcId: 1, keyLength: 8 }
+];
+var ALGORITHM_FPS = V3_ALGORITHMS.map((algorithm) => algorithm.fp);
+var SBOX = Buffer.from("637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b27509832c1a1b6e5aa0523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cfd0efaafb434d338545f9027f503c9fa851a3408f929d38f5bcb6da2110fff3d2cd0c13ec5f974417c4a77e3d645d197360814fdc222a908846eeb814de5e0bdbe0323a0a4906245cc2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e613557b986c11d9ee1f8981169d98e949b1e87e9ce5528df8ca1890dbfe6426841992d0fb054bb16", "hex");
+function boundedBuffer(value, name, limit) {
+  requireBuffer(value, name);
+  if (value.length > limit) throw new RangeError(name + " exceeds the protocol size limit");
+  return value;
+}
+function protocolSecret(value) {
+  const secret2 = boundedBuffer(value, "secret", MAX_SECRET_BYTES);
+  if (!secret2.length) throw new RangeError("Secret must not be empty");
+  return secret2;
+}
+var BASE64_ALPHABET = Buffer.from("ghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/abcdef", "ascii");
+var BASE64_REVERSE = new Int16Array(256).fill(-1);
+for (let index = 0; index < BASE64_ALPHABET.length; index++) {
+  BASE64_REVERSE[BASE64_ALPHABET[index]] = index;
+}
+function requireBuffer(value, name) {
+  if (!Buffer.isBuffer(value)) throw new TypeError(`${name} must be a Buffer`);
+}
+function requireKey(key, length) {
+  requireBuffer(key, "key");
+  if (key.length !== length) throw new RangeError(`key must contain ${length} bytes`);
+}
+function magicXor(input, key, decrypt = false) {
+  requireBuffer(input, "input");
+  requireKey(key, 8);
+  const output = Buffer.alloc(input.length);
+  let feedback = 90;
+  for (let index = 0; index < input.length; index++) {
+    const value = input[index];
+    const mask = key[index & 7] ^ index + feedback & 255;
+    if (decrypt) {
+      output[index] = (value >>> 3 | value << 5) ^ mask;
+      feedback = value;
+    } else {
+      const mixed = value ^ mask;
+      output[index] = mixed << 3 | mixed >>> 5;
+      feedback = output[index];
+    }
+  }
+  return output;
+}
+function magicRc4(input, key, _decrypt = false) {
+  requireBuffer(input, "input");
+  requireKey(key, 16);
+  const state = Buffer.alloc(256);
+  for (let index = 0; index < 256; index++) state[index] = index + 13 & 255;
+  let j = 0;
+  for (let i2 = 0; i2 < 256; i2++) {
+    j = j + state[i2] + key[i2 & 15] + (i2 ^ 170) & 255;
+    [state[i2], state[j]] = [state[j], state[i2]];
+  }
+  const output = Buffer.alloc(input.length);
+  let i = 17;
+  j = 34;
+  for (let index = 0; index < input.length; index++) {
+    i = i + j + 1 & 255;
+    j = j + state[i] & 255;
+    [state[i], state[j]] = [state[j], state[i]];
+    const position = (state[i] + state[j] ^ key[index & 15]) & 255;
+    output[index] = input[index] ^ state[position];
+  }
+  return output;
+}
+function magicBase64Encode(input) {
+  requireBuffer(input, "input");
+  const remaining = input.length % 3;
+  const output = Buffer.alloc(Math.floor(input.length / 3) * 4 + (remaining ? remaining + 1 : 0));
+  let read = 0;
+  let write = 0;
+  while (read + 2 < input.length) {
+    const packed = input[read] << 16 | input[read + 1] << 8 | input[read + 2];
+    output[write++] = BASE64_ALPHABET[packed >>> 18 & 63];
+    output[write++] = BASE64_ALPHABET[packed >>> 12 & 63];
+    output[write++] = BASE64_ALPHABET[packed >>> 6 & 63];
+    output[write++] = BASE64_ALPHABET[packed & 63];
+    read += 3;
+  }
+  if (remaining) {
+    const first = input[read];
+    const second = remaining === 2 ? input[read + 1] : 0;
+    output[write++] = BASE64_ALPHABET[first >>> 2];
+    output[write++] = BASE64_ALPHABET[(first & 3) << 4 | second >>> 4];
+    if (remaining === 2) output[write] = BASE64_ALPHABET[(second & 15) << 2];
+  }
+  return output;
+}
+function magicBase64Decode(input) {
+  requireBuffer(input, "input");
+  const output = Buffer.alloc(Math.floor(input.length / 4) * 3 + Math.max(0, input.length % 4 - 1));
+  let read = 0;
+  let write = 0;
+  while (read + 3 < input.length) {
+    const packed = BASE64_REVERSE[input[read]] << 18 | BASE64_REVERSE[input[read + 1]] << 12 | BASE64_REVERSE[input[read + 2]] << 6 | BASE64_REVERSE[input[read + 3]];
+    output[write++] = packed >>> 16 & 255;
+    output[write++] = packed >>> 8 & 255;
+    output[write++] = packed & 255;
+    read += 4;
+  }
+  const remaining = input.length - read;
+  if (remaining >= 2) {
+    let packed = BASE64_REVERSE[input[read]] << 18 | BASE64_REVERSE[input[read + 1]] << 12;
+    if (remaining === 3) packed |= BASE64_REVERSE[input[read + 2]] << 6;
+    output[write++] = packed >>> 16 & 255;
+    if (remaining === 3) output[write] = packed >>> 8 & 255;
+  }
+  return output;
+}
+function magicBase64(input, _key, decrypt = false) {
+  return decrypt ? magicBase64Decode(input) : magicBase64Encode(input);
+}
+var teaDelta = 3084996963;
+var rotateLeft = (value, bits) => (value << bits | value >>> 32 - bits) >>> 0;
+function paddedBlock8(input, decrypt) {
+  const data = Buffer.from(input);
+  if (decrypt) {
+    if (!data.length || data.length % 8) throw new Error("密文长度无效");
+    return data;
+  }
+  const count = 8 - data.length % 8;
+  return Buffer.concat([data, Buffer.alloc(count, count)]);
+}
+function unpadBlock8(data) {
+  const count = data.at(-1);
+  if (!count || count > 8 || !data.subarray(-count).every((byte) => byte === count)) throw new Error("填充无效");
+  return data.subarray(0, -count);
+}
+function magicTea(input, key, decrypt = false) {
+  key = Buffer.from(key);
+  if (key.length !== 16) throw new Error("TEA密钥长度无效");
+  const k = Array.from({ length: 4 }, (_, index) => key.readUInt32BE(index * 4));
+  const data = paddedBlock8(input, decrypt);
+  const result = Buffer.alloc(data.length);
+  for (let offset = 0; offset < data.length; offset += 8) {
+    let left = data.readUInt32BE(offset);
+    let right = data.readUInt32BE(offset + 4);
+    let sum = decrypt ? Math.imul(teaDelta, 32) >>> 0 : 0;
+    for (let round = 0; round < 32; round++) {
+      if (decrypt) {
+        right = right - ((left << 5) + k[2] ^ (left >>> 3) + k[3] ^ left + sum) >>> 0;
+        left = left - ((right << 5) + k[0] ^ (right >>> 3) + k[1] ^ right + sum) >>> 0;
+        sum = sum - teaDelta >>> 0;
+      } else {
+        sum = sum + teaDelta >>> 0;
+        left = left + ((right << 5) + k[0] ^ (right >>> 3) + k[1] ^ right + sum) >>> 0;
+        right = right + ((left << 5) + k[2] ^ (left >>> 3) + k[3] ^ left + sum) >>> 0;
+      }
+    }
+    result.writeUInt32BE(left, offset);
+    result.writeUInt32BE(right, offset + 4);
+  }
+  return decrypt ? unpadBlock8(result) : result;
+}
+function magicChaCha20(input, key) {
+  key = Buffer.from(key);
+  if (key.length !== 44) throw new Error("ChaCha20密钥长度无效");
+  const data = Buffer.from(input);
+  const result = Buffer.alloc(data.length);
+  const initial = new Uint32Array([
+    1768374637,
+    1212358755,
+    1634222913,
+    1968132640,
+    ...Array.from({ length: 8 }, (_, index) => key.readUInt32LE(index * 4)),
+    1,
+    ...Array.from({ length: 3 }, (_, index) => key.readUInt32LE(32 + index * 4))
+  ]);
+  for (let offset = 0; offset < data.length; offset += 64) {
+    const state = Uint32Array.from(initial);
+    const quarter = (a, b, c, d) => {
+      state[a] += state[b];
+      state[d] = rotateLeft(state[d] ^ state[a], 15);
+      state[c] += state[d];
+      state[b] = rotateLeft(state[b] ^ state[c], 11);
+      state[a] += state[b];
+      state[d] = rotateLeft(state[d] ^ state[a], 9);
+      state[c] += state[d];
+      state[b] = rotateLeft(state[b] ^ state[c], 6);
+    };
+    for (let round = 0; round < 10; round++) {
+      quarter(0, 4, 8, 12);
+      quarter(1, 5, 9, 13);
+      quarter(2, 6, 10, 14);
+      quarter(3, 7, 11, 15);
+      quarter(0, 5, 10, 15);
+      quarter(1, 6, 11, 12);
+      quarter(2, 7, 8, 13);
+      quarter(3, 4, 9, 14);
+    }
+    const block = Buffer.alloc(64);
+    for (let index = 0; index < 16; index++) block.writeUInt32LE(state[index] + initial[index] >>> 0, index * 4);
+    for (let index = 0; index < Math.min(64, data.length - offset); index++) result[offset + index] = data[offset + index] ^ block[index];
+    initial[12]++;
+  }
+  return result;
+}
+var blowfishSeed = Buffer.from(
+  "rBmk/jAo1uaiPSWijOX8znamwElYsmJILUiKbk1FrVhsumQj1e2k0iazIoSncByHRRYhIMEGRVsjjcepSiuo9GoUxDTOlDLZRKADDgRzS0oMNdoQ+wO90mSeFU7rd9s4Co0WkkQbBADp/N3xT6lKB//g28PthwpnbDMrtnQqUeC77DibR2aK9y9tLDtvjTUKzPYx9NFnyVPUoU6t24Y5sHANSenu7N17DQomHnL2J3o4WxFbEAXwNMZJ4H6BAlbkrF6iSY+uNkb32ffPAf78H3e90ZSNhSf7LJIMxa3nbam3EOLJHa5CUpblAoSzflwPEbKgcCh9sPEGISoTiY1R/g2OTZN3DKgb9UkCb9wdgb2hN0cP1PRmkB5YGhMLDDAS2hGBqrFLAJ5NI1g7dckcfxndWJfVBuRv2YPHdL4wo9DRTkwl2V78j/dTuVTMKkeIvP1tWshT8NdGJWSg/W5QwdzHhYJZib4M7d075y9oJYVVlk3paWYaj0r5Pzcc4LzcnvkPdTQJoNVah/QGjzWTKj7VVFYo4FugrRtxpk8spjI00WUWIF9qBE13EtYyj3JRUV6s7O+ahX7245itol6k7rbH/3ZL/sqSZZ7t9xYWri7wVD5w9ecLikDiVWPUzpMX2dfku5u6zFelSxNs1kWjH95K0fl80kDjV7QfZX18j1PfWCaj9+3q9seYvW2JqB57FYoq+KDcKBMtvJArRpzW3d2Nonva+VAAIcKRUzg91tRlvB0+W5wRaAlN3i3hJQxWfUhOGFL/Vdmsc9PAoMAPM8y+8g5mjrNCY3+S2rL3ZbA9D6rdTJvRmNhdvQ8cGGHf6cPow7HckoR168DlXsCeLYHvpm5xcxKe3KO6fsv9n0BrKlYrlXcwZPf8dgrvo8pceX5q1/0f0k76hois/MFqnkh00kjWBhacvpj1K49g+zPKqWHvMoQXGuZApXdv3DSCakpJU0JjuywBOvuFFWG+agw5D/D1ISbDoNmGUrywiysLncTKpfRM4UU+KL4KD8q0kRtltrGXZ3uK+ke7SynCqZXaL7ckYBuQ9EdJPjfuyQ80EWh7vwu5IWnVXzkUTtaEn8HbyTJbB1uzxJkRWGaZ4yL8jSqLzRlIFnw4eNp3ucG2SjbCW521CM9zaAqeMIrZXtdMHO5UJ+uJCSd2nXQZ4D/3DwPOu11fxPdWsKNPwknrNTNx2Jh3vleBhTJoLUUXo5eedd5I/XlRjmyG9k0QoKxU7ONI1IwiWoGOLud5Zx0msH2ZI/hIR1Uk0XqN7u3LDCOcmPdhySk/5GKuMtCazuON8UbKLsTBiWIrm8PtIfZ4GHe5SaU7WQZY4d+fVu95mSB+NDzo7qjsU9kb/xwAnBcPLjHCj9KPOV9zu+sw2atELtb7AISpkf4hIzfqZPNsix7WWzG5sBpNbJlkwbK5xV6XlkDchegyBAK1aeOu8FUG3atGdeL3fHoTF42SgbG8n3v0uuGL2CuQjYN7mSHf/nTO9b3pLmIYhzLZOQ5S8zrEbdnT/MgKSr8lYZ9hGUq4HrIs7kGxwyRxQ1kVudj8DFyzfpPbYBRJSinc62iu0ZRewVYcC2wJiRKnez2v8ncLjklL4mJQCh81Z4+rnMARPX5OK6BZyclsqQKAaO9rCrxOl2Uav5nwWnXsumiTKk0Bv2x65+hL8WqqNpJTkskqR4+U4NDNS6ElfqjHct3PaaOdFAx8Ueyx0ffyByizRT14K83VbHXoHx/RgkELA9P4CiIPv/X2eGArEyRx/GRHEpqgHE6plMI9yhkeyM2jOdKT4/O5+tVu38AMZBlYc71qKd70CPDDWeLt6kSzj4hrKYE04yS5hjAUVl1UtJntlQrk2Rbv1eU4oyPu2ot3etguoEIl1faST/omJukIYlVz4uhvNQNGTJ+T6jrT8hJDfAVwKcq1QyJsMoRJQOnQdHHfFxhq5VDjJ/FDJUdT0vEAWYAf5bFE5zQKWAOufNjhw2jKc9ZlOCuOJio3OHwMYxJYVa/59wuDw9XqOVaQbPdn92gcjMCaNLdrYDpgJ+SMNJ6QKvPk3qDFG+EU5qjp7LE3Ll3LIrnMFgc8jY550ii9FQamC+CC4OE//c/liPiNC9UJew0BNaICfR5nwRHEKBFqfKswoVgo5W/R2URza2xpd0sz3OGkTbK9NAmpVYtN0M0S05RbZ8vHAqs17hdBiYvb1V6TxwJRConbv/9XXxYs8SEBRIVX3rzGMN7C6dqURYJke/NDaZZ2QG8MvpITggVQlOox1T5UnSfzC1kDPSBIc2LhZM5SH8V404UCiScdGjTYv/YIcj8XGNJKsqw1hfIL5yDgNBFjqLBYu0NGgn9uaDbnRtZYdbf0k1gsZn8GigWqMihNFDscZc/E4BP78UJQ4J0kxxAxeud6+d7wglEZYsRVRkgTsoo+eSSr8zFzEAwEnJln5qE+6Aj42FDpnZunolv4QheoB9iBD1RNnNZfNy8/QH5q+jEpRgk/fJJCURzXSSRYdkvCQkjUeX+7w1lf++Wkq6ZL2oo9Ht4zyEb9LzftLsXOQbxu+5uCF/aus1A+oddG6dPPJZftqYc1OFA1SzBW64MPc/dHRHCF5U/B5U44/xcy9MswY/B/acMeUHdbC1z/5BaZY/kYBKtkediirHx/593//PT1YUSfbKefMU+n1JzUlTC245u1mbE5dlBfkQWgMOVS8EnseoRYFO41yf3+M1detQq8QADBFe1Cx5M6EdquCdN8dSwrqDMwsZRH6zRHGCgzhmdcxuplKAGvhPtf53NWUiuOsSDcrwfe57Z94P6xiJ4V9LdIhaqma7NW8a+Ul7ZVx9mIYZSoaSaY8o7fHdvy7m3pjYUPRqqGopov0VuQdTydFOmBbB1QYEu+xkiVduibH9iBOz0JYiKEcB/rs0yD/NYuXyFUAO00NQ10Xve/DIjR9CZH8mg6WfIQF/pxfW0LXhPzAF9eFjfW28ussNn4x+6nsjAt6AVPD4kgGgE1d+Ypx+NLVjWCk6PAEirEYVjP4tRdJ/KEE7MR3OuJbWkP9iOOzoLpDbi0q9LuxyAveHkg+vtl0sqlfX3ypihrPb2bKy+R5xFsY+k/RaSZPIU2SKEhs+NzeJXngchuJtVfuf/8PoROMV4xwIlz2/85nDSy2gBrmQzJ55NsOZqlRM4Ni9HvMDo77i4CUEA98b/FUAk7bNCdpI87bjHxIZ84+Q5+M04C/rS+dyng9uZk7yIg0jErjPqDvMY3bMzUYah6hjHfnGFU3I+CCtqhzG/NcQw9k14Qn49GVv8Xs11ZzlNblkc9LqEw3aNq1bmunE8//aO2fy9kSxhY70+sSW1heYbF2ASWwkVxMh7jclB3n7vT0xiUOBdvI0VgCaWIlwlwE8eTNXIVfYtJIcWUYvnpfoWdEAdYUkIk4DOMbTln43dOUt5/VsI/YtCkrsyyKzIeSHi05QcVYNqoRcX1Uv810bwDHir1uf1kcbGhxwdt553j1aAZtbnBROe+yS0b49TWIs3crqHDGAGMo3p+eTdfKYpdL355/nTlRJ9bnEZrWFg98eIGk2CcDOGXKWm1iIX7gS4rSCuQzhx1T19Xnx0SmKB6o8cFA/GOeny6ekFe3ttSNPy3Wb7tRuS61jX/G86wIbizokGRHypPy3DYX5K/RTgXj3cPOyyskU6khPCK7bH4lz6sq+cNuZvAVzVdmXI8whioCZPlkDDohRiW244OodcPESaDBU14YO9QJoqujfErXg6KPKU1sCT8mJxRI9StGX79eM5Mq/yJhwGMrtJnh877pbez1FaL7xSsmJ/N0jo0vugup0Zn5amKEmz1JIsoKAzmwd56Cb56qBNyPEEbcwPDtAhIkJWp6jMv80cBbk6VKJ52h1nSkP6C2O0Py9hbQeV6UneEiyjXIyLjGm7ohbKsYnwlhGfV7qxzP81NIiYH2TvYhNpHwR7JporiLUXqduDooZJeGSayByI3nVOw+wdnPfqDF2EShJpRBqGZQZ/2e6P8IuJ6URnLZQ4Bs6YXTksaqnOQNcq6aHpEnt7ojZTVfV7Cal34gn8vw5tct+cRXdVBEOSRQtpDUofQLArggUfAynVZAiea81HT60u1SlgjolzK+pQ2zW71lzwXYrOe0RPfhNSAQBU0BIk2liKui4wo3eIUW+g071ah6vRLZbuXKYPtFQbwC6oiBR/H3q0gUn8meK+x95d18YZzFFB07W5Cnj6URNJo//lVHiPVR5w5bsYSA7e5vL2geqzSNJjCHidwkq3fqEhk6mBYAxvSfKrcUgF/iYMePMRfjoazgoInZxkq3Tf5wZZ3wWmSW7yZprvJiopzmYlDSOeCu1IZeg0viEECubujN8sz7u+duDVn7MRedJDwFmyKwknS6hVE0l/Kq7hbzoQeP4Uorhn8oQOZ8wqAd/Mz+G5h5PIzO4+kB4qcF7HxnWZgWd3nhkd3m4Zn3xNv3obj9Kph3KA6ZLgw6E8d83QJfN5oW4ee/kYL/Jf2b4ur9DJnp9ys9BlD7PGpBWgOxgiJbmOd30Yc5gzO6+9rxv11dQOzLRgEBy38ZyD5NcMXLPzqMd+MvSF1frY/WVbsuB1vr5JtqHgcyFMTuDTP2pyCqDr6qiM/ydQEuIn4u6qbdWgR6i+G+dE7E+P8Om4u2Vy8eutsJ+ILbwvSXc8w7RNhlUv/VK/IKetmpIwEgSKBktcvAzwaZElOdb8HGbOQWQHQ0EpklrLNXP1Q7aZecl2FbYUEQC56y+WLp41q6Dp48w4KsZ8z4ANtwrDeXr0AOE0WeAaaoBPRu7C6jj+e1RHzdcQEDn/3u5uge6c7guooltjFP1HMEi6bPoWtwrkLQQBfyG2rcc+zl2B5KiFeIkTXoG3EOv1V2uNpY+A+vug7pFmlfJA+nycoGO2G26IB58aB2sGQkbZg/TXIJE/NSHGFTt41P/1C7YUVrxDApQq9Us7NwDire/8S1tz+1RIaJ82Q7m0BjJqdSrqgNI4wKImcDTTbOxi8x1mPyVShOPWgNH3qtXZaZzPPpk3JJWj92w+EiBdLvj4Yq4Er8BQ4DvHk9/l+PdacaCujkWvanyU5jaESAGrr6otdcIJKDk6+hhuoDgA0BBT8Tm1LvbLvvRdRYAGjI56eqxZ09hNNCyGVGh0R/+hf6x+YbGVPBpWtebyvRnQL8koaJc/3cUyB8D2cbzLJRBdCaq/14MMdX2cKXIrn9Asxo/RV0VCG+0FmQ0IjETW0FSi25QrkkzIO/gxizk6XctiBg9kjY6crJuCXxNIngN1BfswwhbIMtECEUglu7pwabi9TUSfEXO907DamW7hitko2L9SP5yC+5bN8LmWyE95kGOvfsGFUzvBPXPKRjF15Jp8Bgi/6Sdq9zPjQtAguF5LjEKeSlZF0QrMjuLYpZmt7ZL/r1pp1xLC2tGXzdI1+zyTi00HIPJDyGNDiqigV1aTa4WGZmf4NqJQeJCYAqfeHLD/gdZDy4pCcDu+DeTNQ37qzqpx7oRfbzfKsnDI31xxXtqa1uiQxpUik8khglfkIy1pVL5MHn2H0ojRQC5nZCmqlNf5hgA==",
+  "base64"
+);
+var blowfishInitial = Uint32Array.from({ length: 1042 }, (_, i) => blowfishSeed.readUInt32LE(i * 4));
+function magicBlowfish(input, key, decrypt = false) {
+  key = Buffer.from(key);
+  if (key.length !== 16) throw new Error("Blowfish密钥长度无效");
+  const box = Uint32Array.from(blowfishInitial);
+  const f = (value) => (box[18 + (value >>> 24)] + box[274 + (value >>> 16 & 255)] ^ box[530 + (value >>> 8 & 255)]) + box[786 + (value & 255)] >>> 0;
+  const block = (left2, right2, reverse = false) => {
+    for (let index = 0; index < 16; index++) {
+      left2 = (left2 ^ box[reverse ? 17 - index : index]) >>> 0;
+      right2 = (right2 ^ f(left2)) >>> 0;
+      [left2, right2] = [right2, left2];
+    }
+    return [(right2 ^ box[reverse ? 0 : 17]) >>> 0, (left2 ^ box[reverse ? 1 : 16]) >>> 0];
+  };
+  for (let index = 0; index < 18; index++) box[index] ^= key.readUInt32BE(index * 4 % 16);
+  let left = 0, right = 0;
+  for (let index = 0; index < 1042; index += 2) {
+    [left, right] = block(left, right);
+    box[index] = left;
+    box[index + 1] = right;
+  }
+  const data = paddedBlock8(input, decrypt);
+  const result = Buffer.alloc(data.length);
+  for (let offset = 0; offset < data.length; offset += 8) {
+    const [first, second] = block(data.readUInt32BE(offset), data.readUInt32BE(offset + 4), decrypt);
+    result.writeUInt32BE(first, offset);
+    result.writeUInt32BE(second, offset + 4);
+  }
+  return decrypt ? unpadBlock8(result) : result;
+}
 function transpose(input) {
   const result = Buffer.alloc(input.length);
-  for (let offset2 = 0; offset2 < input.length; offset2 += 16) {
-    for (let row = 0; row < 4; row++) for (let column = 0; column < 4; column++) result[offset2 + row * 4 + column] = input[offset2 + row + column * 4];
+  for (let offset = 0; offset < input.length; offset += 16) {
+    for (let row = 0; row < 4; row++) for (let column = 0; column < 4; column++) result[offset + row * 4 + column] = input[offset + row + column * 4];
   }
   return result;
 }
 function streamXor(input, key) {
   const state = Buffer.from(SBOX), result = Buffer.alloc(input.length);
   let j = 0;
-  for (let i22 = 0; i22 < 256; i22++) {
-    j = j + state[i22] + key[i22 % key.length] & 255;
-    [state[i22], state[j]] = [state[j], state[i22]];
+  for (let i2 = 0; i2 < 256; i2++) {
+    j = j + state[i2] + key[i2 % key.length] & 255;
+    [state[i2], state[j]] = [state[j], state[i2]];
     state[j] ^= 102;
   }
-  let i2 = 0;
+  let i = 0;
   j = 0;
   for (let n = 0; n < input.length; n++) {
-    i2 = i2 + 1 & 255;
-    j = j + state[i2] & 255;
-    [state[i2], state[j]] = [state[j], state[i2]];
-    result[n] = input[n] ^ state[state[i2] + state[j] & 255] ^ n + 52 & 255;
+    i = i + 1 & 255;
+    j = j + state[i] & 255;
+    [state[i], state[j]] = [state[j], state[i]];
+    result[n] = input[n] ^ state[state[i] + state[j] & 255] ^ n + 52 & 255;
   }
   return result;
 }
-function transform(input, key, iv, decrypt = false) {
-  if (key.length < 16 || iv.length !== 16) throw fail();
-  let bytes = Buffer.from(input);
+function maes(input, key, iv, decrypt = false) {
+  input = boundedBuffer(input, "input", decrypt ? MAX_PACKET_BYTES : MAX_PLAINTEXT_BYTES);
+  key = protocolSecret(key);
+  iv = boundedBuffer(iv, "iv", 16);
+  if (key.length < 16 || iv.length !== 16) throw new Error("MAES 输入长度或填充无效");
+  let bytes2 = Buffer.from(input);
   if (decrypt) {
-    if (!bytes.length || bytes.length % 16) throw fail();
-    bytes = streamXor(bytes, key);
+    if (!bytes2.length || bytes2.length % 16) throw new Error("MAES 密文长度无效");
+    bytes2 = streamXor(bytes2, key);
   } else {
-    const padding2 = 16 - bytes.length % 16;
-    bytes = Buffer.concat([bytes, Buffer.alloc(padding2, padding2)]);
+    const padding2 = 16 - bytes2.length % 16;
+    bytes2 = Buffer.concat([bytes2, Buffer.alloc(padding2, padding2)]);
   }
-  const cipher = decrypt ? crypto.createDecipheriv("aes-128-cbc", key.subarray(0, 16), transpose(iv)) : crypto.createCipheriv("aes-128-cbc", key.subarray(0, 16), transpose(iv));
+  const cipher = decrypt ? crypto2.createDecipheriv("aes-128-cbc", key.subarray(0, 16), transpose(iv)) : crypto2.createCipheriv("aes-128-cbc", key.subarray(0, 16), transpose(iv));
   cipher.setAutoPadding(false);
-  const result = transpose(Buffer.concat([cipher.update(transpose(bytes)), cipher.final()]));
+  const result = transpose(Buffer.concat([cipher.update(transpose(bytes2)), cipher.final()]));
   if (!decrypt) return streamXor(result, key);
   const padding = result.at(-1);
-  if (!padding || padding > 16 || !result.subarray(-padding).every((byte) => byte === padding)) throw fail();
+  if (!padding || padding > 16 || !result.subarray(-padding).every((byte) => byte === padding)) throw new Error("MAES 填充无效");
   return result.subarray(0, -padding);
 }
-function translate(value, from, to) {
-  return [...value].map((char) => {
-    const at2 = from.indexOf(char);
-    if (at2 >= 0) return to[at2];
-    if (char === "=") return char;
-    throw fail();
-  }).join("");
+var sha256 = (...parts) => parts.reduce((hash, part) => hash.update(part), crypto2.createHash("sha256")).digest();
+var hmac = (key, message) => crypto2.createHmac("sha256", key).update(message).digest();
+var be64 = (value) => {
+  const bytes2 = Buffer.alloc(8);
+  bytes2.writeBigInt64BE(BigInt(value));
+  return bytes2;
+};
+function nativeAliasedHmacSha256(key, message) {
+  const bytes2 = Buffer.from(key);
+  if (bytes2.length !== 32) throw new Error("Aliased HMAC state must be 32 bytes");
+  const pad = (value) => Buffer.concat([value, Buffer.alloc(32)]);
+  const inner = sha256(Buffer.from(pad(bytes2).map((byte) => byte ^ 54)), message);
+  return sha256(Buffer.from(pad(inner).map((byte) => byte ^ 92)), inner);
 }
-var encode = (bytes, alphabet) => translate(bytes.toString("base64"), STANDARD_B64, alphabet);
-var decode = (value, alphabet) => Buffer.from(translate(value, alphabet, STANDARD_B64), "base64");
-function reply(raw, config) {
-  if (raw && typeof raw === "object") return raw;
-  try {
-    return JSON.parse(text(raw));
-  } catch {
+function makeCode(seed, nodeCount = 0) {
+  if (!Number.isInteger(nodeCount)) throw new Error("Invalid node count");
+  const count = Math.max(2, Math.min(8, nodeCount > 0 ? nodeCount : 2 + seed[1] % 3));
+  const code = Buffer.alloc(count + 1);
+  code[0] = count;
+  let state = seed;
+  for (let index = 0; index < count; index++) {
+    code[index + 1] = ALGORITHM_FPS[state[0] % ALGORITHM_FPS.length];
+    state = nativeAliasedHmacSha256(state, Buffer.from([index]));
   }
-  const parts = text(raw).split(".");
-  if (parts.length !== 2 || !parts.every(Boolean)) throw fail();
-  const privateKey = crypto.createPrivateKey(config.JIONG_RESPONSE_PRIVATE_KEY);
-  const wrapped = decode(parts[0], config.JIONG_CUSTOM_B64);
-  if (wrapped.length !== privateKey.asymmetricKeyDetails.modulusLength / 8) throw fail();
-  const block = crypto.privateDecrypt({ key: privateKey, padding: crypto.constants.RSA_NO_PADDING }, wrapped), end = block.indexOf(0, 2);
-  if (block[0] || block[1] !== 2 || end < 10) throw fail();
-  const key = block.subarray(end + 1);
-  if (key.length !== 16) throw fail();
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(transform(decode(parts[1], config.JIONG_CUSTOM_B64), key, Buffer.from(key).reverse(), true)));
+  return code;
 }
-function unwrap(value) {
-  const data2 = value?.data ?? value;
-  if (typeof data2 === "string") {
+function secondsOf(value) {
+  if (!Number.isSafeInteger(value)) throw new Error("Invalid timestamp");
+  return value;
+}
+function deriveCode(secret2, timeSeconds, nodeCount = 0) {
+  secret2 = protocolSecret(secret2);
+  const slot = Math.trunc(secondsOf(timeSeconds) / CODE_SLOT_SECONDS);
+  return makeCode(hmac(secret2, be64(slot)), nodeCount);
+}
+function deriveWireMask(secret2, slot) {
+  secret2 = protocolSecret(secret2);
+  return hmac(secret2, Buffer.concat([be64(secondsOf(slot)), Buffer.from(WIRE_MASK_DOMAIN)]));
+}
+function assembleBootstrapVersion(payloadBuffer) {
+  requireKey(payloadBuffer, 4);
+  return Buffer.from(payloadBuffer.map((value, index) => value ^ BOOTSTRAP_VERSION_MASK[index])).readUInt32BE();
+}
+function deriveBootstrapKeys(payloadBuffers, appId, timeSeconds) {
+  if (!Array.isArray(payloadBuffers) || payloadBuffers.length !== 4 || !Number.isSafeInteger(timeSeconds)) throw new Error("Invalid bootstrap inputs");
+  payloadBuffers.forEach((payload) => requireKey(payload, 8));
+  if (typeof appId !== "string" && typeof appId !== "number") throw new Error("Invalid bootstrap app ID");
+  const identifier2 = Buffer.from(String(appId), "utf8");
+  if (!identifier2.length || identifier2.length > 256 || identifier2.includes(0)) throw new Error("Invalid bootstrap app ID");
+  const packed = Buffer.concat(payloadBuffers);
+  const key = Buffer.from(packed.map((value, index) => value ^ BOOTSTRAP_MASK[index]));
+  const slot = Math.trunc(timeSeconds / 2592e3);
+  return [0, -1, 1].map((offset) => crypto2.createHmac("sha512", key).update("bootstrap:" + String(appId) + ":" + String(slot + offset), "utf8").digest());
+}
+function parseBootstrapImage(input) {
+  const bytes2 = boundedBuffer(input, "bootstrap image", MAX_BOOTSTRAP_BYTES);
+  if (bytes2.length < 2 || bytes2[0] !== 255 || bytes2[1] !== 216) throw new Error("Bootstrap 缺少 JPEG 起始标记");
+  let at = 2, scan = false, tail = -1;
+  while (at < bytes2.length) {
+    if (scan) while (at < bytes2.length && bytes2[at] !== 255) at++;
+    else if (bytes2[at] !== 255) throw new Error("Bootstrap JPEG 标记损坏");
+    while (at < bytes2.length && bytes2[at] === 255) at++;
+    if (at >= bytes2.length) throw new Error("Bootstrap JPEG 标记被截断");
+    const marker = bytes2[at++];
+    if (marker === 217) {
+      tail = at;
+      break;
+    }
+    if (marker === 0 || marker >= 208 && marker < 216) {
+      if (!scan) throw new Error("Bootstrap JPEG 扫描区外存在转义标记");
+      continue;
+    }
+    if (marker === 1) continue;
+    if (marker < 192 || marker >= 255 || marker === 216 || bytes2.length - at < 2) throw new Error("Bootstrap JPEG 段头损坏");
+    const length2 = bytes2.readUInt16BE(at);
+    if (length2 < 2 || length2 > bytes2.length - at) throw new Error("Bootstrap JPEG 段长度无效");
+    at += length2;
+    scan = marker === 218 || scan && marker === 220;
+  }
+  if (tail < 0 || bytes2.length - tail < 56 || !bytes2.subarray(tail, tail + 4).equals(Buffer.from([137, 80, 67, 71]))) {
+    throw new Error("Bootstrap 配置尾部缺失");
+  }
+  const length = bytes2.readUInt32BE(tail + 4);
+  if (!length || length % 16 || length !== bytes2.length - tail - 56) throw new Error("Bootstrap 密文长度无效");
+  return {
+    iv: bytes2.subarray(tail + 8, tail + 24),
+    ciphertext: bytes2.subarray(tail + 24, tail + 24 + length),
+    hmac: bytes2.subarray(tail + 24 + length)
+  };
+}
+function decodeBootstrapImage(input, candidates) {
+  if (!Array.isArray(candidates) || !candidates.length || candidates.length > 3) throw new Error("Invalid bootstrap candidates");
+  candidates.forEach((candidate) => requireKey(candidate, 64));
+  const payload = parseBootstrapImage(input);
+  for (const candidate of candidates) {
+    const key = candidate;
+    const digest = crypto2.createHmac("sha256", key.subarray(32)).update(payload.iv).update(payload.ciphertext).digest();
+    if (!crypto2.timingSafeEqual(digest, payload.hmac)) continue;
+    const decipher = crypto2.createDecipheriv("aes-256-cbc", key.subarray(0, 32), payload.iv);
+    const plain = Buffer.concat([decipher.update(payload.ciphertext), decipher.final()]);
+    boundedBuffer(plain, "bootstrap plaintext", MAX_PLAINTEXT_BYTES);
+    return JSON.parse(decodeStrictUtf8(plain));
+  }
+  throw new Error("Bootstrap HMAC 未匹配任何候选密钥");
+}
+var CHUNK_SIZE = 65536;
+var CHUNK_MAGIC = Buffer.from("ECSM", "ascii");
+var bytes = (value) => Buffer.isBuffer(value) ? value : Buffer.from(value);
+function createV3Codec() {
+  const domain = Buffer.from(INTEGRITY_DOMAIN);
+  const byFp = new Map(V3_ALGORITHMS.map((algorithm) => [algorithm.fp, algorithm]));
+  const tag = (secret2, packet) => crypto2.createHmac("sha256", secret2).update(domain).update(packet).digest();
+  function nodesOf(code) {
+    if (code.length < 2 || code.length > 9 || code[0] !== code.length - 1) throw new Error("Invalid V3 code length");
+    return [...code.subarray(1)].map((fp) => {
+      const algorithm = byFp.get(fp);
+      if (!algorithm) throw new Error("Unknown V3 algorithm fingerprint");
+      return algorithm;
+    });
+  }
+  function maskOf(secret2, slot) {
+    const mask = bytes(deriveWireMask(secret2, slot));
+    if (mask.length !== 32) throw new Error("Invalid V3 wire mask length");
+    return mask;
+  }
+  function run(input, nodes, keys, decrypt2 = false) {
+    let result = input;
+    for (let step = 0; step < nodes.length; step++) {
+      const index = decrypt2 ? nodes.length - step - 1 : step;
+      result = magicCipher(nodes[index].mcId, result, keys[index], decrypt2);
+    }
+    return result;
+  }
+  function encrypt(secretValue, inputValue, { timeSeconds = Math.trunc(Date.now() / 1e3), nodeCount = 0 } = {}) {
+    const secret2 = bytes(secretValue), input = bytes(inputValue);
+    if (!Number.isSafeInteger(timeSeconds)) throw new Error("Invalid V3 timestamp");
+    const slot = Math.trunc(timeSeconds / CODE_SLOT_SECONDS);
+    const code = deriveCode(secret2, timeSeconds, nodeCount);
+    const nodes = nodesOf(code);
+    const totalKeyLength = nodes.reduce((length, node) => length + node.keyLength, 0);
+    const random = totalKeyLength ? crypto2.randomBytes(totalKeyLength) : Buffer.alloc(0);
+    if (random.length !== totalKeyLength) throw new Error("Invalid V3 random material length");
+    let keyOffset = 0;
+    const keys = nodes.map((node) => {
+      const key = random.subarray(keyOffset, keyOffset + node.keyLength);
+      keyOffset += node.keyLength;
+      return key;
+    });
+    const metadata = Buffer.alloc(totalKeyLength + nodes.length * 2);
+    let metadataOffset = 0;
+    keys.forEach((key) => {
+      metadata.writeUInt16BE(key.length, metadataOffset);
+      metadataOffset += 2;
+      key.copy(metadata, metadataOffset);
+      metadataOffset += key.length;
+    });
+    const chunked = input.length > CHUNK_SIZE;
+    let payload;
+    if (chunked) {
+      const chunkCount = Math.ceil(input.length / CHUNK_SIZE);
+      const chunkHeader = Buffer.alloc(12);
+      CHUNK_MAGIC.copy(chunkHeader);
+      chunkHeader.writeUInt16BE(1, 4);
+      chunkHeader.writeUInt32BE(chunkCount, 8);
+      const parts = [chunkHeader];
+      let payloadLength = chunkHeader.length;
+      for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
+        const encrypted = run(input.subarray(offset, offset + CHUNK_SIZE), nodes, keys);
+        const length = Buffer.alloc(4);
+        length.writeUInt32BE(encrypted.length);
+        payloadLength += length.length + encrypted.length;
+        if (payloadLength > MAX_PACKET_BYTES) throw new RangeError("V3 payload exceeds the protocol size limit");
+        parts.push(length, encrypted);
+      }
+      payload = Buffer.concat(parts);
+    } else {
+      payload = run(input, nodes, keys);
+    }
+    const mask = maskOf(secret2, slot);
+    const wireCode = Buffer.from(code);
+    for (let index = 1; index < wireCode.length; index++) wireCode[index] ^= mask[index - 1 & 31];
+    const header = Buffer.alloc(13 + code.length);
+    header[0] = 3;
+    header[1] = Number(chunked);
+    header.writeBigInt64BE(BigInt(slot), 2);
+    header[10] = code.length;
+    wireCode.copy(header, 11);
+    header.writeUInt16BE(metadata.length, 11 + code.length);
+    if (header.length + metadata.length + payload.length + 32 > MAX_PACKET_BYTES) throw new RangeError("V3 envelope exceeds the protocol size limit");
+    const packet = Buffer.concat([header, metadata, payload]);
+    return Buffer.concat([packet, tag(secret2, packet)]);
+  }
+  function decrypt(secretValue, packetValue) {
+    const secret2 = bytes(secretValue), packet = bytes(packetValue);
+    if (packet.length < 47) throw new Error("Invalid V3 envelope");
+    const content = packet.subarray(0, -32);
+    if (!crypto2.timingSafeEqual(packet.subarray(-32), tag(secret2, content))) throw new Error("V3 integrity verification failed");
+    if (packet[0] !== 3 || packet[1] > 1) throw new Error("Invalid V3 envelope");
+    const slot = Number(content.readBigInt64BE(2));
+    if (!Number.isSafeInteger(slot)) throw new Error("Invalid V3 time slot");
+    const codeLength = content[10];
+    if (13 + codeLength > content.length) throw new Error("Truncated V3 code");
+    const code = Buffer.from(content.subarray(11, 11 + codeLength));
+    const mask = maskOf(secret2, slot);
+    for (let index = 1; index < code.length; index++) code[index] ^= mask[index - 1 & 31];
+    const nodes = nodesOf(code);
+    const metadataLength = content.readUInt16BE(11 + codeLength);
+    let cursor = 13 + codeLength;
+    const metadataEnd = cursor + metadataLength;
+    if (metadataEnd > content.length) throw new Error("Truncated V3 metadata");
+    const keys = nodes.map((node) => {
+      if (cursor + 2 > metadataEnd) throw new Error("Truncated V3 key length");
+      const length = content.readUInt16BE(cursor);
+      cursor += 2;
+      if (length !== node.keyLength || cursor + length > metadataEnd) throw new Error("Invalid V3 node key length");
+      const key = content.subarray(cursor, cursor + length);
+      cursor += length;
+      return key;
+    });
+    if (cursor !== metadataEnd) throw new Error("Unexpected V3 metadata bytes");
+    const payload = content.subarray(metadataEnd);
+    if (packet[1] === 0) return boundedBuffer(run(payload, nodes, keys, true), "plaintext", MAX_PLAINTEXT_BYTES);
+    if (payload.length < 12 || !payload.subarray(0, 4).equals(CHUNK_MAGIC) || payload.readUInt16BE(4) !== 1 || payload.readUInt16BE(6) !== 0) {
+      throw new Error("Invalid V3 chunk header");
+    }
+    const count = payload.readUInt32BE(8);
+    if (count === 0 || count > Math.floor((payload.length - 12) / 4)) throw new Error("Invalid V3 chunk count");
+    const chunks = [];
+    let plaintextLength = 0;
+    cursor = 12;
+    for (let index = 0; index < count; index++) {
+      if (cursor + 4 > payload.length) throw new Error("Truncated V3 chunk length");
+      const length = payload.readUInt32BE(cursor);
+      cursor += 4;
+      if (cursor + length > payload.length) throw new Error("Truncated V3 chunk");
+      const chunk = run(payload.subarray(cursor, cursor + length), nodes, keys, true);
+      if (chunk.length > CHUNK_SIZE) throw new Error("Invalid V3 plaintext chunk size");
+      plaintextLength += chunk.length;
+      if (plaintextLength > MAX_PLAINTEXT_BYTES) throw new RangeError("V3 plaintext exceeds the protocol size limit");
+      chunks.push(chunk);
+      cursor += length;
+    }
+    if (cursor !== payload.length) throw new Error("Unexpected V3 trailing bytes");
+    return Buffer.concat(chunks);
+  }
+  return { encrypt, decrypt };
+}
+var primitives = [magicXor, magicRc4, magicBase64, magicTea, magicChaCha20, magicBlowfish];
+function magicCipher(mcId, input, key, decrypt = false) {
+  const algorithm = V3_ALGORITHMS.find((value) => value.mcId === mcId);
+  if (!algorithm) throw new Error("Unknown MC primitive");
+  boundedBuffer(input, "input", MAX_PACKET_BYTES);
+  requireKey(key, algorithm.keyLength);
+  const expectedLength = decrypt ? input.length : mcId === 3 ? Math.ceil(input.length / 3) * 4 : [4, 6].includes(mcId) ? (Math.floor(input.length / 8) + 1) * 8 : input.length;
+  if (expectedLength > MAX_PACKET_BYTES) throw new RangeError("Primitive output exceeds the protocol size limit");
+  return boundedBuffer(primitives[mcId - 1](input, key, decrypt), "output", MAX_PACKET_BYTES);
+}
+var v3Codec = createV3Codec();
+function encryptV3(secretBuffer, inputBuffer, options = {}) {
+  const secret2 = protocolSecret(secretBuffer);
+  const input = boundedBuffer(inputBuffer, "plaintext", MAX_PLAINTEXT_BYTES);
+  const { timeSeconds, nodeCount } = options;
+  return v3Codec.encrypt(secret2, input, { timeSeconds, nodeCount });
+}
+function decryptV3(secretBuffer, packetBuffer) {
+  const secret2 = protocolSecret(secretBuffer);
+  const packet = boundedBuffer(packetBuffer, "packet", MAX_PACKET_BYTES);
+  return v3Codec.decrypt(secret2, packet);
+}
+var REQUEST_TIMEOUT_MS = 12e3;
+var INIT_TIMEOUT_MS = 3e4;
+var MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+var CONNECTION_ERROR_CODES = new Set(["ECONNRESET", "ECONNREFUSED", "ECONNABORTED", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "EPIPE"]);
+var BASE64_ALPHABET2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+var addressingJson = (0, import_json_bigint.default)({ useNativeBigInt: true, strict: true });
+var businessJson = (0, import_json_bigint.default)({ storeAsString: true, strict: true });
+var protocolDefaults = Object.freeze({
+  addressingAppId: "2090640174649008128",
+  appId: "316890437103771648",
+  seeds: ["http://101.32.65.111:8080", "http://43.162.221.241:8080", "http://43.162.187.126:8080", "http://42.194.164.97:8080"],
+  signingPublicKey: "tlAeDqChUICsCyAEd7dKa3y3ilvgPUQZD7saJdl/ZMY=",
+  payloads: ["3a881c742789416a", "997ade9f1b84679a", "60b97b4906521e31", "859a046e3fe1b4ab"],
+  payloadVersion: "9b538b49",
+  certificate: "MIIDRzCCAi+gAwIBAgIEOZfzfDANBgkqhkiG9w0BAQsFADBTMQswCQYDVQQGEwJjbjELMAkGA1UECBMCYnYxCzAJBgNVBAcTAnBrMQ0wCwYDVQQKEwR0amF4MQ0wCwYDVQQLEwR0amF4MQwwCgYDVQQDEwN5enMwIBcNMjQwOTExMDEyODQ3WhgPMjA2MzAxMTAwMTI4NDdaMFMxCzAJBgNVBAYTAmNuMQswCQYDVQQIEwJidjELMAkGA1UEBxMCcGsxDTALBgNVBAoTBHRqYXgxDTALBgNVBAsTBHRqYXgxDDAKBgNVBAMTA3l6czCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAKbcaD5vhksvYyvUvtLQvvacGv129oQE0dgTwxdfOHQAN1V3lcayud6BM3nY7Nr8YOUAWxS90fp9XhR3izmIXhYvH2ZvhsLaboICdmI1SAR35/rvOlxCeuzo5GEFF1e3ZcjU/BDUc/rgDU1jcoX6X5Kadhy/oo1mxr2fwRmVnU2ttvk5H8tMQjn/g6ReLnhfgyd866kdkyGC3BxMcER6P3dyEKNdqxBQseS8lxkWuPbi4V9hVcX6xAg4OMsxCXhp3BhmM7K2IJo73O1qXbKL3VltUHAMO8Sj6BLU4e+ZAUAChppQlJ2X3Pbdy+q5wFSWukOX7SZMjZonBW64FtKcVKsCAwEAAaMhMB8wHQYDVR0OBBYEFH+FmOVzIiG1d8ynjKIWUhaUo01dMA0GCSqGSIb3DQEBCwUAA4IBAQAg6UheCCOipgyP7gBHxQfI1gpClvXyFZg0MQz62hLnDzW4XQZNm3dw5t/FMb8f3FHT+JQ92GAw1kcu8a+ZyhDITMsalEToc/VUnwt1D7OTGIQsq6YABpxCvGOewZb1U/jxInB0U725CIurNab8Y1aspbZUiohKQ/qjwXmmZph1UMmXX5I4bXtsh0ueZlI3pdKCyH+nX1HhZiz3UtV2U9hljmm0PGvcyTv2S/1Zw2HLJkXS6NS/Or5JsiiIdwJeor3Fns57Ui9ENrLZyert1h8UP24W+AZfOIMTrl1x+OUd5cy5WC7J2VypY6VI+hgy1NsPb8EqTXahznIVqRZ6irhO"
+});
+var JiongError = class extends Error {
+  constructor(message, refreshable = false) {
+    super(message);
+    this.name = "JiongError";
+    this.refreshable = refreshable;
+  }
+};
+var fail = (message, refreshable = false) => new JiongError("囧次元" + message, refreshable);
+var object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var version = (value) => /^(0|[1-9]\d{0,15})$/.test(String(value ?? "")) && Number.isSafeInteger(Number(value));
+var secret = (value) => typeof value === "string" && value.length > 0 && Buffer.byteLength(value) <= 4096;
+var bytesOf = (value) => Buffer.isBuffer(value) ? value : Buffer.from(value);
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (object(value)) return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  if (typeof value === "bigint") return value.toString();
+  return JSON.stringify(value);
+}
+function parseJson(bytes2, parser) {
+  try {
+    return parser.parse(decodeStrictUtf8(bytesOf(bytes2)));
+  } catch {
+    throw fail("响应 JSON 无效");
+  }
+}
+function verifyAddressing(data, protocol) {
+  if (!object(data) || data.signed !== true || String(data.app_id) !== protocol.addressingAppId || typeof data.signature !== "string") {
+    throw fail("寻址签名无效");
+  }
+  const unsigned = Object.fromEntries(Object.entries(data).filter(([key]) => !["signature", "signed", "key_id"].includes(key)));
+  try {
+    const rawKey = Buffer.from(protocol.signingPublicKey, "base64");
+    const signature = Buffer.from(data.signature, "base64");
+    if (rawKey.length !== 32 || signature.length !== 64) throw new Error("invalid signing input");
+    const key = crypto3.createPublicKey({ format: "der", type: "spki", key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), rawKey]) });
+    if (!crypto3.verify(null, Buffer.from(canonicalJson(unsigned)), key, signature)) throw new Error("invalid signature");
+  } catch {
+    throw fail("寻址签名校验失败");
+  }
+  const candidates = Array.isArray(data.endpoints?.polyvision) ? data.endpoints.polyvision : [];
+  const endpoints = candidates.filter((item) => object(item) && ["https", "http"].includes(item.protocol)).sort((left, right) => Number(right.protocol === "https") - Number(left.protocol === "https") || Number(left.priority || 0) - Number(right.priority || 0));
+  const bases = [];
+  for (const endpoint2 of endpoints) {
+    const host = endpoint2.host || endpoint2.ip, port = Number(endpoint2.port);
+    if (typeof host !== "string" || !/^[a-zA-Z0-9.:[\]_-]+$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) continue;
     try {
-      return JSON.parse(data2);
+      const url = new URL(endpoint2.protocol + "://" + host + ":" + port);
+      if (!bases.includes(url.origin)) bases.push(url.origin);
     } catch {
-      return data2;
     }
   }
-  return data2;
+  if (!bases.length) throw fail("寻址未返回可用节点");
+  return { bases: bases.slice(0, 4), ttl: Math.max(60, Math.min(3600, Number(data.ttl) || 600)) };
 }
-function listOf(value) {
-  const data2 = unwrap(value);
-  if (Array.isArray(data2)) return data2;
-  for (const key of ["list", "items", "records", "videos", "results", "rows", "data"]) if (Array.isArray(data2?.[key])) return data2[key];
-  return [];
+function validateBootstrap(config) {
+  const table = config?.mbase64Table?.tableStr, hmacSecret = config?.fpAlgo?.hmacSecret;
+  if (!object(config) || !secret(config.masterSecret) || !secret(config.signSecret) || !version(config.keyVersion) || !version(config.fpAlgo?.version) || typeof hmacSecret !== "string" || !/^[a-fA-F0-9]{64}$/.test(hmacSecret) || typeof table !== "string" || !/^[\x21-\x7e]{64}$/.test(table) || table.includes("=") || new Set(table).size !== 64) {
+    throw fail("Bootstrap 配置无效");
+  }
+  return config;
 }
+function fingerprintHeaders(config, deviceId, timestamp, certificate) {
+  const flags = 16, marker = (bit) => String.fromCharCode(flags & 1 << bit ? 8288 : 8203);
+  const context = {
+    fp: deviceId,
+    dn: "Pixel 8",
+    dm: "Pixel 8",
+    os: "Android",
+    osv: "15",
+    av: "1.0.20",
+    avc: 121,
+    pkg: "com.dskiow.cjsq.p1",
+    asig: crypto3.createHash("sha256").update(Buffer.from(certificate, "base64")).digest("hex"),
+    hv: "",
+    pt: "Android",
+    dt: 1,
+    sw: 1080,
+    sh: 2400,
+    lang: "zh-CN",
+    tz: "Asia/Shanghai",
+    net: "wifi",
+    ts: timestamp,
+    bi: [7, 6, 5, 4].map(marker).join("") + "1.0.20-121" + [3, 2, 1, 0].map(marker).join(""),
+    acert: certificate
+  };
+  const key = Buffer.from(config.fpAlgo.hmacSecret, "hex");
+  const ciphertext = maes(Buffer.from(JSON.stringify(context)), key.subarray(0, 16), key.subarray(16));
+  const fingerprint = [...ciphertext.toString("base64")].map((char) => char === "=" ? char : config.mbase64Table.tableStr[BASE64_ALPHABET2.indexOf(char)]).join("");
+  return {
+    "X-Device-Id": deviceId,
+    "X-Device-Fingerprint": fingerprint,
+    "X-FP-Sign": crypto3.createHmac("sha256", key).update(fingerprint).digest("hex"),
+    "X-FP-Algo": String(config.fpAlgo.version)
+  };
+}
+function responseEnvelope(response, key) {
+  if (response.status !== 200) throw fail("接口 HTTP " + response.status, [401, 403].includes(response.status));
+  const packet = bytesOf(response.data);
+  if (packet[0] !== 3) {
+    let plain;
+    try {
+      plain = parseJson(packet, businessJson);
+    } catch {
+      throw fail("响应解密失败", true);
+    }
+    if (object(plain) && [401, 403].includes(Number(plain.code))) throw fail("接口鉴权失效", true);
+    throw fail("接口未返回加密响应");
+  }
+  let envelope;
+  try {
+    envelope = parseJson(decryptV3(key, packet), businessJson);
+  } catch {
+    throw fail("响应解密或完整性校验失败", true);
+  }
+  if (!object(envelope) || Number(envelope.code) !== 200 || !Object.hasOwn(envelope, "data")) {
+    throw fail("接口业务校验失败", [401, 403].includes(Number(envelope?.code)));
+  }
+  if (envelope.data?.success === false) throw fail("接口业务返回失败");
+  return envelope.data;
+}
+function createJiongClient({ protocol: overrides = {} } = {}) {
+  const protocol = { ...protocolDefaults, ...overrides };
+  if (typeof protocol.appId !== "string" || typeof protocol.addressingAppId !== "string" || !Array.isArray(protocol.seeds) || !protocol.seeds.length) {
+    throw fail("公开协议配置无效");
+  }
+  const deviceId = crypto3.randomUUID().replace(/-/g, "");
+  const baseHeaders = { "X-App-Id": protocol.appId, "X-Platform": "Android", "User-Agent": "okhttp/4.12.0" };
+  const requestOptions = {
+    timeout: REQUEST_TIMEOUT_MS,
+    responseType: "arraybuffer",
+    maxContentLength: MAX_RESPONSE_BYTES,
+    maxBodyLength: MAX_RESPONSE_BYTES,
+    transformResponse: [(data) => data],
+    validateStatus: () => true
+  };
+  const payloads = protocol.payloads.map((payload) => Buffer.from(payload, "hex"));
+  const bootstrapVersion = assembleBootstrapVersion(Buffer.from(protocol.payloadVersion, "hex"));
+  let session, pendingInit;
+  function initOptions(deadline, headers) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw fail("初始化超时");
+    return { ...requestOptions, timeout: Math.min(REQUEST_TIMEOUT_MS, remaining), headers };
+  }
+  async function discover(deadline) {
+    let lastError;
+    for (const seed of protocol.seeds.slice(0, 4)) {
+      try {
+        const url = new URL("/api/v1/resolve", seed);
+        url.searchParams.set("app_id", protocol.addressingAppId);
+        const response = await req_default.get(url.href, initOptions(deadline, { "User-Agent": baseHeaders["User-Agent"] }));
+        if (response.status !== 200) throw fail("寻址 HTTP " + response.status);
+        const envelope = parseJson(response.data, addressingJson);
+        return verifyAddressing(envelope.data, protocol);
+      } catch (error) {
+        lastError = error;
+        if (deadline <= Date.now()) break;
+      }
+    }
+    throw lastError instanceof JiongError ? lastError : fail("寻址服务暂时不可用");
+  }
+  async function initialize(excludedBases) {
+    const deadline = Date.now() + INIT_TIMEOUT_MS, { bases, ttl } = await discover(deadline);
+    let lastError;
+    for (const base of bases) {
+      if (excludedBases.has(base)) continue;
+      try {
+        const now = Date.now(), url = new URL("/api/v1/app/client/auth/bootstrap.jpg", base);
+        url.searchParams.set("appId", protocol.appId);
+        url.searchParams.set("sv", String(bootstrapVersion));
+        url.searchParams.set("_t", String(now));
+        const response = await req_default.get(url.href, initOptions(deadline, baseHeaders));
+        if (excludedBases.has(base)) continue;
+        if (response.status !== 200) throw fail("Bootstrap HTTP " + response.status);
+        const serverDate = Date.parse(response.headers?.date), serverTime = Number.isFinite(serverDate) ? serverDate : now;
+        const config = validateBootstrap(decodeBootstrapImage(bytesOf(response.data), deriveBootstrapKeys(payloads, protocol.appId, Math.trunc(serverTime / 1e3))));
+        const clockOffset = serverTime - now, masterKey = Buffer.from(config.masterSecret);
+        const negotiate = await req_default.post(
+          new URL("/api/v1/app/client/auth/negotiate", base).href,
+          encryptV3(masterKey, Buffer.from(JSON.stringify({ deviceId, platform: "Android" })), { timeSeconds: Math.trunc((Date.now() + clockOffset) / 1e3) }),
+          initOptions(deadline, { ...baseHeaders, "X-Key-Version": String(config.keyVersion), "Content-Type": "application/octet-stream" })
+        );
+        const data = responseEnvelope(negotiate, masterKey);
+        if (!object(data) || !secret(data.deviceSecret) || !version(data.keyVersion) || data.deviceId != null && data.deviceId !== deviceId) {
+          throw fail("设备协商响应无效");
+        }
+        if (excludedBases.has(base)) continue;
+        session = { base, config, key: Buffer.from(data.deviceSecret), keyVersion: String(data.keyVersion), clockOffset, expiresAt: Date.now() + ttl * 1e3 };
+        return session;
+      } catch (error) {
+        lastError = error;
+        if (deadline <= Date.now()) break;
+      }
+    }
+    throw lastError instanceof JiongError ? lastError : fail("匿名初始化暂时不可用");
+  }
+  async function ensureSession(excludedBase) {
+    if (session && session.expiresAt > Date.now()) return session;
+    if (!pendingInit) {
+      const excludedBases = new Set(excludedBase ? [excludedBase] : []);
+      pendingInit = { excludedBases, promise: initialize(excludedBases).finally(() => {
+        pendingInit = void 0;
+      }) };
+    } else if (excludedBase) {
+      pendingInit.excludedBases.add(excludedBase);
+    }
+    return pendingInit.promise;
+  }
+  async function send(current, path, params) {
+    const timestamp = Date.now() + current.clockOffset, nonce = crypto3.randomUUID().replace(/-/g, "");
+    const signature = crypto3.createHash("md5").update(String(timestamp) + nonce + protocol.appId + current.config.signSecret).digest("hex");
+    const body = encryptV3(current.key, Buffer.from(JSON.stringify(params)), { timeSeconds: Math.trunc(timestamp / 1e3) });
+    const response = await req_default.post(new URL(path, current.base).href, body, { ...requestOptions, headers: {
+      ...baseHeaders,
+      "X-Key-Version": current.keyVersion,
+      "Content-Type": "application/octet-stream",
+      "X-Signature": signature,
+      "X-Timestamp": String(timestamp),
+      "X-Nonce": nonce,
+      ...fingerprintHeaders(current.config, deviceId, timestamp, protocol.certificate)
+    } });
+    return responseEnvelope(response, current.key);
+  }
+  async function request(path, params = {}) {
+    if (typeof path !== "string" || !/^\/api\/v1\/app\/client\/[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part) => part === "." || part === "..") || !object(params)) {
+      throw fail("请求参数无效");
+    }
+    let failedBase;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const current = await ensureSession(failedBase);
+      try {
+        return await send(current, path, params);
+      } catch (error) {
+        const connectionFailure = !error?.response && (CONNECTION_ERROR_CODES.has(error?.code) || CONNECTION_ERROR_CODES.has(error?.cause?.code));
+        const refreshable = connectionFailure || (error instanceof JiongError ? error.refreshable : [401, 403].includes(error?.response?.status));
+        if (session === current && (connectionFailure || !attempt && refreshable)) session = void 0;
+        if (attempt || !refreshable) throw error;
+        if (connectionFailure) failedBase = current.base;
+      }
+    }
+  }
+  return { async init() {
+    await ensureSession();
+    return {};
+  }, request };
+}
+var spider = { meta: { key: "jiong", name: "囧次元", type: 3 }, api: (fastify) => createJiongSource().api(fastify) };
+var sortValues = { comprehensive: "", newest: "latest", hottest: "hottest", top_rated: "score", most_discussed: "discuss" };
+var text = (value) => String(value ?? "").trim();
+var label = (value) => text(value).replace(/[$#]/g, " ");
+var pageOf = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 1;
+var fail2 = () => new Error("囧次元接口或解析暂时不可用");
+var endpoint = (path) => "/api/v1/app/client/" + path;
+var identifier = (value) => {
+  if (typeof value !== "string" && typeof value !== "number") return "";
+  const result = text(value);
+  return result.length <= 256 && !/[\x00-\x1f\x7f]/.test(result) ? result : "";
+};
+var episodeNumber = (value) => Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+var enabled = (value) => value === true || value === 1 || value === "1" || value === "true";
+var httpUrl = (value) => {
+  try {
+    const source = text(value), url = new URL(source);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? source : "";
+  } catch {
+    return "";
+  }
+};
 function card(item) {
+  const current = Number(item.currentEpisodes), total = Number(item.totalEpisodes);
+  const progress = enabled(item.isFinished) && total > 0 ? "全" + total + "集" : current > 0 ? "更新至" + current + "集" : "";
   return {
-    vod_id: text(item.vid ?? item.id ?? item.cid),
-    vod_name: text(item.name || item.vname || item.title || item.vod_name),
-    vod_pic: httpUrl(item.pic || item.img || item.cover || item.image || item.poster || item.vod_pic),
-    vod_remarks: text(item.remarks || item.remark || item.note || item.vod_remarks || (item.total ? "更新至" + item.total + "集" : ""))
+    vod_id: identifier(item.id ?? item.vid ?? item.cid),
+    vod_name: text(item.title || item.name || item.vname || item.vod_name),
+    vod_pic: httpUrl(item.coverUrl || item.posterUrl || item.pic || item.cover || item.vod_pic),
+    vod_remarks: text(item.customText || item.remarks || item.remark || item.note || item.vod_remarks || progress)
   };
 }
-function pageResult(result, page) {
-  const list2 = listOf(result).map(card).filter((item) => item.vod_id && item.vod_name), data2 = unwrap(result);
-  const total = Number(result?.total ?? data2?.total);
-  return {
-    page,
-    pagecount: Math.max(page, Number(result?.pagecount ?? data2?.pagecount) || (Number.isFinite(total) ? Math.ceil(total / 25) : list2.length >= 25 ? page + 1 : page)),
-    limit: 25,
-    ...Number.isFinite(total) && total >= 0 ? { total } : {},
-    list: list2
-  };
+function pageResult(data, page, size = 25) {
+  if (!Array.isArray(data.videos)) throw fail2();
+  const list = data.videos.filter((item) => item && typeof item === "object").map(card).filter((item) => item.vod_id && item.vod_name);
+  const info = data.pageinfo || {}, current = pageOf(info.pageIndex ?? info.page ?? page), limit = pageOf(info.pageSize ?? size);
+  const total = info.total == null ? NaN : Number(info.total), pages = info.pages == null ? NaN : Number(info.pages);
+  const count = Number.isFinite(pages) && pages >= 0 ? pages : Number.isFinite(total) && total >= 0 ? Math.ceil(total / limit) : list.length >= limit ? current + 1 : current;
+  return { page: current, pagecount: Math.max(current, count, 1), limit, ...Number.isFinite(total) && total >= 0 ? { total } : {}, list };
+}
+function filtersOf(dimensions) {
+  if (!Array.isArray(dimensions)) throw fail2();
+  const result = [], seen = new Set();
+  for (const dimension of dimensions) {
+    const code = text(dimension?.code || dimension?.canonicalCode), kind = text(dimension?.canonicalCode || code).toLowerCase();
+    const special = kind === "sort" || kind === "billing", key = special ? kind : code;
+    if (!key || seen.has(key)) continue;
+    const options = special ? dimension[kind + "Options"] : dimension.options;
+    const values = [], used = new Set();
+    let initial = "";
+    for (const option of Array.isArray(options) ? options : []) {
+      const value = text(special ? option.key ?? option.code ?? option.value : option.id), name = text(option.label || option.name);
+      if (!name || !value || used.has(value)) continue;
+      used.add(value);
+      values.push({ n: name, v: value });
+      if (enabled(option.isDefault)) initial = value;
+    }
+    if (!values.length) continue;
+    if (!special) values.unshift({ n: "全部", v: "" });
+    else initial ||= values[0].v;
+    result.push({ key, name: "", init: initial, value: values });
+    seen.add(key);
+  }
+  return result;
 }
 function headersOf(value) {
   if (typeof value === "string") {
@@ -6443,8 +3252,16 @@ function headersOf(value) {
   }
   return Object.fromEntries(Object.entries(value || {}).filter(([key, val]) => /^[\w-]+$/.test(key) && !/^(host|content-length|connection)$/i.test(key) && typeof val === "string" && !/[\r\n]/.test(val)));
 }
-function quality(item) {
-  const name = text(item.desc) + " " + text(item.title) + " " + text(item.name);
+function playHeaders(data) {
+  const header = headersOf(data.parseHeader), ua = text(data.parseUa);
+  if (ua && !/[\r\n]/.test(ua)) {
+    for (const key of Object.keys(header)) if (/^user-agent$/i.test(key)) delete header[key];
+    header["User-Agent"] = ua;
+  }
+  return header;
+}
+function qualityScore(item) {
+  const name = text(item.quality) + " " + text(item.label);
   return Math.max(
     Number(item.height) || 0,
     Math.floor((Number(item.width) || 0) * 9 / 16),
@@ -6452,211 +3269,187 @@ function quality(item) {
     Number(name.match(/(\d{3,4})\s*p/i)?.[1]) || 0
   );
 }
-var jiong_default = {
-  meta: { key: "jiong", name: "囧次元", type: 3 },
-  api: async (fastify) => {
-    const load = createSourceConfigLoader(
-      "https://js.z1i.cn/js/jiong.js",
-      [
-        "JIONG_DEFAULT_HOST",
-        "JIONG_API_PREFIX",
-        "JIONG_APPID",
-        "JIONG_APP_VERSION",
-        "JIONG_CLIENT_VERSION",
-        "JIONG_CUSTOM_B64",
-        "JIONG_AUTH_KEY",
-        "JIONG_AUTH_IV",
-        "JIONG_REQUEST_PUBLIC_KEY",
-        "JIONG_RESPONSE_PRIVATE_KEY",
-        "JIONG_PARSER_BASE",
-        "JIONG_PARSER_SALT",
-        "JIONG_PARSER_AES_KEY",
-        "JIONG_PARSER_AES_IV"
-      ],
-      "anime_79bcadc9f3304f99bb8c3896bf826062e14644ff"
-    );
-    const deviceId = crypto.randomBytes(16).toString("hex");
-    let home, homeExpires = 0;
-    async function api(path, query = {}, body) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const config = await load(attempt > 0), ts = String(Date.now()), nonce = String(crypto.randomInt(1e8)).padStart(8, "0");
-        const auth = Buffer.from(encode(Buffer.from("3.0.0.8-" + ts + "-Android-" + config.JIONG_CLIENT_VERSION + "-" + deviceId + "-" + nonce), config.JIONG_CUSTOM_B64));
-        const headers = {
-          Accept: "application/json, text/plain, */*",
-          "Content-Type": "application/json; charset=utf-8",
-          "User-Agent": "Dart/3.6 (dart:io)",
-          "x-version": config.JIONG_APP_VERSION,
-          APPID: config.JIONG_APPID,
-          ts,
-          Authentication: encode(transform(auth, Buffer.from(config.JIONG_AUTH_KEY), Buffer.from(config.JIONG_AUTH_IV)), config.JIONG_CUSTOM_B64),
-          tcs: "2",
-          nonce
-        };
-        let data2;
-        if (body) {
-          const key = crypto.randomBytes(16);
-          const wrapped = crypto.publicEncrypt({ key: config.JIONG_REQUEST_PUBLIC_KEY, padding: crypto.constants.RSA_PKCS1_PADDING }, key);
-          data2 = encode(wrapped, config.JIONG_CUSTOM_B64) + "." + encode(transform(Buffer.from(JSON.stringify(body)), key, Buffer.from(key).reverse()), config.JIONG_CUSTOM_B64);
-        }
-        const base = config.JIONG_DEFAULT_HOST.replace(/\/+$/, "") + (config.JIONG_API_PREFIX ? "/" + config.JIONG_API_PREFIX.replace(/^\/+|\/+$/g, "") : "");
-        const params = Object.entries(query).map(([key, value]) => encodeURIComponent(key) + "=" + encodeURIComponent(value)).join("&");
-        const response = await req_default.request({
-          url: base + path + (params ? "?" + params : ""),
-          method: body ? "POST" : "GET",
-          data: data2,
-          headers,
-          responseType: "text",
-          timeout: 1e4,
-          maxContentLength: 4 * 1024 * 1024,
-          validateStatus: () => true
-        });
-        if ([401, 403].includes(response.status) && !attempt) continue;
-        if (response.status !== 200) throw fail();
-        let result;
-        try {
-          result = reply(response.data, config);
-        } catch {
-          if (!attempt) continue;
-          throw fail();
-        }
-        if (result?.code != null && ![0, 200, 2e4].includes(Number(result.code)) && result.success !== true) {
-          if ([401, 403].includes(Number(result.code)) && !attempt) continue;
-          throw fail();
-        }
-        return result;
-      }
-    }
-    fastify.post("/init", async () => {
-      await load();
-      return {};
-    });
-    fastify.post("/home", async () => {
-      if (home && homeExpires > Date.now()) return home;
-      const classes = [], filters = {};
-      for (const channel of listOf(await api("/app/channel", { "top-level": "true" }))) {
-        const id = text(channel.id ?? channel.key), name = text(channel.name || channel.title).replace(/國/g, "国").replace(/動漫/g, "动漫").replace(/電影/g, "电影");
-        if (!id || !name) continue;
-        classes.push({ type_id: id, type_name: name });
-        filters[id] = [];
-        for (const [key, field] of [["class", "type"], ["year", "year"], ["area", "area"]]) {
-          const raw = channel[field + "s"] || channel[field];
-          const options = Array.isArray(raw) ? raw : text(raw).split(/[|,，、]+/).filter(Boolean);
-          const values = options.map((value) => typeof value === "object" ? { n: text(value.name || value.n || value.value), v: text(value.id ?? value.v ?? value.value ?? value.name) } : { n: text(value), v: text(value) }).filter((value) => value.v && value.n !== "全部");
-          if (values.length) filters[id].push({ key, name: "", init: "", value: [{ n: "全部", v: "" }, ...values] });
-        }
-        filters[id].push({ key: "sort", name: "", init: "addtime", value: [{ n: "最新", v: "addtime" }, { n: "最热", v: "hits" }, { n: "推荐", v: "weight" }] });
-      }
-      home = { class: classes, filters };
-      homeExpires = Date.now() + 5 * 60 * 1e3;
-      return home;
-    });
-    fastify.post("/category", async (request) => {
-      const body = request.body || {}, filters = body.filters || {}, page = pageOf(body.page);
-      if (!/^\d+$/.test(text(body.id))) return pageResult([], page);
-      const query = { channel: text(body.id), sort: text(filters.sort) || "addtime", limit: 25, page };
-      if (filters.class) query.type = text(filters.class);
-      if (filters.year) query.year = text(filters.year);
-      if (filters.area) query.area = text(filters.area);
-      return pageResult(await api("/app/video/list", query), page);
-    });
-    fastify.post("/search", async (request) => {
-      const keyword = text(request.body?.wd), page = pageOf(request.body?.page);
-      return keyword ? pageResult(await api("/app/video/search", { key: keyword, limit: 25, page }), page) : pageResult([], page);
-    });
-    fastify.post("/detail", async (request) => {
-      const raw = request.body?.id, id = text(Array.isArray(raw) ? raw[0] : raw);
-      if (!/^[\w-]{1,128}$/.test(id)) return { list: [] };
-      const data2 = unwrap(await api("/app/video/detail", { id }));
-      const detail = data2?.video || data2?.detail || data2?.item || data2;
-      if (!detail || typeof detail !== "object") return { list: [] };
-      const meta = (value) => Array.isArray(value) ? value.map(text).join("、") : text(value);
-      const vod = {
-        ...card(detail),
-        vod_content: text(detail.desc || detail.description || detail.content || detail.intro),
-        vod_year: meta(detail.year),
-        vod_area: meta(detail.area),
-        vod_actor: meta(detail.actor || detail.actors),
-        vod_director: meta(detail.director || detail.directors),
-        type_name: meta(detail.type || detail.type_name)
-      };
-      const groups = new Map();
-      let parts = detail.parts || detail.episodes || detail.playlist || detail.list || [];
-      if ((!Array.isArray(parts) || !parts.length) && Number.isSafeInteger(Number(detail.total)) && Number(detail.total) > 0 && Number(detail.total) < 1e3) {
-        parts = Array.from({ length: Number(detail.total) }, (_, i2) => String(i2 + 1));
-      }
-      for (const [index, raw2] of (Array.isArray(parts) ? parts : []).entries()) {
-        const nested = raw2 && typeof raw2 === "object" && Array.isArray(raw2.part);
-        const episodes = nested ? raw2.part : [raw2];
-        for (const [i2, episode] of episodes.entries()) {
-          const value = nested ? raw2 : episode && typeof episode === "object" ? episode : {};
-          const part = text(typeof episode === "object" ? episode.part ?? episode.name ?? episode.title ?? episode.episode ?? (nested ? i2 + 1 : index + 1) : episode);
-          const play = text(value.play ?? detail.play), route = label(value.play_zh || play || detail.play_zh || "在线播放");
-          if (!part) continue;
-          if (!groups.has(route)) groups.set(route, []);
-          const payload = { id: text(detail.id ?? id), play, part };
-          groups.get(route).push(label(part) + "$jcy:" + Buffer.from(JSON.stringify(payload)).toString("base64url"));
-        }
-      }
-      if (!vod.vod_name || !groups.size) return { list: [] };
-      return { list: [{ ...vod, vod_id: vod.vod_id || id, vod_play_from: [...groups.keys()].join("$$$"), vod_play_url: [...groups.values()].map((episodes) => episodes.join("#")).join("$$$") }] };
-    });
-    fastify.post("/play", async (request) => {
-      const empty2 = { parse: 0, url: "", header: {} }, id = text(request.body?.id);
-      try {
-        if (!id.startsWith("jcy:") || id.length > 65536) return empty2;
-        const flag = JSON.parse(Buffer.from(id.slice(4), "base64url"));
-        if (!/^[\w-]{1,128}$/.test(text(flag.id)) || typeof flag.part !== "string" || typeof flag.play !== "string") return empty2;
-        const entries = unwrap(await api("/app/video/play", { id: flag.id, play: flag.play, part: flag.part }, { code: 100666 }));
-        const candidates = Array.isArray(entries) ? entries : [entries];
-        const compatible = candidates.filter((item) => item && (!flag.play || !text(item.play) || text(item.play) === flag.play) && (!text(item.part) || text(item.part) === flag.part));
-        const entry = compatible.find((item) => (!flag.play || text(item.play) === flag.play) && text(item.part) === flag.part) || (compatible.length === 1 ? compatible[0] : void 0);
-        const source = entry?.url || entry?.extension?.url;
-        if (!source) return empty2;
-        const header = { ...headersOf(entry.lua_header), ...headersOf(entry.headers) };
-        if (httpUrl(source)) return { parse: 0, url: source, header };
-        const config = await load(), script = text(entry.parse || entry.lua || entry.parser), ts = String(Date.now());
-        const pick = (pattern, fallback) => script.match(pattern)?.[1] || fallback;
-        const base = pick(/["'](https?:\/\/[^"']+\?url=)["']/i, config.JIONG_PARSER_BASE);
-        const salt = pick(/data\s*\.\.\s*["']([^"']+)["']\s*\.\.\s*ts/i, config.JIONG_PARSER_SALT);
-        const key = pick(/aes_key\s*=\s*["']([^"']+)["']/i, config.JIONG_PARSER_AES_KEY), iv = pick(/aes_iv\s*=\s*["']([^"']+)["']/i, config.JIONG_PARSER_AES_IV);
-        const md5 = (value) => crypto.createHash("md5").update(value).digest("hex");
-        const response = await req_default.get(base + source + "&t=" + ts, {
-          headers: { "x-time": ts, "x-form": "Android", "x-sign1": md5(config.JIONG_CLIENT_VERSION + salt + ts), "x-sign2": md5(source + salt + ts) },
-          responseType: "text",
-          timeout: 8e3,
-          maxContentLength: 1024 * 1024
-        });
-        let parsed;
-        try {
-          parsed = typeof response.data === "object" ? response.data : JSON.parse(response.data);
-        } catch {
-          const cipher = crypto.createDecipheriv("aes-" + Buffer.byteLength(key) * 8 + "-cbc", Buffer.from(key), Buffer.from(iv));
-          parsed = JSON.parse(Buffer.concat([cipher.update(Buffer.from(text(response.data), "base64")), cipher.final()]).toString());
-        }
-        if (Number(parsed?.code) !== 200) return empty2;
-        const variants = parsed.data?.playAddr;
-        if (Array.isArray(variants)) {
-          const item = variants.filter((item2) => item2.addr || item2.url).sort((a, b) => quality(b) - quality(a))[0];
-          if (!item) return empty2;
-          const path = item.addr || item.url, domain = item.m3u8FileDomain || item.domain;
-          const url2 = httpUrl(path) || (domain ? new URL(path.replace(/^\//, ""), domain.replace(/\/+$/, "") + "/").href : "");
-          return httpUrl(url2) ? { parse: 0, url: url2, header: { ...header, ...headersOf(item.headers) } } : empty2;
-        }
-        const url = httpUrl(parsed.url || parsed.data?.url);
-        if (!url) return empty2;
-        Object.assign(header, headersOf(parsed.headers || parsed.data?.headers));
-        const host = new URL(url).hostname;
-        const referers = [["aliyuncs.com", "https://www.piccopilot.com"], ["kwimgs.com", "https://www.kuaishou.com"], ["dcarvod.com", "https://www.dongchedi.com"], ["douyinvod.com", "https://www.douyin.com"]];
-        const referer = referers.find(([domain]) => host === domain || host.endsWith("." + domain))?.[1];
-        if (referer) header.Referer = referer;
-        else if (!host.endsWith("toutiaovod.com")) header.Referer ||= url;
-        return { parse: 0, url, header };
-      } catch {
-        return empty2;
-      }
-    });
+function playResult(data) {
+  const header = playHeaders(data), mode = text(data.playMode);
+  const unavailable = (type, msg) => ({ parse: 0, url: "", header, msg, extra: { jiong: { mode: type } } });
+  if (/inject/i.test(mode) || text(data.clientScript) || Array.isArray(data.injectedHttp) && data.injectedHttp.length) {
+    return unavailable("ClientInject", "囧次元此线路需要客户端注入，暂不支持");
   }
-};
+  if (data.playlist != null) return unavailable("ServerPlaylist", "囧次元此线路的服务端播放列表暂不支持");
+  if (enabled(data.isClientParse) || /client_?parse/i.test(mode)) {
+    const url2 = httpUrl(data.originalUrl);
+    return url2 ? { parse: 1, url: url2, header } : unavailable("ClientParse", "囧次元此线路需要客户端解析，未返回可用页面");
+  }
+  const url = httpUrl(data.playUrl);
+  return url ? { parse: 0, url, header } : { parse: 0, url: "", header, msg: "囧次元未返回可用播放地址" };
+}
+async function mapLimit(items, run) {
+  const result = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(3, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      result[index] = await run(items[index], index);
+    }
+  }));
+  return result;
+}
+function createJiongSource({ client } = {}) {
+  return {
+    meta: spider.meta,
+    api: async (fastify) => {
+      const transport = client ?? createJiongClient();
+      let home, homeExpires = 0, homePending;
+      async function business(path, params = {}) {
+        try {
+          const data = await transport.request(endpoint(path), params);
+          if (!data || typeof data !== "object" || data.success === false || data.unchanged === true) throw fail2();
+          return data;
+        } catch {
+          throw fail2();
+        }
+      }
+      fastify.post("/init", async () => ({}));
+      fastify.post("/home", async () => {
+        if (home && homeExpires > Date.now()) return home;
+        if (homePending) return homePending;
+        homePending = (async () => {
+          const data = await business("type/listActive", { pageIndex: 1, pageSize: 100, withChannel: "1" });
+          if (!Array.isArray(data.types)) throw fail2();
+          const classes = [], ids = new Set();
+          for (const item of data.types) {
+            const id = identifier(item?.id), name = text(item?.name).replace(/國/g, "国").replace(/動漫/g, "动漫").replace(/電影/g, "电影");
+            if (!id || !name || ids.has(id)) continue;
+            ids.add(id);
+            classes.push({ type_id: id, type_name: name });
+          }
+          let failed = false;
+          const entries = await mapLimit(classes, async (item) => {
+            try {
+              return [item.type_id, filtersOf((await business("filter/dimensions", { channelId: item.type_id })).dimensions)];
+            } catch {
+              failed = true;
+              return [item.type_id, []];
+            }
+          });
+          const result = { class: classes, filters: Object.fromEntries(entries) };
+          home = result;
+          homeExpires = failed ? 0 : Date.now() + 5 * 60 * 1e3;
+          return result;
+        })();
+        try {
+          return await homePending;
+        } finally {
+          homePending = void 0;
+        }
+      });
+      fastify.post("/category", async (request) => {
+        const body = request.body || {}, id = identifier(body.id), page = pageOf(body.page);
+        if (!id) return pageResult({ videos: [], pageinfo: { total: 0, pages: 1 } }, page);
+        const selected = body.filters && typeof body.filters === "object" && !Array.isArray(body.filters) ? body.filters : {};
+        const filters = Object.entries(selected).filter(([key, value]) => !["sort", "billing"].includes(key) && key.length <= 128 && (typeof value === "string" || typeof value === "number") && text(value)).map(([dimensionCode, optionId]) => ({ dimensionCode, optionId: text(optionId) }));
+        const groups = home?.filters[id];
+        const defaultSort = (Array.isArray(groups) ? groups.find((item) => item.key === "sort")?.init : "") || "newest";
+        const sort = text(selected.sort) || defaultSort;
+        return pageResult(await business("video/categoryList", {
+          pageIndex: page,
+          pageSize: 25,
+          categoryId: id,
+          filters,
+          sort: Object.hasOwn(sortValues, sort) ? sortValues[sort] : "",
+          billing: text(selected.billing),
+          seriesMerge: 0
+        }), page);
+      });
+      fastify.post("/search", async (request) => {
+        const keyword = text(request.body?.wd), page = pageOf(request.body?.page);
+        if (!keyword) return pageResult({ videos: [], pageinfo: { total: 0, pages: 1 } }, page, 10);
+        return pageResult(await business("video/search", { keyword, pageIndex: page, pageSize: 10, categoryId: "", tags: "", seriesMerge: 0 }), page, 10);
+      });
+      fastify.post("/detail", async (request) => {
+        const raw = request.body?.id, id = identifier(Array.isArray(raw) ? raw[0] : raw);
+        if (!id) return { list: [] };
+        const detail = (await business("video/detail", { videoId: id })).video;
+        if (!detail || typeof detail !== "object" || Array.isArray(detail)) return { list: [] };
+        const meta = (value) => Array.isArray(value) ? value.map(text).filter(Boolean).join("、") : text(value);
+        const vod = {
+          ...card(detail),
+          vod_content: text(detail.description || detail.desc || detail.content || detail.intro),
+          vod_year: meta(detail.year),
+          vod_area: meta(detail.area || detail.areas),
+          vod_actor: meta(detail.actors || detail.actor),
+          vod_director: meta(detail.director || detail.directors),
+          type_name: meta(detail.categoryName || detail.types || detail.type_name)
+        };
+        if (!vod.vod_name || vod.vod_id && vod.vod_id !== id) return { list: [] };
+        const players = [], codes = new Set();
+        for (const player of Array.isArray(detail.player) ? detail.player : []) {
+          const code = identifier(player?.playerCode);
+          if (!code || codes.has(code)) continue;
+          codes.add(code);
+          players.push({ code, name: label(player.playerName || code) });
+        }
+        const groups = await mapLimit(players, async (player) => {
+          try {
+            const data = await business("resolve/episodes", { videoId: id, code: player.code });
+            if (!Array.isArray(data.episodes)) throw fail2();
+            const episodes = [], numbers = new Set();
+            for (const episode of data.episodes) {
+              if (!episode || !episodeNumber(episode.episodeNum) || numbers.has(episode.episodeNum) || text(episode.code) && text(episode.code) !== player.code) continue;
+              numbers.add(episode.episodeNum);
+              const payload = { videoId: id, code: player.code, episodeNum: episode.episodeNum };
+              episodes.push(label(episode.displayName || episode.episodeName || episode.episodeNum) + "$jcy:" + Buffer.from(JSON.stringify(payload)).toString("base64url"));
+            }
+            return { name: player.name, episodes };
+          } catch {
+            return { name: player.name, episodes: [], failed: true };
+          }
+        });
+        const playable = groups.filter((group) => group.episodes.length);
+        if (!playable.length) {
+          if (groups.some((group) => group.failed)) throw fail2();
+          return { list: [] };
+        }
+        const names = new Set();
+        const lineNames = playable.map((group, index) => {
+          const base = playable.filter((item) => item.name === group.name).length > 1 ? group.name + "（" + (index + 1) + "）" : group.name;
+          let name = base, suffix = 1;
+          while (names.has(name)) name = base + "（" + suffix++ + "）";
+          names.add(name);
+          return name;
+        });
+        return { list: [{
+          ...vod,
+          vod_id: id,
+          vod_play_from: lineNames.join("$$$"),
+          vod_play_url: playable.map((group) => group.episodes.join("#")).join("$$$")
+        }] };
+      });
+      fastify.post("/play", async (request) => {
+        const empty = { parse: 0, url: "", header: {} }, id = text(request.body?.id);
+        try {
+          if (id.length > 4096 || !/^jcy:[\w-]+$/.test(id)) return empty;
+          const encoded = id.slice(4), bytes2 = Buffer.from(encoded, "base64url");
+          if (bytes2.toString("base64url") !== encoded) return empty;
+          const flag = JSON.parse(bytes2.toString("utf8"));
+          if (!flag || typeof flag !== "object" || Array.isArray(flag) || typeof flag.videoId !== "string" || !flag.videoId || identifier(flag.videoId) !== flag.videoId || typeof flag.code !== "string" || !flag.code || identifier(flag.code) !== flag.code || !episodeNumber(flag.episodeNum)) return empty;
+          const params = { videoId: flag.videoId, code: flag.code, episodeNum: flag.episodeNum };
+          const info = await business("resolve/qualities", params);
+          const available = (Array.isArray(info.qualities) ? info.qualities : []).filter((item) => item && text(item.quality) && !enabled(item.isVipOnly) && (!text(item.requiredLevelId) || text(item.requiredLevelId) === "0")).sort((a, b) => qualityScore(b) - qualityScore(a));
+          const token = text(info.exchangeToken), selected = available[0];
+          if (!selected || !token) {
+            if (enabled(info.isClientParse) || /inject|client_?parse/i.test(text(info.playMode))) return playResult(info);
+            return { ...empty, msg: "囧次元未返回可用的免费画质" };
+          }
+          return playResult(await business("resolve/exchange", { ...params, quality: text(selected.quality), exchangeToken: token }));
+        } catch {
+          return { ...empty, msg: fail2().message };
+        }
+      });
+    }
+  };
+}
+var jiong_default = spider;
 module.exports = jiong_default;
   return module.exports;
 })();
