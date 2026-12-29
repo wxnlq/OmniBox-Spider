@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # @name 海角社区
-# @version 1.0.0
+# @version 1.0.1
 # @downloadURL https://raw.githubusercontent.com/wxnlq/OmniBox-Spider/main/影视/瑟瑟/海角社区[瑟瑟].py
 #
 # OmniBox 爬虫源（Python）：海角社区 haijiao.com
